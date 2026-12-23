@@ -1,0 +1,664 @@
+import { useEffect, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  Plus,
+  Play,
+  X,
+  Loader2,
+  AlertTriangle,
+  Trash2,
+  ArrowRight,
+  Target,
+  TrendingUp,
+} from 'lucide-react';
+import { PREBUILT_MICRO_TOOLS } from '../../data/tools';
+import { SUBJECTS, getTopicById } from '../../data/subjects';
+import type { MicroTool, SubjectCode, WeakTopicStat } from '../../types/caie';
+import { buildPriorityRevisionList } from '../../utils/caieLogic';
+import { QuickDrillModal, type QuickDrillId } from '../games/QuickDrills';
+
+interface ToolStudioProps {
+  activeSubject: SubjectCode;
+  customTools: MicroTool[];
+  weakTopics: Record<string, WeakTopicStat>;
+  streakDays: number;
+  thresholdBestStreak: number;
+  initialDrill?: QuickDrillId | null;
+  drillRequestId?: number;
+  onClearInitialDrill?: () => void;
+  onAddCustomTool: (tool: MicroTool) => void;
+  onDeleteCustomTool: (id: string) => void;
+  onOpenTopicalInVault: (topicId: string) => void;
+  onRecordSingleAttempt: (
+    topicId: string,
+    subject: SubjectCode,
+    correct: boolean,
+    xpDelta: number
+  ) => void;
+  onUpdateThresholdBest: (streak: number) => void;
+}
+
+const SPRING = { type: 'spring' as const, stiffness: 480, damping: 36, mass: 0.7 };
+
+export function ToolStudio({
+  activeSubject,
+  customTools,
+  weakTopics,
+  streakDays,
+  thresholdBestStreak,
+  initialDrill,
+  drillRequestId,
+  onClearInitialDrill,
+  onAddCustomTool,
+  onDeleteCustomTool,
+  onOpenTopicalInVault,
+  onRecordSingleAttempt,
+  onUpdateThresholdBest,
+}: ToolStudioProps) {
+  const subjectMeta = SUBJECTS[activeSubject];
+  const [filterScope, setFilterScope] = useState<'subject' | 'all'>('all');
+
+  // Tool runner state
+  const [runningTool, setRunningTool] = useState<MicroTool | null>(null);
+  const [toolInput, setToolInput] = useState('');
+  const [toolOutput, setToolOutput] = useState<string | null>(null);
+  const [toolError, setToolError] = useState<string | null>(null);
+  const [toolLoading, setToolLoading] = useState(false);
+
+  // Create Custom Tool modal state
+  const [createOpen, setCreateOpen] = useState(false);
+  const [ideaText, setIdeaText] = useState('');
+  const [createLoading, setCreateLoading] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [activeDrill, setActiveDrill] = useState<QuickDrillId | null>(null);
+
+  useEffect(() => {
+    if (initialDrill) {
+      setActiveDrill(initialDrill);
+      onClearInitialDrill?.();
+    }
+  }, [initialDrill, drillRequestId, onClearInitialDrill]);
+
+  const allTools = useMemo(
+    () => [...customTools, ...PREBUILT_MICRO_TOOLS],
+    [customTools]
+  );
+
+  const visibleTools = useMemo(
+    () =>
+      filterScope === 'all'
+        ? allTools
+        : allTools.filter(
+            (t) => t.subject === 'ALL' || t.subject === activeSubject
+          ),
+    [allTools, filterScope, activeSubject]
+  );
+
+  const priorityList = useMemo(
+    () => buildPriorityRevisionList(weakTopics),
+    [weakTopics]
+  );
+
+  const masterySummary = useMemo(() => {
+    let earned = 0;
+    let available = 0;
+    for (const s of Object.values(weakTopics)) {
+      earned += s.marksEarned;
+      available += s.marksAvailable;
+    }
+    const pct = available > 0 ? Math.round((earned / available) * 100) : 0;
+    const criticalCount = priorityList.filter((i) => i.urgency === 'Critical').length;
+    return { earned, available, pct, criticalCount };
+  }, [weakTopics, priorityList]);
+
+  const openToolRunner = (tool: MicroTool) => {
+    setRunningTool(tool);
+    setToolInput(tool.samplePrompt);
+    setToolOutput(null);
+    setToolError(null);
+  };
+
+  const executeTool = async () => {
+    if (!runningTool) return;
+    if (!toolInput.trim()) {
+      setToolError('Please enter a prompt or formula before running.');
+      return;
+    }
+    setToolLoading(true);
+    setToolError(null);
+    setToolOutput(null);
+
+    try {
+      const res = await fetch('/api/run-tool', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemPrompt: runningTool.systemPrompt,
+          userInput: toolInput,
+          subjectCode: runningTool.subject,
+          toolTitle: runningTool.title,
+        }),
+      });
+      const payload = await res.json();
+      if (!res.ok) {
+        setToolError(payload?.error || 'Could not run this study tool right now.');
+        return;
+      }
+      setToolOutput(payload.output);
+    } catch {
+      setToolError('Network error running study tool. Please try again.');
+    } finally {
+      setToolLoading(false);
+    }
+  };
+
+  const handleCreateCustomTool = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (ideaText.trim().length < 6) {
+      setCreateError('Describe what your custom tool should help you practice.');
+      return;
+    }
+    setCreateLoading(true);
+    setCreateError(null);
+
+    try {
+      const res = await fetch('/api/generate-tool', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subjectCode: activeSubject,
+          toolIdea: ideaText.trim(),
+        }),
+      });
+      const payload = await res.json();
+      if (!res.ok) {
+        setCreateError(
+          payload?.error || 'Could not generate your custom tool right now.'
+        );
+        return;
+      }
+
+      const spec = payload.tool;
+      const newTool: MicroTool = {
+        id: `custom-${Date.now()}`,
+        subject: activeSubject,
+        title: spec.title,
+        category: 'Custom',
+        description: spec.description,
+        inputPlaceholder: spec.inputPlaceholder,
+        samplePrompt: spec.samplePrompt,
+        systemPrompt: spec.systemPrompt,
+        isCustom: true,
+        createdAt: new Date().toISOString(),
+      };
+      onAddCustomTool(newTool);
+      setIdeaText('');
+      setCreateOpen(false);
+      openToolRunner(newTool);
+    } catch {
+      setCreateError('Network error creating custom tool. Please try again.');
+    } finally {
+      setCreateLoading(false);
+    }
+  };
+
+  // SVG Radial Mastery Ring metrics
+  const radius = 34;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference * (1 - masterySummary.pct / 100);
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col gap-3.5">
+      {/* Compact Header Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+        <div className="flex items-baseline gap-2.5">
+          <h1 className="font-display text-[24px] font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+            Studio
+          </h1>
+          <span className="hidden sm:inline text-[13px] text-[#6E6E73] dark:text-[#98989D]">
+            AI micro-tools &amp; weak-topic mastery
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="inline-flex items-center p-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.1] border border-black/[0.04] dark:border-white/[0.06]">
+            <button
+              type="button"
+              onClick={() => setFilterScope('all')}
+              className={`relative px-3 py-1 text-[12px] font-medium rounded-full transition-colors ${
+                filterScope === 'all'
+                  ? 'text-[#1D1D1F] dark:text-white'
+                  : 'text-[#6E6E73] dark:text-[#A1A1A6]'
+              }`}
+            >
+              {filterScope === 'all' && (
+                <motion.span
+                  layoutId="studio-filter-pill"
+                  transition={SPRING}
+                  className="absolute inset-0 rounded-full bg-white dark:bg-[#2C2C2E] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                />
+              )}
+              <span className="relative z-10">All</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterScope('subject')}
+              className={`relative px-3 py-1 text-[12px] font-medium rounded-full transition-colors tabular-nums ${
+                filterScope === 'subject'
+                  ? 'text-[#1D1D1F] dark:text-white'
+                  : 'text-[#6E6E73] dark:text-[#A1A1A6]'
+              }`}
+            >
+              {filterScope === 'subject' && (
+                <motion.span
+                  layoutId="studio-filter-pill"
+                  transition={SPRING}
+                  className="absolute inset-0 rounded-full bg-white dark:bg-[#2C2C2E] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                />
+              )}
+              <span className="relative z-10">{subjectMeta.code}</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setCreateError(null);
+              setCreateOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-4 py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] transition-colors whitespace-nowrap shadow-[0_2px_8px_rgba(0,113,227,0.25)]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Create Tool</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Main 2-Column Bento Workspace */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* Left: Quick Drills + 2x2 Bento Grid of AI Micro-Tools */}
+        <div className="lg:col-span-7 min-h-0 lg:overflow-y-auto lg:pr-1 space-y-4">
+          {/* Quick Drills Section */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between px-0.5">
+              <h2 className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
+                Quick Drills
+              </h2>
+              <span className="text-[11.5px] text-[#8E8E93] tabular-nums">
+                Threshold best: {thresholdBestStreak}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <button
+                type="button"
+                onClick={() => setActiveDrill('sniper')}
+                className="apple-card rounded-[20px] p-4 text-left flex items-center justify-between gap-3 group hover:border-[#0071E3]/40 transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="h-10 w-10 rounded-[12px] bg-[#0071E3]/10 dark:bg-[#0A84FF]/20 text-[#0071E3] dark:text-[#0A84FF] inline-flex items-center justify-center shrink-0">
+                    <Target className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-display text-[15px] font-semibold text-[#1D1D1F] dark:text-white truncate">
+                      Keyword Sniper
+                    </div>
+                    <div className="text-[12px] text-[#6E6E73] dark:text-[#98989D] truncate">
+                      Exact mark-scheme phrasing
+                    </div>
+                  </div>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[#8E8E93] group-hover:text-[#0071E3] dark:group-hover:text-[#0A84FF] shrink-0 transition-colors" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveDrill('threshold')}
+                className="apple-card rounded-[20px] p-4 text-left flex items-center justify-between gap-3 group hover:border-[#0071E3]/40 transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="h-10 w-10 rounded-[12px] bg-[#30D158]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158] inline-flex items-center justify-center shrink-0">
+                    <TrendingUp className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-display text-[15px] font-semibold text-[#1D1D1F] dark:text-white truncate">
+                      Threshold Guesser
+                    </div>
+                    <div className="text-[12px] text-[#6E6E73] dark:text-[#98989D] truncate">
+                      Higher or lower Grade A %
+                    </div>
+                  </div>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[#8E8E93] group-hover:text-[#0071E3] dark:group-hover:text-[#0A84FF] shrink-0 transition-colors" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {visibleTools.map((tool) => (
+              <div
+                key={tool.id}
+                className="apple-card rounded-[20px] p-4.5 flex flex-col justify-between gap-3.5 min-h-[188px]"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[11.5px] text-[#6E6E73] dark:text-[#98989D]">
+                    <span className="tabular-nums">
+                      <span className="font-mono font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        {tool.subject}
+                      </span>{' '}
+                      · {tool.category}
+                    </span>
+                    {tool.isCustom && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteCustomTool(tool.id)}
+                        aria-label={`Delete ${tool.title}`}
+                        className="p-1 rounded-full text-[#AEAEB2] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <h2 className="font-display text-[16px] leading-snug font-semibold text-[#1D1D1F] dark:text-white">
+                    {tool.title}
+                  </h2>
+                  <p className="text-[12.5px] leading-relaxed text-[#6E6E73] dark:text-[#98989D]">
+                    {tool.description}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => openToolRunner(tool)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-black/[0.045] dark:bg-white/[0.1] px-4 py-2 text-[12.5px] font-semibold text-[#1D1D1F] dark:text-white hover:bg-[#0071E3] hover:text-white dark:hover:bg-[#0A84FF] transition-colors"
+                >
+                  <Play className="h-3 w-3" />
+                  <span>Open Tool</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right: Visual Syllabus Mastery Progress Card */}
+        <aside className="lg:col-span-5 apple-card rounded-[20px] p-5 flex flex-col min-h-0 overflow-hidden">
+          {/* Activity-style Mastery Ring Header */}
+          <div className="flex items-center gap-4 pb-4 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+            <div className="relative h-20 w-20 shrink-0">
+              <svg className="h-20 w-20 -rotate-90" viewBox="0 0 84 84" aria-hidden="true">
+                <circle
+                  cx="42"
+                  cy="42"
+                  r={radius}
+                  fill="none"
+                  strokeWidth="8"
+                  className="stroke-black/[0.07] dark:stroke-white/[0.12]"
+                />
+                <circle
+                  cx="42"
+                  cy="42"
+                  r={radius}
+                  fill="none"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={strokeDashoffset}
+                  className="stroke-[#0071E3] dark:stroke-[#0A84FF] transition-[stroke-dashoffset] duration-500"
+                />
+              </svg>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <span className="font-display text-[17px] font-bold tabular-nums text-[#1D1D1F] dark:text-white">
+                  {masterySummary.pct}%
+                </span>
+              </div>
+            </div>
+
+            <div className="min-w-0">
+              <h2 className="font-display text-[17px] font-bold text-[#1D1D1F] dark:text-white">
+                Syllabus Mastery
+              </h2>
+              <p className="text-[12.5px] text-[#6E6E73] dark:text-[#98989D] mt-0.5 tabular-nums">
+                {masterySummary.earned}/{masterySummary.available} marks scored across {priorityList.length} chapters
+              </p>
+              <p className="text-[12px] font-medium text-[#FF3B30] dark:text-[#FF453A] mt-1 tabular-nums">
+                {masterySummary.criticalCount} critical {masterySummary.criticalCount === 1 ? 'chapter' : 'chapters'} to revise
+              </p>
+            </div>
+          </div>
+
+          {/* Internally Scrollable Priority List */}
+          <div className="flex-1 min-h-0 overflow-y-auto pt-3 divide-y divide-black/[0.05] dark:divide-white/[0.07]">
+            {priorityList.map((item) => {
+              const topic = getTopicById(item.topicId);
+              const barColor =
+                item.urgency === 'Critical'
+                  ? 'bg-[#FF3B30] dark:bg-[#FF453A]'
+                  : item.urgency === 'Review'
+                    ? 'bg-[#FF9F0A]'
+                    : 'bg-[#34C759] dark:bg-[#30D158]';
+              const labelColor =
+                item.urgency === 'Critical'
+                  ? 'text-[#FF3B30] dark:text-[#FF453A]'
+                  : item.urgency === 'Review'
+                    ? 'text-[#C93400] dark:text-[#FF9F0A]'
+                    : 'text-[#248A3D] dark:text-[#30D158]';
+
+              return (
+                <div key={item.topicId} className="py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-[12px]">
+                      <span className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
+                        <span className="font-mono text-[#6E6E73] dark:text-[#98989D] mr-1.5">
+                          {item.subject}
+                        </span>
+                        {topic?.title ?? item.topicId}
+                      </span>
+                      <span className={`font-semibold shrink-0 tabular-nums ${labelColor}`}>
+                        {item.masteryPct}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-[width] duration-300 ${barColor}`}
+                        style={{ width: `${Math.max(4, item.masteryPct)}%` }}
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenTopicalInVault(item.topicId)}
+                    aria-label={`Practice ${topic?.title ?? item.topicId} topicals`}
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/[0.04] dark:bg-white/[0.08] text-[#0071E3] dark:text-[#0A84FF] hover:bg-[#0071E3] hover:text-white dark:hover:bg-[#0A84FF] transition-colors"
+                  >
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </aside>
+      </div>
+
+      {/* Tool Runner Sheet Modal */}
+      {runningTool && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 dark:bg-black/65 backdrop-blur-xl p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={runningTool.title}
+        >
+          <div className="apple-card w-full max-w-2xl max-h-[88vh] flex flex-col rounded-[24px] overflow-hidden shadow-2xl">
+            <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08]">
+              <div className="min-w-0">
+                <div className="text-[11.5px] font-mono text-[#6E6E73] dark:text-[#98989D]">
+                  {runningTool.subject} · {runningTool.category}
+                </div>
+                <h3 className="font-display text-[17px] font-bold text-[#1D1D1F] dark:text-white truncate">
+                  {runningTool.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRunningTool(null)}
+                aria-label="Close tool"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.05] dark:bg-white/[0.1] text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <div>
+                <label
+                  htmlFor="tool-runner-input"
+                  className="block text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D] mb-1.5"
+                >
+                  Your input
+                </label>
+                <textarea
+                  id="tool-runner-input"
+                  rows={3}
+                  value={toolInput}
+                  onChange={(e) => setToolInput(e.target.value)}
+                  placeholder={runningTool.inputPlaceholder}
+                  className="w-full rounded-[14px] bg-black/[0.035] dark:bg-white/[0.07] border border-black/[0.05] dark:border-white/[0.08] p-3.5 text-[13.5px] text-[#1D1D1F] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={toolLoading}
+                  onClick={executeTool}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-5 py-2 text-[13px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] disabled:opacity-60"
+                >
+                  {toolLoading ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Running...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-3.5 w-3.5" />
+                      <span>Run Widget</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {toolError && (
+                <div
+                  role="alert"
+                  className="rounded-[14px] bg-[#FF3B30]/10 border border-[#FF3B30]/20 px-4 py-3 text-[12.5px] text-[#C62828] dark:text-[#FF6961] flex items-start gap-2"
+                >
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{toolError}</span>
+                </div>
+              )}
+
+              {toolOutput && (
+                <div className="apple-subsurface rounded-[16px] p-4 text-[13.5px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-pre-wrap">
+                  {toolOutput}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Custom Tool Sheet Modal */}
+      {createOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 dark:bg-black/65 backdrop-blur-xl p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create custom AI study tool"
+        >
+          <form
+            onSubmit={handleCreateCustomTool}
+            className="apple-card w-full max-w-lg rounded-[24px] p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-[19px] font-bold text-[#1D1D1F] dark:text-white">
+                Create Custom Tool
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                aria-label="Close modal"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.05] dark:bg-white/[0.1] text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
+              Describe a study widget tailored for CAIE {subjectMeta.code} {subjectMeta.name}. It will be generated and saved locally in Studio.
+            </p>
+            <div>
+              <label
+                htmlFor="custom-tool-idea"
+                className="block text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D] mb-1.5"
+              >
+                What should this tool do?
+              </label>
+              <textarea
+                id="custom-tool-idea"
+                rows={4}
+                value={ideaText}
+                onChange={(e) => setIdeaText(e.target.value)}
+                placeholder="e.g., A rapid-fire grader that checks whether my 9701 enthalpy cycle arrows point in the right direction for Hess's Law."
+                className="w-full rounded-[14px] bg-black/[0.035] dark:bg-white/[0.07] border border-black/[0.05] dark:border-white/[0.08] p-3.5 text-[13.5px] text-[#1D1D1F] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
+              />
+            </div>
+
+            {createError && (
+              <div
+                role="alert"
+                className="rounded-[12px] bg-[#FF3B30]/10 border border-[#FF3B30]/20 px-3.5 py-2.5 text-[12px] text-[#C62828] dark:text-[#FF6961] flex items-start gap-2"
+              >
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                <span>{createError}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="rounded-full bg-black/[0.05] dark:bg-white/[0.1] px-4 py-2 text-[12.5px] font-medium text-[#1D1D1F] dark:text-white hover:bg-black/[0.09] dark:hover:bg-white/[0.16]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={createLoading}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] disabled:opacity-60"
+              >
+                {createLoading ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Generating...</span>
+                  </>
+                ) : (
+                  <span>Generate &amp; Save</span>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Quick Drill Modal (Keyword Sniper / Threshold Guesser) */}
+      {activeDrill && (
+        <QuickDrillModal
+          drillId={activeDrill}
+          activeSubject={activeSubject}
+          streakDays={streakDays}
+          thresholdBestStreak={thresholdBestStreak}
+          onRecordSingleAttempt={onRecordSingleAttempt}
+          onUpdateThresholdBest={onUpdateThresholdBest}
+          onClose={() => setActiveDrill(null)}
+        />
+      )}
+    </div>
+  );
+}

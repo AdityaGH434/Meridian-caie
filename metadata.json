@@ -1,0 +1,6 @@
+{
+  "name": "Meridian CAIE",
+  "description": "All-in-one Cambridge International AS & A Level study hub with unified past papers, grade thresholds, AI mark-scheme decoder, daily blitz mini-games, and custom study tools.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

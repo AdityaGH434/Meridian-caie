@@ -1,0 +1,393 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  FileUp,
+  CheckCircle2,
+  XCircle,
+  Camera,
+  Sparkles,
+  ArrowRight,
+  Diamond,
+  Lock,
+  Search,
+  CalendarClock,
+} from 'lucide-react';
+import { getDailySeedDate } from '../../utils/krillionLogic';
+import {
+  getNextExamCountdown,
+  getSimulatedLiveStudentCount,
+} from '../../utils/examCountdown';
+
+interface HeroLandingViewProps {
+  onOpenWorkspace: () => void;
+  onOpenDecoder: () => void;
+  onPlayCambrillion: () => void;
+  onDropPdfFiles: (files: File[]) => void;
+  onOpenCommandPalette: () => void;
+}
+
+const SPRING = {
+  type: 'spring' as const,
+  stiffness: 340,
+  damping: 32,
+  mass: 0.9,
+};
+
+const HOVER_SPRING = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 26,
+};
+
+export function HeroLandingView({
+  onOpenWorkspace,
+  onOpenDecoder,
+  onPlayCambrillion,
+  onDropPdfFiles,
+  onOpenCommandPalette,
+}: HeroLandingViewProps) {
+  const [isDragging, setIsDragging] = useState(false);
+  const [dropWarning, setDropWarning] = useState<string | null>(null);
+  const [liveCount, setLiveCount] = useState(() => getSimulatedLiveStudentCount());
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const seedDate = getDailySeedDate();
+  const countdown = useMemo(() => getNextExamCountdown(), []);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setLiveCount(getSimulatedLiveStudentCount());
+    }, 18000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const handleFiles = (raw: File[]) => {
+    setDropWarning(null);
+    const pdfs = raw.filter(
+      (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
+    );
+    if (pdfs.length === 0) {
+      setDropWarning('Please drop a .pdf past paper file.');
+      return;
+    }
+    onDropPdfFiles(pdfs.slice(0, 2));
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    handleFiles(Array.from(e.dataTransfer.files));
+  };
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col justify-center items-center py-5 lg:py-3 relative">
+      {/* Subtle luminous radial backdrop glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-12 h-[560px] opacity-70 dark:opacity-40"
+        style={{
+          background:
+            'radial-gradient(58% 52% at 50% 16%, rgba(0,113,227,0.14) 0%, rgba(100,210,255,0.06) 40%, rgba(255,255,255,0) 75%)',
+        }}
+      />
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/pdf,.pdf"
+        multiple
+        onChange={(e) => {
+          if (e.target.files) handleFiles(Array.from(e.target.files));
+          e.target.value = '';
+        }}
+        className="hidden"
+      />
+
+      {/* Centered Hero Copy & CTAs */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={SPRING}
+        className="relative z-10 flex flex-col items-center text-center max-w-[820px] mx-auto px-2"
+      >
+        {/* Live Exam Session Countdown + Student Pulse Pill */}
+        <div className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-md border border-black/[0.07] dark:border-white/[0.12] border-t-white dark:border-t-white/25 px-4 py-1.5 text-[11.5px] font-medium text-[#6E6E73] dark:text-[#A1A1A6] shadow-[0_2px_10px_rgba(0,0,0,0.04)] tabular-nums mb-5">
+          <span className="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#F5F5F7] font-semibold">
+            <CalendarClock className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF]" />
+            <span>{countdown.seriesName}</span>
+            <span className="text-[#8E8E93] font-normal">•</span>
+            <span className="text-[#0071E3] dark:text-[#64D2FF]">
+              {countdown.daysUntilPaper1}d to Paper 1
+            </span>
+          </span>
+          <span aria-hidden="true" className="hidden sm:inline opacity-30">
+            |
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#30D158] opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#34C759] dark:bg-[#30D158]" />
+            </span>
+            <span>
+              <strong className="font-semibold text-[#1D1D1F] dark:text-white">{liveCount}</strong>{' '}
+              students grinding 9701–9709 today
+            </span>
+          </span>
+        </div>
+
+        <h1 className="font-display text-[40px] sm:text-[56px] lg:text-[64px] font-bold tracking-[-0.036em] leading-[1.03] text-[#1D1D1F] dark:text-[#F5F5F7]">
+          Your A-Level workspace.
+          <span className="block bg-gradient-to-b from-[#1D1D1F] via-[#3A3A3C] to-[#6E6E73] dark:from-[#FFFFFF] dark:via-[#E5E5EA] dark:to-[#98989D] bg-clip-text text-transparent">
+            Reimagined.
+          </span>
+        </h1>
+
+        <p className="mt-4 text-[16px] sm:text-[18px] leading-[1.45] text-[#6E6E73] dark:text-[#98989D] max-w-[600px] font-normal tracking-[-0.012em]">
+          Drop your own past paper PDFs, decode strict Cambridge mark schemes with AI, and test your syllabus depth in Cambrillion.
+        </p>
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={onOpenWorkspace}
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-6 text-[14.5px] font-semibold text-white shadow-[0_6px_20px_rgba(0,113,227,0.32)] hover:bg-[#0077ED] dark:hover:bg-[#409CFF] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+          >
+            <span>Open Workspace</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onPlayCambrillion}
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0B0B0F] dark:bg-white text-white dark:text-[#0B0B0F] px-6 text-[14.5px] font-semibold shadow-[0_6px_20px_rgba(0,0,0,0.2)] hover:opacity-90 active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+          >
+            <Diamond className="h-4 w-4 text-[#64D2FF] dark:text-[#0071E3]" />
+            <span>Play Today&apos;s Cambrillion</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-white/80 dark:bg-white/[0.08] backdrop-blur-xl border border-black/[0.08] dark:border-white/[0.14] px-4 text-[13.5px] font-medium text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white shadow-[0_2px_10px_rgba(0,0,0,0.04)] transition-all whitespace-nowrap cursor-pointer"
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span>Jump to chapter...</span>
+            <kbd className="rounded bg-black/[0.06] dark:bg-white/[0.12] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#1D1D1F] dark:text-white">
+              ⌘K
+            </kbd>
+          </button>
+        </div>
+      </motion.div>
+
+      {/* 3-Card High-Contrast Apple Pro Bento Strip (Above the Fold) */}
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ ...SPRING, delay: 0.08 }}
+        className="relative z-10 w-full max-w-[1180px] mx-auto mt-9 lg:mt-10 grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5 px-1 items-stretch"
+      >
+        {/* Card 1 — Drop Any PDF (Luminous White Card) */}
+        <motion.div
+          role="button"
+          tabIndex={0}
+          whileHover={{ y: -4, scale: 1.01 }}
+          whileTap={{ scale: 0.99 }}
+          transition={HOVER_SPRING}
+          onClick={() => fileInputRef.current?.click()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              fileInputRef.current?.click();
+            }
+          }}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+          className={`apple-card group rounded-[24px] p-5 flex flex-col justify-between min-h-[222px] cursor-pointer border-t border-t-white/90 dark:border-t-white/20 shadow-[0_6px_24px_rgba(0,0,0,0.04)] hover:shadow-[0_18px_40px_rgba(0,0,0,0.09)] dark:hover:shadow-[0_18px_44px_rgba(0,0,0,0.55)] transition-shadow ${
+            isDragging
+              ? 'ring-2 ring-[#0071E3] dark:ring-[#0A84FF] bg-[#0071E3]/[0.03]'
+              : ''
+          }`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#0071E3] dark:text-[#0A84FF]">
+                Drop Any PDF
+              </span>
+              <h2 className="mt-1 font-display text-[19px] font-bold tracking-tight text-[#1D1D1F] dark:text-white">
+                Split-Screen Reader
+              </h2>
+            </div>
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0071E3]/10 dark:bg-[#0A84FF]/20 text-[#0071E3] dark:text-[#0A84FF] shrink-0">
+              <FileUp className="h-4 w-4" />
+            </span>
+          </div>
+
+          <div
+            className={`mt-4 rounded-[16px] border-[1.5px] border-dashed px-4 py-4 text-center transition-colors ${
+              isDragging
+                ? 'border-[#0071E3] bg-[#0071E3]/10'
+                : 'border-black/[0.12] dark:border-white/[0.16] bg-[#F5F5F7]/80 dark:bg-white/[0.03] group-hover:border-[#0071E3]/50'
+            }`}
+          >
+            <div className="text-[12.5px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+              {isDragging ? 'Release to open PDF' : 'Drag a past paper .pdf here'}
+            </div>
+            <div className="mt-1 text-[11px] text-[#8E8E93] font-mono">
+              e.g. 9701_m24_qp_22.pdf
+            </div>
+            {dropWarning && (
+              <div className="mt-1.5 text-[11px] font-medium text-[#FF3B30] dark:text-[#FF453A]">
+                {dropWarning}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-3.5 flex items-center justify-between text-[11.5px] text-[#6E6E73] dark:text-[#98989D]">
+            <span className="inline-flex items-center gap-1">
+              <Lock className="h-3 w-3" />
+              <span>100% local · Zero upload</span>
+            </span>
+            <span className="font-semibold text-[#0071E3] dark:text-[#0A84FF] group-hover:translate-x-0.5 transition-transform">
+              Browse →
+            </span>
+          </div>
+        </motion.div>
+
+        {/* Card 2 (CENTER FEATURED) — Apple Pro Dark Card: Cambrillion Daily */}
+        <motion.button
+          type="button"
+          whileHover={{ y: -5, scale: 1.015 }}
+          whileTap={{ scale: 0.99 }}
+          transition={HOVER_SPRING}
+          onClick={onPlayCambrillion}
+          className="relative group overflow-hidden rounded-[24px] p-5 text-left flex flex-col justify-between min-h-[222px] bg-[#0B0B0F] text-white border border-white/[0.12] border-t border-t-white/35 shadow-[0_22px_50px_rgba(0,0,0,0.28)] hover:shadow-[0_28px_64px_rgba(0,113,227,0.28)] transition-shadow cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF]"
+        >
+          {/* Ambient iridescent diamond / Apple Blue glow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 -right-14 h-52 w-52 rounded-full opacity-75 blur-3xl transition-opacity duration-300 group-hover:opacity-100"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(100,210,255,0.45) 0%, rgba(0,113,227,0.3) 45%, transparent 75%)',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -left-16 h-52 w-52 rounded-full opacity-60 blur-3xl transition-opacity duration-300 group-hover:opacity-90"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(191,90,242,0.4) 0%, rgba(94,92,230,0.22) 50%, transparent 75%)',
+            }}
+          />
+
+          <div className="relative z-10 flex items-start justify-between gap-3">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#64D2FF]">
+                <span>Cambrillion Daily</span>
+                <span className="text-white/30">·</span>
+                <span className="text-[#FFD60A]">Featured</span>
+              </span>
+              <h2 className="mt-1 font-display text-[20px] font-bold tracking-tight text-white">
+                Can you hit 700m depth?
+              </h2>
+            </div>
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.12] border border-white/20 text-[#64D2FF] shadow-[0_0_20px_rgba(100,210,255,0.35)] shrink-0">
+              <Diamond className="h-4 w-4" />
+            </span>
+          </div>
+
+          <div className="relative z-10 mt-4 rounded-[16px] bg-white/[0.06] backdrop-blur-md border border-white/[0.12] p-3.5 space-y-2.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-mono text-[12px] font-semibold text-white/95 truncate">
+                [Cu(NH3)4(H2O)2]2+
+              </span>
+              <span className="font-display text-[21px] font-bold bg-gradient-to-r from-[#64D2FF] via-[#BF5AF2] to-[#FFD60A] bg-clip-text text-transparent tabular-nums leading-none shrink-0">
+                100 pts
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-white/[0.12] overflow-hidden">
+              <div className="h-full w-[94%] rounded-full bg-gradient-to-r from-[#64D2FF] via-[#0A84FF] to-[#BF5AF2] shadow-[0_0_12px_rgba(100,210,255,0.65)]" />
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-white/65 tabular-nums">
+              <span>7 prompts · 25s timer</span>
+              <span className="font-semibold text-white">10–100 rarity pts</span>
+            </div>
+          </div>
+
+          <div className="relative z-10 mt-3.5 flex items-center justify-between text-[11.5px] text-white/65">
+            <span className="tabular-nums">Daily seed · {seedDate}</span>
+            <span className="font-semibold text-[#64D2FF] group-hover:translate-x-0.5 transition-transform">
+              Dive In →
+            </span>
+          </div>
+        </motion.button>
+
+        {/* Card 3 — AI Mark-Scheme Decoder (Luminous White Card) */}
+        <motion.button
+          type="button"
+          whileHover={{ y: -4, scale: 1.01 }}
+          whileTap={{ scale: 0.99 }}
+          transition={HOVER_SPRING}
+          onClick={onOpenDecoder}
+          className="apple-card group rounded-[24px] p-5 text-left flex flex-col justify-between min-h-[222px] cursor-pointer border-t border-t-white/90 dark:border-t-white/20 shadow-[0_6px_24px_rgba(0,0,0,0.04)] hover:shadow-[0_18px_40px_rgba(0,0,0,0.09)] dark:hover:shadow-[0_18px_44px_rgba(0,0,0,0.55)] transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#248A3D] dark:text-[#30D158]">
+                AI Mark-Scheme Decoder
+              </span>
+              <h2 className="mt-1 font-display text-[19px] font-bold tracking-tight text-[#1D1D1F] dark:text-white">
+                Strict M1 / A1 Auditing
+              </h2>
+            </div>
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#34C759]/12 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158] shrink-0">
+              <Sparkles className="h-4 w-4" />
+            </span>
+          </div>
+
+          <div className="mt-4 rounded-[16px] bg-[#F5F5F7]/85 dark:bg-white/[0.04] border border-black/[0.05] dark:border-white/[0.08] p-3 space-y-2">
+            <div className="flex items-center gap-2 text-[12px]">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#34C759] dark:text-[#30D158] shrink-0" />
+              <span className="font-mono font-bold text-[#0071E3] dark:text-[#0A84FF] text-[11px]">
+                M1
+              </span>
+              <span className="text-[#1D1D1F] dark:text-[#E5E5EA] truncate">
+                Correct lone-pair curly arrow origin
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-[12px]">
+              <XCircle className="h-3.5 w-3.5 text-[#FF3B30] dark:text-[#FF453A] shrink-0" />
+              <span className="font-mono font-bold text-[#0071E3] dark:text-[#0A84FF] text-[11px]">
+                A1
+              </span>
+              <span className="text-[#6E6E73] dark:text-[#98989D] truncate">
+                Missing &ldquo;delocalised electrons&rdquo;
+              </span>
+            </div>
+            <div className="pt-1.5 border-t border-black/[0.05] dark:border-white/[0.08] flex items-center justify-between text-[11px] text-[#6E6E73] dark:text-[#98989D]">
+              <span className="inline-flex items-center gap-1">
+                <Camera className="h-3 w-3" />
+                <span>Photo &amp; crop scan ready</span>
+              </span>
+              <span className="font-mono font-semibold text-[#1D1D1F] dark:text-white tabular-nums">
+                2/3 marks
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-3.5 flex items-center justify-between text-[11.5px] text-[#6E6E73] dark:text-[#98989D]">
+            <span>Catches exact examiner buzzwords</span>
+            <span className="font-semibold text-[#0071E3] dark:text-[#0A84FF] group-hover:translate-x-0.5 transition-transform">
+              Open →
+            </span>
+          </div>
+        </motion.button>
+      </motion.div>
+    </div>
+  );
+}

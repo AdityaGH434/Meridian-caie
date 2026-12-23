@@ -1,0 +1,220 @@
+export type SubjectCode = '9701' | '9702' | '9709' | '9708';
+
+export type WorkspaceId = 'vault' | 'decoder' | 'blitz' | 'studio';
+
+export type ExamSession = 'Feb/March' | 'May/June' | 'Oct/Nov';
+
+export type PaperVariant = 1 | 2 | 3;
+
+export type DifficultyTier =
+  | 'Brutal Paper'
+  | 'High Difficulty'
+  | 'Standard'
+  | 'Accessible';
+
+export interface SyllabusTopic {
+  id: string;
+  subject: SubjectCode;
+  code: string;
+  title: string;
+  level: 'AS' | 'A2';
+  examWeight: 'High' | 'Medium' | 'Low';
+}
+
+export interface SubjectMeta {
+  code: SubjectCode;
+  name: string;
+  shortName: string;
+  components: string[];
+  accentText: string;
+  accentBg: string;
+  examBoardCode: string;
+  topics: SyllabusTopic[];
+}
+
+export interface MarkSchemePoint {
+  code: 'M1' | 'M2' | 'M3' | 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+  criterion: string;
+  requiredKeywords: string[];
+  guidance?: string;
+}
+
+export interface PaperQuestion {
+  id: string;
+  number: string;
+  topicId: string;
+  marks: number;
+  prompt: string;
+  markScheme: MarkSchemePoint[];
+  examinerNote: string;
+  modelAnswer: string;
+}
+
+export interface PastPaper {
+  id: string;
+  subject: SubjectCode;
+  paperCode: string; // e.g., 9701/22/M/J/24
+  component: string; // e.g., Paper 2 Structured
+  session: ExamSession;
+  year: number;
+  variant: PaperVariant;
+  maxMarks: number;
+  thresholdA: number;
+  thresholdB: number;
+  thresholdC: number;
+  durationMinutes: number;
+  topicsCovered: string[];
+  questions: PaperQuestion[];
+}
+
+export interface DecoderMarkItem {
+  code: string;
+  awarded: boolean;
+  reason: string;
+}
+
+export interface DecoderKeywordAudit {
+  term: string;
+  status: 'accepted' | 'missing';
+  note: string;
+}
+
+export interface DecoderAnalysis {
+  marksAwarded: number;
+  marksAvailable: number;
+  markBreakdown: DecoderMarkItem[];
+  keywordAudit: DecoderKeywordAudit[];
+  rejectionReason: string;
+  modelAnswer: string;
+  detectedTopicId: string;
+  examinerSummary: string;
+  isSample?: boolean;
+}
+
+export interface DecoderSample {
+  id: string;
+  subject: SubjectCode;
+  paperCode: string;
+  topicId: string;
+  title: string;
+  marksAvailable: number;
+  questionText: string;
+  markSchemeText: string;
+  studentAnswer: string;
+  sampleAnalysis: DecoderAnalysis;
+}
+
+export interface TrapBlitzQuestion {
+  id: string;
+  subject: SubjectCode;
+  topicId: string;
+  paperCode: string;
+  correctRatePct: number;
+  question: string;
+  options: { label: 'A' | 'B' | 'C' | 'D'; text: string }[];
+  correctLabel: 'A' | 'B' | 'C' | 'D';
+  trapExplanation: string;
+  examinerRule: string;
+}
+
+export interface KeywordSniperPrompt {
+  id: string;
+  subject: SubjectCode;
+  topicId: string;
+  paperCode: string;
+  questionStem: string;
+  blankedSentence: string;
+  acceptedAnswers: string[];
+  hint: string;
+  marks: number;
+  markNote: string;
+}
+
+export interface ThresholdPair {
+  id: string;
+  subject: SubjectCode;
+  basePaper: {
+    paperCode: string;
+    component: string;
+    session: ExamSession;
+    year: number;
+    thresholdA: number;
+    maxMarks: number;
+  };
+  challengerPaper: {
+    paperCode: string;
+    component: string;
+    session: ExamSession;
+    year: number;
+    thresholdA: number;
+    maxMarks: number;
+  };
+  contextNote: string;
+}
+
+export interface MicroTool {
+  id: string;
+  subject: SubjectCode | 'ALL';
+  title: string;
+  category: 'Flash-Tester' | 'Calculator' | 'Outliner' | 'Checker' | 'Custom';
+  description: string;
+  inputPlaceholder: string;
+  systemPrompt: string;
+  samplePrompt: string;
+  isCustom?: boolean;
+  createdAt?: string;
+}
+
+export interface WeakTopicStat {
+  topicId: string;
+  subject: SubjectCode;
+  marksEarned: number;
+  marksAvailable: number;
+  attempts: number;
+  lastPracticed: string;
+}
+
+export interface VaultFilters {
+  subject: SubjectCode;
+  component: string; // 'ALL' or component name
+  session: 'ALL' | ExamSession;
+  year: 'ALL' | string;
+  variant: 'ALL' | string;
+  topicId: 'ALL' | string;
+  bookmarkedOnly: boolean;
+  searchQuery: string;
+}
+
+export interface RecentLocalPdf {
+  id: string;
+  fileName: string;
+  pairedMsFileName?: string;
+  subject: SubjectCode | null;
+  paperCode: string | null;
+  session: ExamSession | null;
+  year: number | null;
+  paperNumber: string | null;
+  role: 'qp' | 'ms' | 'er' | 'gt' | 'other';
+  displayLabel: string;
+  thresholdLabel: string | null;
+  thresholdIsExact: boolean;
+  lastOpenedAt: string;
+}
+
+export interface WorkspaceState {
+  activeSubject: SubjectCode;
+  activeWorkspace: WorkspaceId;
+  theme: 'dark' | 'light';
+  bookmarkedPaperIds: string[];
+  streakDays: number;
+  totalXp: number;
+  lastActiveDate: string;
+  blitzBestScore: number;
+  thresholdBestStreak: number;
+  krillionBestScore?: number | null;
+  cambrillionBestScore?: number | null;
+  weakTopics: Record<string, WeakTopicStat>;
+  customTools: MicroTool[];
+  recentLocalPdfs?: RecentLocalPdf[];
+  localPdfScratchpads?: Record<string, string>;
+}

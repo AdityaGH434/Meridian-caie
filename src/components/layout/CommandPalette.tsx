@@ -1,0 +1,377 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowRight,
+  BookOpen,
+  Diamond,
+  FileSearch,
+  Home,
+  Layers,
+  Search,
+  Sparkles,
+  Target,
+  TrendingUp,
+} from 'lucide-react';
+import { SUBJECT_LIST, SUBJECTS } from '../../data/subjects';
+import { CAIE_DOMAIN_ADAPTER } from '../../lib/cambrillion-data';
+import type { SubjectCode, WorkspaceId } from '../../types/caie';
+
+export type PaletteAction =
+  | { type: 'home' }
+  | { type: 'workspace'; workspace: WorkspaceId }
+  | { type: 'topic'; topicId: string; subject: SubjectCode }
+  | { type: 'pack'; packId: string; subject: SubjectCode }
+  | { type: 'studio_drill'; drill: 'sniper' | 'threshold' };
+
+interface CommandPaletteProps {
+  open: boolean;
+  onClose: () => void;
+  onExecute: (action: PaletteAction) => void;
+}
+
+interface PaletteItem {
+  id: string;
+  group: 'Jump To' | 'Syllabus Chapters' | 'Cambrillion Packs';
+  title: string;
+  subtitle: string;
+  keywords: string;
+  badge?: string;
+  icon: typeof BookOpen;
+  action: PaletteAction;
+}
+
+const TOPIC_SYNONYMS: Record<string, string> = {
+  '9701-14': 'alkene alkane bromine addition carbonyl organic functional group',
+  '9701-15': 'carbonyl aldehyde ketone halogenoalkane nucleophile sn1 sn2 organic',
+  '9701-25': 'arene aromatic phenyl carbonyl nitration organic benzene',
+  '9701-7': 'kc kp equilibrium le chatelier reversible buffer',
+  '9701-8': 'rate boltzmann activation energy catalyst kinetics',
+  '9701-3': 'vsepr shape lone pair dipole hydrogen bond',
+  '9701-23': 'delta g gibbs delta s enthalpy born haber',
+  '9702-7': 'wavelength interference slits fringe phase wave',
+  '9702-22': 'photon work function threshold frequency de broglie planck',
+  '9702-20': 'flux lenz induction magnetic force tesla',
+  '9709-1.8': 'integral area volume substitution parts calculus',
+  '9709-1.7': 'derivative gradient stationary turning point calculus',
+  '9709-1.5': 'sin cos tan identity radian trig',
+  '9709-5.3': 'normal z-score binomial probability variance stats',
+  '9708-2': 'ped yed xed pes inelastic elastic demand supply',
+  '9708-8': 'externality public good merit monopoly deadweight market failure',
+  '9708-6': 'exchange rate marshall lerner tariff trade balance',
+};
+
+export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps) {
+  const [query, setQuery] = useState('');
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const allItems = useMemo<PaletteItem[]>(() => {
+    const core: PaletteItem[] = [
+      {
+        id: 'ws-home',
+        group: 'Jump To',
+        title: 'Hero Home',
+        subtitle: 'Return to the Meridian CAIE landing overview',
+        keywords: 'home landing hero start overview',
+        icon: Home,
+        action: { type: 'home' },
+      },
+      {
+        id: 'ws-cambrillion',
+        group: 'Jump To',
+        title: 'Cambrillion Daily',
+        subtitle: '7-prompt rarity challenge · 10–100 pts depth',
+        keywords: 'game quiz rarity krillion cambrillion daily play',
+        badge: 'Play',
+        icon: Diamond,
+        action: { type: 'workspace', workspace: 'blitz' },
+      },
+      {
+        id: 'ws-vault',
+        group: 'Jump To',
+        title: 'Resource Vault & Local PDF Reader',
+        subtitle: 'Browse past papers or drop your own QP & MS PDFs',
+        keywords: 'pdf vault past paper split screen qp ms drop',
+        icon: FileSearch,
+        action: { type: 'workspace', workspace: 'vault' },
+      },
+      {
+        id: 'ws-decoder',
+        group: 'Jump To',
+        title: 'AI Mark-Scheme Decoder',
+        subtitle: 'Strict M1 / A1 auditing for typed or photographed answers',
+        keywords: 'ai decoder m1 a1 grade mark scheme camera photo',
+        icon: Sparkles,
+        action: { type: 'workspace', workspace: 'decoder' },
+      },
+      {
+        id: 'ws-studio',
+        group: 'Jump To',
+        title: 'Studio & Mastery Tracker',
+        subtitle: 'AI micro-tools, Quick Drills, and weak-topic rings',
+        keywords: 'studio tools mastery weak topics',
+        icon: Sparkles,
+        action: { type: 'workspace', workspace: 'studio' },
+      },
+      {
+        id: 'drill-sniper',
+        group: 'Jump To',
+        title: 'Keyword Sniper',
+        subtitle: 'Exact Cambridge mark-scheme phrasing drill (in Studio)',
+        keywords: 'sniper keyword phrasing drill blitz studio',
+        badge: 'Drill',
+        icon: Target,
+        action: { type: 'studio_drill', drill: 'sniper' },
+      },
+      {
+        id: 'drill-threshold',
+        group: 'Jump To',
+        title: 'Threshold Guesser',
+        subtitle: 'Higher or lower Grade A % drill (in Studio)',
+        keywords: 'threshold grade boundary higher lower drill studio',
+        badge: 'Drill',
+        icon: TrendingUp,
+        action: { type: 'studio_drill', drill: 'threshold' },
+      },
+    ];
+
+    const topics: PaletteItem[] = SUBJECT_LIST.flatMap((subject) =>
+      subject.topics.map((t) => ({
+        id: `topic-${t.id}`,
+        group: 'Syllabus Chapters' as const,
+        title: t.title,
+        subtitle: `${subject.code} ${subject.shortName} · Syllabus ${t.code} · ${t.level}`,
+        keywords: `${subject.code} ${subject.name} ${subject.shortName} ${t.code} ${t.title} ${t.level} ${TOPIC_SYNONYMS[t.id] ?? ''}`,
+        badge: t.code,
+        icon: BookOpen,
+        action: { type: 'topic' as const, topicId: t.id, subject: t.subject },
+      }))
+    );
+
+    const packs: PaletteItem[] = CAIE_DOMAIN_ADAPTER.getTopicPacks('9701', true).map((pack) => {
+      const primarySubject = pack.subjects[0] ?? '9701';
+      return {
+        id: `pack-${pack.id}`,
+        group: 'Cambrillion Packs' as const,
+        title: pack.label,
+        subtitle: pack.description,
+        keywords: `${pack.label} ${pack.description} ${pack.subjects.join(' ')} cambrillion pack`,
+        badge: `${pack.subjects.length === 4 ? 'ALL' : SUBJECTS[primarySubject].code}`,
+        icon: Layers,
+        action: { type: 'pack' as const, packId: pack.id, subject: primarySubject },
+      };
+    });
+
+    return [...core, ...topics, ...packs];
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) {
+      // Curated compact initial list showing Jump To + top chapters + top packs
+      return [
+        ...allItems.filter((i) => i.group === 'Jump To'),
+        ...allItems.filter((i) => i.group === 'Syllabus Chapters').slice(0, 6),
+        ...allItems.filter((i) => i.group === 'Cambrillion Packs').slice(0, 4),
+      ];
+    }
+    const tokens = q.split(/\s+/).filter(Boolean);
+    return allItems.filter((item) => {
+      const hay = `${item.title} ${item.subtitle} ${item.keywords}`.toLowerCase();
+      return tokens.every((tok) => hay.includes(tok));
+    });
+  }, [allItems, query]);
+
+  useEffect(() => {
+    if (open) {
+      setQuery('');
+      setSelectedIndex(0);
+      requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  }, [open]);
+
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [query]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSelectedIndex((prev) => Math.min(filtered.length - 1, prev + 1));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSelectedIndex((prev) => Math.max(0, prev - 1));
+      } else if (e.key === 'Enter' && filtered[selectedIndex]) {
+        e.preventDefault();
+        onExecute(filtered[selectedIndex].action);
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, filtered, selectedIndex, onClose, onExecute]);
+
+  // Keep highlighted row scrolled into view
+  useEffect(() => {
+    const el = listRef.current?.querySelector(`[data-palette-idx="${selectedIndex}"]`);
+    if (el && 'scrollIntoView' in el) {
+      (el as HTMLElement).scrollIntoView({ block: 'nearest' });
+    }
+  }, [selectedIndex]);
+
+  const grouped = useMemo(() => {
+    const groups: Array<{ label: PaletteItem['group']; items: Array<{ item: PaletteItem; flatIndex: number }> }> = [];
+    const order: PaletteItem['group'][] = ['Jump To', 'Syllabus Chapters', 'Cambrillion Packs'];
+    let flat = 0;
+    for (const label of order) {
+      const subset = filtered.filter((i) => i.group === label);
+      if (subset.length > 0) {
+        groups.push({
+          label,
+          items: subset.map((item) => ({ item, flatIndex: flat++ })),
+        });
+      }
+    }
+    return groups;
+  }, [filtered]);
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.14 }}
+          onClick={onClose}
+          className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-black/35 dark:bg-black/65 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Spotlight quick switcher"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: -10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: -8 }}
+            transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[600px] rounded-[22px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/[0.08] dark:border-white/[0.14] border-t-white/80 dark:border-t-white/25 shadow-[0_24px_70px_rgba(0,0,0,0.22)] dark:shadow-[0_28px_80px_rgba(0,0,0,0.65)] overflow-hidden"
+          >
+            {/* Spotlight Search Bar */}
+            <div className="flex items-center gap-3 px-4 h-14 border-b border-black/[0.06] dark:border-white/[0.08]">
+              <Search className="h-4.5 w-4.5 text-[#8E8E93] shrink-0" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder='Search chapters, packs, or tools... (e.g. "carbonyl", "integration")'
+                aria-label="Search syllabus chapters, packs, or tools"
+                className="flex-1 bg-transparent text-[15px] text-[#1D1D1F] dark:text-white placeholder:text-[#8E8E93] focus:outline-none"
+              />
+              <kbd className="hidden sm:inline-flex items-center rounded-md bg-black/[0.05] dark:bg-white/[0.1] px-2 py-0.5 text-[10.5px] font-mono font-semibold text-[#6E6E73] dark:text-[#A1A1A6]">
+                ESC
+              </kbd>
+            </div>
+
+            {/* Results List */}
+            <div ref={listRef} className="max-h-[54vh] overflow-y-auto p-2 space-y-2">
+              {grouped.length === 0 ? (
+                <div className="py-10 text-center text-[13px] text-[#6E6E73] dark:text-[#98989D]">
+                  No chapters or tools match &ldquo;{query}&rdquo;.
+                </div>
+              ) : (
+                grouped.map((g) => (
+                  <div key={g.label} className="space-y-0.5">
+                    <div className="px-3 pt-1.5 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#8E8E93]">
+                      {g.label}
+                    </div>
+                    {g.items.map(({ item, flatIndex }) => {
+                      const Icon = item.icon;
+                      const active = flatIndex === selectedIndex;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          data-palette-idx={flatIndex}
+                          onMouseEnter={() => setSelectedIndex(flatIndex)}
+                          onClick={() => {
+                            onExecute(item.action);
+                            onClose();
+                          }}
+                          className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[12px] text-left transition-colors ${
+                            active
+                              ? 'bg-[#0071E3] text-white'
+                              : 'text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.04] dark:hover:bg-white/[0.07]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className={`h-8 w-8 rounded-[9px] inline-flex items-center justify-center shrink-0 ${
+                                active
+                                  ? 'bg-white/20 text-white'
+                                  : 'bg-black/[0.045] dark:bg-white/[0.08] text-[#0071E3] dark:text-[#0A84FF]'
+                              }`}
+                            >
+                              <Icon className="h-4 w-4" />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-[13.5px] font-semibold truncate">
+                                {item.title}
+                              </div>
+                              <div
+                                className={`text-[11.5px] truncate ${
+                                  active ? 'text-white/80' : 'text-[#6E6E73] dark:text-[#98989D]'
+                                }`}
+                              >
+                                {item.subtitle}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            {item.badge && (
+                              <span
+                                className={`font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-full tabular-nums ${
+                                  active
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-black/[0.05] dark:bg-white/[0.1] text-[#6E6E73] dark:text-[#A1A1A6]'
+                                }`}
+                              >
+                                {item.badge}
+                              </span>
+                            )}
+                            <ArrowRight
+                              className={`h-3.5 w-3.5 transition-opacity ${
+                                active ? 'opacity-100 text-white' : 'opacity-0'
+                              }`}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Footer Hints */}
+            <div className="px-4 py-2 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[11px] text-[#8E8E93] bg-black/[0.015] dark:bg-white/[0.02]">
+              <div className="flex items-center gap-3">
+                <span>↑↓ navigate</span>
+                <span>↵ open</span>
+              </div>
+              <span className="font-mono">Meridian Spotlight</span>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
