@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Upload,
@@ -35,6 +36,8 @@ import {
   type ParsedCambridgePdf,
 } from '../../utils/pdfParser';
 import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
+import { PdfCanvasViewer, type CapturedPdfPage } from './PdfCanvasViewer';
+import { FormattedSciText } from '../ui/FormattedSciText';
 
 interface LocalPdfWorkspaceProps {
   activeSubject: SubjectCode;
@@ -519,11 +522,28 @@ export function LocalPdfWorkspace({
     });
   };
 
+  const handleSendPdfPageToDecoder = useCallback(
+    (paneLabel: 'QP' | 'MS', fileName: string, capture: CapturedPdfPage) => {
+      setAttachedImage({
+        dataUrl: capture.dataUrl,
+        mimeType: 'image/png',
+        sourceLabel: `${fileName} · Page ${capture.pageNumber} of ${capture.totalPages} (${paneLabel})`,
+      });
+      setRightTab('decoder');
+      setMobilePane('right');
+      setDecoderError(null);
+      showToast(
+        `Page ${capture.pageNumber} of ${capture.totalPages} (${paneLabel}) sent to AI Decoder`
+      );
+    },
+    [showToast]
+  );
+
   const hasAnyPdf = Boolean(qpFile || msFile);
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 dark:bg-black/75 backdrop-blur-xl p-0 sm:p-3 lg:p-5"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 dark:bg-black/75 backdrop-blur-md p-0 sm:p-3 lg:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="Local PDF Split-Screen Workspace"
@@ -738,7 +758,7 @@ export function LocalPdfWorkspace({
           /* ACTIVE SPLIT-SCREEN PDF WORKSPACE */
           <div className="flex-1 min-h-0 flex flex-col">
             {/* Compact Frosted Liquid Glass Action Bar */}
-            <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-2 border-b border-black/[0.06] dark:border-white/[0.09] bg-white/65 dark:bg-zinc-900/65 backdrop-blur-2xl backdrop-saturate-[180%] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] dark:shadow-none shrink-0">
+            <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-2 border-b border-black/[0.06] dark:border-white/[0.09] bg-white/75 dark:bg-zinc-900/75 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] dark:shadow-none shrink-0">
               <div className="flex flex-wrap items-center gap-2">
                 {/* Screenshot / Crop Question to Decoder Popover Trigger */}
                 <div className="relative">
@@ -963,48 +983,14 @@ export function LocalPdfWorkspace({
                   )}
                 </div>
                 <div className="flex-1 min-h-0 bg-[#E5E5EA] dark:bg-[#0B0B0D] relative">
-                  {qpUrl ? (
-                    typeof navigator !== 'undefined' &&
-                    'pdfViewerEnabled' in navigator &&
-                    navigator.pdfViewerEnabled === false ? (
-                      <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center gap-4 bg-[#FAFAFC] dark:bg-[#18181A]">
-                        <div className="h-14 w-14 rounded-[18px] bg-[#0071E3]/10 dark:bg-[#0A84FF]/20 flex items-center justify-center text-[#0071E3] dark:text-[#0A84FF]">
-                          <FileText className="h-7 w-7" />
-                        </div>
-                        <div className="space-y-1 max-w-sm">
-                          <div className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
-                            {qpParsed?.displayLabel || qpFile?.name}
-                          </div>
-                          <p className="text-[12.5px] text-[#6E6E73] dark:text-[#98989D]">
-                            This embedded viewer disables inline PDF previews. Open your local PDF in a tab or keep using AI Decoder &amp; Scratchpad here.
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <a
-                            href={qpUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-1.5 text-[12px] font-semibold text-white"
-                          >
-                            <span>Open PDF</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                          </a>
-                          <a
-                            href={qpUrl}
-                            download={qpFile?.name}
-                            className="rounded-full bg-black/[0.06] dark:bg-white/[0.1] px-4 py-1.5 text-[12px] font-medium text-[#1D1D1F] dark:text-white"
-                          >
-                            Download
-                          </a>
-                        </div>
-                      </div>
-                    ) : (
-                      <iframe
-                        src={qpUrl}
-                        title={qpFile?.name || 'Question Paper PDF'}
-                        className="w-full h-full border-0 bg-white"
-                      />
-                    )
+                  {qpFile ? (
+                    <PdfCanvasViewer
+                      file={qpFile}
+                      paneLabel="QP"
+                      onSendPageToDecoder={(capture) =>
+                        handleSendPdfPageToDecoder('QP', qpFile.name, capture)
+                      }
+                    />
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center gap-3">
                       <FileText className="h-8 w-8 text-[#8E8E93]" />
@@ -1096,48 +1082,14 @@ export function LocalPdfWorkspace({
                     onDragLeave={() => setIsDraggingMs(false)}
                     onDrop={handleMsDrop}
                   >
-                    {msUrl ? (
-                      typeof navigator !== 'undefined' &&
-                      'pdfViewerEnabled' in navigator &&
-                      navigator.pdfViewerEnabled === false ? (
-                        <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center gap-4 bg-[#FAFAFC] dark:bg-[#18181A]">
-                          <div className="h-14 w-14 rounded-[18px] bg-[#34C759]/12 dark:bg-[#30D158]/20 flex items-center justify-center text-[#248A3D] dark:text-[#30D158]">
-                            <FileText className="h-7 w-7" />
-                          </div>
-                          <div className="space-y-1 max-w-sm">
-                            <div className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
-                              {msParsed?.displayLabel || msFile?.name}
-                            </div>
-                            <p className="text-[12.5px] text-[#6E6E73] dark:text-[#98989D]">
-                              Mark Scheme PDF ready locally ({msFile ? formatFileSize(msFile.size) : ''}). Open in a tab if inline previews are disabled.
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <a
-                              href={msUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-1.5 text-[12px] font-semibold text-white"
-                            >
-                              <span>Open Mark Scheme</span>
-                              <ArrowUpRight className="h-3.5 w-3.5" />
-                            </a>
-                            <a
-                              href={msUrl}
-                              download={msFile?.name}
-                              className="rounded-full bg-black/[0.06] dark:bg-white/[0.1] px-4 py-1.5 text-[12px] font-medium text-[#1D1D1F] dark:text-white"
-                            >
-                              Download
-                            </a>
-                          </div>
-                        </div>
-                      ) : (
-                        <iframe
-                          src={msUrl}
-                          title={msFile?.name || 'Mark Scheme PDF'}
-                          className="w-full h-full border-0 bg-white"
-                        />
-                      )
+                    {msFile ? (
+                      <PdfCanvasViewer
+                        file={msFile}
+                        paneLabel="MS"
+                        onSendPageToDecoder={(capture) =>
+                          handleSendPdfPageToDecoder('MS', msFile.name, capture)
+                        }
+                      />
                     ) : (
                       <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center gap-4">
                         <div className="h-12 w-12 rounded-[16px] bg-black/[0.05] dark:bg-white/[0.08] flex items-center justify-center text-[#6E6E73] dark:text-[#98989D]">
@@ -1209,7 +1161,7 @@ export function LocalPdfWorkspace({
                         <img
                           src={attachedImage.dataUrl}
                           alt="Attached question crop"
-                          className="h-16 w-24 object-cover rounded-[9px] border border-black/[0.08] dark:border-white/[0.12] shrink-0"
+                          className="h-20 w-16 object-contain object-top bg-white rounded-[9px] border border-black/[0.08] dark:border-white/[0.12] shrink-0"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="text-[12.5px] font-semibold text-[#1D1D1F] dark:text-white truncate">
@@ -1333,15 +1285,15 @@ export function LocalPdfWorkspace({
 
                     {/* Inline Analysis Result */}
                     {decoderAnalysis && (
-                      <div className="apple-card rounded-[16px] p-4 space-y-3">
+                      <div className="apple-card rounded-[16px] p-5 space-y-4">
                         <p className="text-[12.5px] text-[#1D1D1F] dark:text-[#E5E5EA] leading-relaxed">
-                          {decoderAnalysis.examinerSummary}
+                          <FormattedSciText text={decoderAnalysis.examinerSummary} />
                         </p>
                         <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08] border-y border-black/[0.06] dark:border-white/[0.08]">
                           {decoderAnalysis.markBreakdown.map((item, idx) => (
                             <div
                               key={`${item.code}-${idx}`}
-                              className="py-2 flex items-start gap-2.5 text-[12px]"
+                              className="py-2.5 flex items-start gap-2.5 text-[12px]"
                             >
                               {item.awarded ? (
                                 <CheckCircle2 className="h-3.5 w-3.5 text-[#34C759] dark:text-[#30D158] shrink-0 mt-0.5" />
@@ -1351,19 +1303,19 @@ export function LocalPdfWorkspace({
                               <span className="font-mono font-bold text-[#0071E3] dark:text-[#0A84FF] w-6 shrink-0">
                                 {item.code}
                               </span>
-                              <span className="text-[#1D1D1F] dark:text-[#F5F5F7]">
-                                {item.reason}
+                              <span className="text-[#1D1D1F] dark:text-[#F5F5F7] leading-relaxed">
+                                <FormattedSciText text={item.reason} />
                               </span>
                             </div>
                           ))}
                         </div>
                         {decoderAnalysis.modelAnswer && (
                           <div className="text-[12px] leading-relaxed">
-                            <span className="font-semibold text-[#6E6E73] dark:text-[#98989D] block mb-0.5">
+                            <span className="font-semibold text-[#6E6E73] dark:text-[#98989D] block mb-1">
                               Full-Mark Model Answer
                             </span>
                             <span className="text-[#1D1D1F] dark:text-[#F5F5F7]">
-                              {decoderAnalysis.modelAnswer}
+                              <FormattedSciText text={decoderAnalysis.modelAnswer} />
                             </span>
                           </div>
                         )}
@@ -1418,4 +1370,8 @@ export function LocalPdfWorkspace({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined'
+    ? createPortal(modalContent, document.body)
+    : modalContent;
 }

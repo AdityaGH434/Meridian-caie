@@ -21,7 +21,8 @@ export type PaletteAction =
   | { type: 'workspace'; workspace: WorkspaceId }
   | { type: 'topic'; topicId: string; subject: SubjectCode }
   | { type: 'pack'; packId: string; subject: SubjectCode }
-  | { type: 'studio_drill'; drill: 'sniper' | 'threshold' };
+  | { type: 'studio_drill'; drill: 'sniper' | 'threshold' }
+  | { type: 'decoder_query'; queryText: string; subject?: SubjectCode };
 
 interface CommandPaletteProps {
   open: boolean;
@@ -35,6 +36,8 @@ interface PaletteItem {
   title: string;
   subtitle: string;
   keywords: string;
+  subjectCode?: SubjectCode;
+  topicCode?: string;
   badge?: string;
   icon: typeof BookOpen;
   action: PaletteAction;
@@ -57,19 +60,41 @@ const TOPIC_SYNONYMS: Record<string, string> = {
   '9702-11': 'quark baryon meson neutrino antineutrino beta decay',
   '9702-22': 'photon work function threshold frequency de broglie planck',
   '9702-20': 'flux lenz induction magnetic force tesla faraday hall',
-  '9709-1.8': 'integral area volume revolution calculus',
-  '9709-1.7': 'derivative gradient stationary turning point calculus',
-  '9709-1.5': 'sin cos tan identity radian trig',
-  '9709-3.5': 'by parts substitution partial fractions integration',
-  '9709-3.9': 'complex argand modulus argument loci',
-  '9709-5.5': 'normal z-score binomial approximation continuity correction stats',
-  '9709-6.5': 'hypothesis test type 1 type 2 error stats',
-  '9708-2': 'ped yed xed pes inelastic elastic demand supply',
-  '9708-3': 'maximum minimum price tax subsidy binding control',
-  '9708-8': 'externality msc msb deadweight market failure',
-  '9708-10': 'phillips curve nairu laffer inflation trade-off',
-  '9708-6': 'exchange rate marshall lerner j-curve tariff trade balance',
+  '9709-1.8': 'integral area volume revolution calculus integration 18',
+  '9709-1.7': 'derivative gradient stationary turning point calculus differentiation 17',
+  '9709-1.5': 'sin cos tan identity radian trig trigonometry 15',
+  '9709-3.5': 'by parts substitution partial fractions integration calculus 35',
+  '9709-3.9': 'complex argand modulus argument loci 39',
+  '9709-5.5': 'normal z-score binomial approximation continuity correction stats statistics 55',
+  '9709-6.5': 'hypothesis test type 1 type 2 error stats statistics 65',
+  '9708-2': 'ped yed xed pes inelastic elastic demand supply price system 2',
+  '9708-3': 'maximum minimum price tax subsidy binding control 3',
+  '9708-8': 'externality msc msb deadweight market failure 8',
+  '9708-10': 'phillips curve nairu laffer inflation trade-off 10',
+  '9708-6': 'exchange rate marshall lerner j-curve tariff trade balance 6',
 };
+
+// Levenshtein distance for typo tolerance
+function levenshtein(a: string, b: string): number {
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+  const matrix: number[][] = [];
+  for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+  for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      if (b.charAt(i - 1) === a.charAt(j - 1)) {
+        matrix[i][j] = matrix[i - 1][j - 1];
+      } else {
+        matrix[i][j] = Math.min(
+          matrix[i - 1][j - 1] + 1,
+          Math.min(matrix[i][j - 1] + 1, matrix[i - 1][j] + 1)
+        );
+      }
+    }
+  }
+  return matrix[b.length][a.length];
+}
 
 export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
@@ -154,6 +179,8 @@ export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps
         title: t.title,
         subtitle: `${subject.code} ${subject.shortName} · Syllabus ${t.code} · ${t.level} · ${t.paperComponents[0] ?? ''}`,
         keywords: `${subject.code} ${subject.name} ${subject.shortName} ${t.code} ${t.title} ${t.level} ${t.paperComponents.join(' ')} ${t.keySubtopics.join(' ')} ${t.requiredKeywords.join(' ')} ${TOPIC_SYNONYMS[t.id] ?? ''}`,
+        subjectCode: subject.code,
+        topicCode: t.code,
         badge: t.code,
         icon: BookOpen,
         action: { type: 'topic' as const, topicId: t.id, subject: t.subject },
@@ -178,20 +205,102 @@ export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps
   }, []);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) {
-      // Curated compact initial list showing Jump To + top chapters + top packs
+    const rawQ = query.trim().toLowerCase();
+    if (!rawQ) {
       return [
         ...allItems.filter((i) => i.group === 'Jump To'),
         ...allItems.filter((i) => i.group === 'Syllabus Chapters').slice(0, 6),
         ...allItems.filter((i) => i.group === 'Cambrillion Packs').slice(0, 4),
       ];
     }
-    const tokens = q.split(/\s+/).filter(Boolean);
-    return allItems.filter((item) => {
-      const hay = `${item.title} ${item.subtitle} ${item.keywords}`.toLowerCase();
-      return tokens.every((tok) => hay.includes(tok));
+
+    // Shorthand normalization: e.g. "c13" -> "9701 13", "chem 13" -> "9701 13", "p7" -> "9702 7", "m3" -> "9709 3", "e4" -> "9708 4"
+    let normalizedQ = rawQ;
+    const shorthandMatch = normalizedQ.match(/^([a-z]+)\s*(\d+(\.\d+)?)$/i);
+    if (shorthandMatch) {
+      const prefix = shorthandMatch[1];
+      const chapterNum = shorthandMatch[2];
+      let subjCode = '';
+      if (['c', 'chem', 'chemistry'].includes(prefix)) subjCode = '9701';
+      else if (['p', 'phys', 'physics'].includes(prefix)) subjCode = '9702';
+      else if (['e', 'econ', 'economics'].includes(prefix)) subjCode = '9708';
+      else if (['m', 'math', 'maths', 'mathematics'].includes(prefix)) subjCode = '9709';
+
+      if (subjCode) {
+        normalizedQ = `${subjCode} ${chapterNum}`;
+      }
+    }
+
+    const stopWords = new Set(['chapter', 'chapters', 'topic', 'topics', 'unit', 'units', 'paper', 'syllabus', 'of', 'the', 'in', 'and']);
+    const rawTokens = normalizedQ.split(/\s+/).filter(Boolean);
+    const tokens = rawTokens.filter((tok) => !stopWords.has(tok));
+    const effectiveTokens = tokens.length > 0 ? tokens : rawTokens;
+
+    // Score and filter items
+    const scored = allItems.map((item) => {
+      const hay = `${item.title} ${item.subtitle} ${item.keywords} ${item.subjectCode ?? ''} ${item.topicCode ?? ''}`.toLowerCase();
+      let matches = true;
+      let score = 0;
+
+      for (const tok of effectiveTokens) {
+        let tokenMatched = false;
+        // 1. Substring match
+        if (hay.includes(tok)) {
+          tokenMatched = true;
+          score += hay.startsWith(tok) ? 5 : 2;
+        } else if (item.topicCode && (item.topicCode.toLowerCase() === tok || item.topicCode.toLowerCase().startsWith(tok + '.'))) {
+          // Chapter number match (e.g. "13" matches "13" or "13.1")
+          tokenMatched = true;
+          score += 20;
+        } else if (tok.length >= 4) {
+          // 2. Levenshtein typo tolerance on hay words
+          const hayWords = hay.split(/[\s,.-]+/);
+          for (const hw of hayWords) {
+            if (hw.length >= 3 && levenshtein(tok, hw) <= 2) {
+              tokenMatched = true;
+              score += 1;
+              break;
+            }
+          }
+        }
+
+        if (!tokenMatched) {
+          matches = false;
+          break;
+        }
+      }
+
+      // Shorthand bonus
+      if (shorthandMatch && item.topicCode) {
+        const [, , chNum] = shorthandMatch;
+        if (item.topicCode.toLowerCase() === chNum.toLowerCase()) {
+          score += 30;
+        }
+      }
+
+      return { item, matches, score };
     });
+
+    const matchedItems = scored
+      .filter((s) => s.matches)
+      .sort((a, b) => b.score - a.score)
+      .map((s) => s.item);
+
+    // If 0 matches, show zero-results AI Decoder fallback action
+    if (matchedItems.length === 0 && rawQ.length > 0) {
+      const zeroActionItem: PaletteItem = {
+        id: `zero-action-${rawQ}`,
+        group: 'Syllabus Chapters',
+        title: `✨ Open "${rawQ}" in AI Decoder`,
+        subtitle: 'Launch strict M1/A1 audit with this query as the question prompt',
+        keywords: rawQ,
+        icon: Sparkles,
+        action: { type: 'decoder_query', queryText: rawQ },
+      };
+      return [zeroActionItem];
+    }
+
+    return matchedItems;
   }, [allItems, query]);
 
   useEffect(() => {
@@ -228,7 +337,6 @@ export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, filtered, selectedIndex, onClose, onExecute]);
 
-  // Keep highlighted row scrolled into view
   useEffect(() => {
     const el = listRef.current?.querySelector(`[data-palette-idx="${selectedIndex}"]`);
     if (el && 'scrollIntoView' in el) {
@@ -272,7 +380,7 @@ export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps
             exit={{ opacity: 0, scale: 0.97, y: -8 }}
             transition={{ type: 'spring', stiffness: 460, damping: 34 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[600px] rounded-[22px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/[0.08] dark:border-white/[0.14] border-t-white/80 dark:border-t-white/25 shadow-[0_24px_70px_rgba(0,0,0,0.22)] dark:shadow-[0_28px_80px_rgba(0,0,0,0.65)] overflow-hidden"
+            className="w-full max-w-[600px] rounded-[22px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.14] border-t-white/80 dark:border-t-white/25 shadow-[0_24px_70px_rgba(0,0,0,0.22)] dark:shadow-[0_28px_80px_rgba(0,0,0,0.65)] overflow-hidden"
           >
             {/* Spotlight Search Bar */}
             <div className="flex items-center gap-3 px-4 h-14 border-b border-black/[0.06] dark:border-white/[0.08]">
@@ -282,7 +390,7 @@ export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder='Search chapters, packs, or tools... (e.g. "carbonyl", "integration")'
+                placeholder='Search chapters, packs, or query AI (e.g. "Chapter 13", "c13 organic", "sn2")'
                 aria-label="Search syllabus chapters, packs, or tools"
                 className="flex-1 bg-transparent text-[15px] text-[#1D1D1F] dark:text-white placeholder:text-[#8E8E93] focus:outline-none"
               />

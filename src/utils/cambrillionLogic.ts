@@ -1,5 +1,6 @@
 import type { CambrillionEntry, CambrillionPrompt } from '../lib/cambrillion-data';
 import type { SubjectCode } from '../types/caie';
+import { foldSciUnicodeToAscii } from './sciText';
 
 export const TOTAL_QUESTIONS = 7;
 export const MAX_SCORE = 700;
@@ -82,12 +83,10 @@ const VALID_SINGLE_LETTER_SYMBOLS = new Set([
 ]);
 
 export function normalizeCambrillion(raw: string): string {
-  return raw
+  return foldSciUnicodeToAscii(raw)
     .toLowerCase()
     .replace(/[’'`]/g, '')
     .replace(/[\u2013\u2014]/g, '-')
-    .replace(/²/g, '2')
-    .replace(/³/g, '3')
     .replace(/\s+/g, ' ')
     .trim();
 }

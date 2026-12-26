@@ -10,15 +10,15 @@ import {
   Loader2,
   BookOpen,
   RotateCcw,
+  Plus,
 } from 'lucide-react';
-import { DECODER_SAMPLES } from '../../data/decoderSamples';
 import { SUBJECTS, getTopicById } from '../../data/subjects';
 import type {
   DecoderAnalysis,
-  DecoderSample,
   SubjectCode,
 } from '../../types/caie';
 import { LiquidGlassCard } from '../ui/LiquidGlassCard';
+import { FormattedSciText } from '../ui/FormattedSciText';
 
 export interface DecoderPrefill {
   subject: SubjectCode;
@@ -53,37 +53,43 @@ export function MarkSchemeDecoder({
 }: MarkSchemeDecoderProps) {
   const subjectMeta = SUBJECTS[activeSubject];
 
-  const [paperCode, setPaperCode] = useState(prefill?.paperCode || DECODER_SAMPLES[0].paperCode);
-  const [topicId, setTopicId] = useState(prefill?.topicId || DECODER_SAMPLES[0].topicId);
+  const firstTopic = subjectMeta.topics[0];
+  const [paperCode, setPaperCode] = useState(prefill?.paperCode || `CAIE ${activeSubject} · ${firstTopic?.code || '1'}`);
+  const [topicId, setTopicId] = useState(prefill?.topicId || firstTopic?.id || '');
   const [marksAvailable, setMarksAvailable] = useState(prefill?.marksAvailable || 4);
   const [questionText, setQuestionText] = useState(
-    prefill?.questionText || DECODER_SAMPLES[0].questionText
+    prefill?.questionText || ''
   );
   const [markSchemeText, setMarkSchemeText] = useState(
-    prefill?.markSchemeText || DECODER_SAMPLES[0].markSchemeText
+    prefill?.markSchemeText || ''
   );
+  const [showCustomMs, setShowCustomMs] = useState(Boolean(prefill?.markSchemeText));
   const [studentAnswer, setStudentAnswer] = useState(
-    prefill ? '' : DECODER_SAMPLES[0].studentAnswer
+    prefill?.studentAnswer || ''
   );
 
-  // Image / Camera capture state (permission ONLY requested inside openCamera)
+  // Image / Camera capture state
   const [capturedImage, setCapturedImage] = useState<{
     dataUrl: string;
     mimeType: string;
     sourceLabel: string;
-  } | null>(null);
+  } | null>(prefill?.imageDataUrl ? {
+    dataUrl: prefill.imageDataUrl,
+    mimeType: prefill.imageMimeType || 'image/png',
+    sourceLabel: prefill.imageSourceLabel || 'PDF crop',
+  } : null);
+
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Analysis state
+  // Analysis & Generation state
   const [loading, setLoading] = useState(false);
+  const [generatingQuestion, setGeneratingQuestion] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [analysis, setAnalysis] = useState<DecoderAnalysis | null>(
-    prefill ? null : DECODER_SAMPLES[0].sampleAnalysis
-  );
+  const [analysis, setAnalysis] = useState<DecoderAnalysis | null>(null);
 
   useEffect(() => {
     if (prefill) {
@@ -92,6 +98,7 @@ export function MarkSchemeDecoder({
       setMarksAvailable(prefill.marksAvailable);
       setQuestionText(prefill.questionText);
       setMarkSchemeText(prefill.markSchemeText);
+      setShowCustomMs(Boolean(prefill.markSchemeText));
       setStudentAnswer(prefill.studentAnswer || '');
       setCapturedImage(
         prefill.imageDataUrl
@@ -108,13 +115,12 @@ export function MarkSchemeDecoder({
     }
   }, [prefill, onClearPrefill]);
 
-  // Keep syllabus topic selector synced if active subject changes externally
   useEffect(() => {
     const belongs = subjectMeta.topics.some((t) => t.id === topicId);
-    if (!belongs && subjectMeta.topics[0] && !analysis?.isSample) {
+    if (!belongs && subjectMeta.topics[0]) {
       setTopicId(subjectMeta.topics[0].id);
     }
-  }, [activeSubject, subjectMeta.topics, topicId, analysis?.isSample]);
+  }, [activeSubject, subjectMeta.topics, topicId]);
 
   useEffect(() => {
     return () => {
@@ -196,21 +202,54 @@ export function MarkSchemeDecoder({
     reader.readAsDataURL(file);
   };
 
-  const loadSample = (sample: DecoderSample) => {
-    setPaperCode(sample.paperCode);
-    setTopicId(sample.topicId);
-    setMarksAvailable(sample.marksAvailable);
-    setQuestionText(sample.questionText);
-    setMarkSchemeText(sample.markSchemeText);
-    setStudentAnswer(sample.studentAnswer);
-    setCapturedImage(null);
+  const handleGenerateQuestion = async () => {
+    const selectedTopic = getTopicById(topicId) || subjectMeta.topics[0];
+    if (!selectedTopic) return;
+
+    setGeneratingQuestion(true);
     setErrorMsg(null);
-    setAnalysis(sample.sampleAnalysis);
+
+    try {
+      const response = await fetch('/api/generate-question', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subjectCode: activeSubject,
+          topicCode: selectedTopic.code,
+          topicTitle: selectedTopic.title,
+          level: selectedTopic.level,
+          paperComponents: selectedTopic.paperComponents,
+          keySubtopics: selectedTopic.keySubtopics,
+          examinerTraps: selectedTopic.examinerTraps,
+          requiredKeywords: selectedTopic.requiredKeywords,
+        }),
+      });
+
+      const payload = await response.json();
+      if (!response.ok) {
+        setErrorMsg(payload?.error || 'Could not generate a practice question right now.');
+        return;
+      }
+
+      const q = payload.question;
+      if (q) {
+        setPaperCode(q.paperRef || `CAIE ${activeSubject} · ${selectedTopic.code}`);
+        setMarksAvailable(q.marksAvailable || 4);
+        setQuestionText(q.questionText || '');
+        setMarkSchemeText(q.markSchemeText || '');
+        setStudentAnswer('');
+        setAnalysis(null);
+      }
+    } catch {
+      setErrorMsg('Network error generating question. Please check your connection.');
+    } finally {
+      setGeneratingQuestion(false);
+    }
   };
 
   const handleGrade = async () => {
-    if (!questionText.trim()) {
-      setErrorMsg('Please enter the exam question before grading.');
+    if (!questionText.trim() && !capturedImage) {
+      setErrorMsg('Please enter an exam question or attach a photo/PDF crop containing the question.');
       return;
     }
     if (!studentAnswer.trim() && !capturedImage) {
@@ -265,61 +304,68 @@ export function MarkSchemeDecoder({
   };
 
   const activeTopic = getTopicById(analysis?.detectedTopicId || topicId);
-  const currentTopicInSubject = subjectMeta.topics.some((t) => t.id === topicId);
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-3.5">
-      {/* Compact Header + Worked Example Pills */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
-        <div className="flex items-baseline gap-2.5 min-w-0">
-          <h1 className="font-display text-[24px] font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+    <div className="flex-1 min-h-0 flex flex-col gap-4">
+      {/* Sleek Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <h1 className="font-display text-xl font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-nowrap">
             Mark-Scheme Decoder
           </h1>
           <span className="hidden md:inline text-[13px] text-[#6E6E73] dark:text-[#98989D] truncate">
-            Strict M / A / B Cambridge examiner audit
+            Strict M / A / B Cambridge examiner audit &amp; live AI generator
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-          <span className="text-[12px] text-[#6E6E73] dark:text-[#98989D] mr-0.5 whitespace-nowrap">
-            Examples:
-          </span>
-          {DECODER_SAMPLES.map((sample) => {
-            const shortLabel =
-              sample.id === 'sample-sn2'
-                ? 'SN2'
-                : sample.id === 'sample-econ-ped'
-                  ? 'PED'
-                  : 'SI Units';
-            return (
-              <button
-                key={sample.id}
-                type="button"
-                onClick={() => loadSample(sample)}
-                className="liquid-glass-pill rounded-full px-3 py-1 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/90 dark:hover:bg-white/[0.16] transition-all whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span className="font-mono text-[11px] text-[#6E6E73] dark:text-[#98989D] mr-1">
-                  {sample.subject}
-                </span>
-                {shortLabel}
-              </button>
-            );
-          })}
+        <div className="flex items-center gap-2 shrink-0">
+          <select
+            id="decoder-topic-quick"
+            aria-label="Syllabus topic selector"
+            value={topicId}
+            onChange={(e) => setTopicId(e.target.value)}
+            className="h-9 rounded-[12px] bg-black/[0.04] dark:bg-white/[0.08] border border-black/[0.06] dark:border-white/[0.1] px-3 text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
+          >
+            {subjectMeta.topics.map((t) => (
+              <option key={t.id} value={t.id} className="bg-white dark:bg-[#1C1C1E]">
+                {t.code} · {t.level} · {t.title}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            disabled={generatingQuestion}
+            onClick={handleGenerateQuestion}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] disabled:opacity-60 transition-all shadow-[0_4px_14px_rgba(0,113,227,0.25),inset_0_1px_0.5px_rgba(255,255,255,0.4)] cursor-pointer whitespace-nowrap"
+          >
+            {generatingQuestion ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Generating...</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>✨ Generate Question</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
 
       {/* Clean 2-Column Liquid Glass Bento Layout */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-        {/* Left Bento Card: Question + Working + Camera/Photo */}
+        {/* Left Bento Card */}
         <LiquidGlassCard
           as="section"
           variant="light"
           hoverLift={false}
           className="rounded-[22px] flex flex-col min-h-0"
         >
-          <div className="relative z-10 flex-1 min-h-0 overflow-y-auto p-5 space-y-3.5">
-            <div className="grid grid-cols-12 gap-2.5">
-              <div className="col-span-12 sm:col-span-5">
+          <div className="relative z-10 flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
+            <div className="grid grid-cols-12 gap-3">
+              <div className="col-span-12 sm:col-span-7">
                 <label
                   htmlFor="decoder-paper-code"
                   className="block text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D] mb-1"
@@ -336,38 +382,12 @@ export function MarkSchemeDecoder({
                 />
               </div>
 
-              <div className="col-span-9 sm:col-span-5">
-                <label
-                  htmlFor="decoder-topic"
-                  className="block text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D] mb-1"
-                >
-                  Syllabus Topic
-                </label>
-                <select
-                  id="decoder-topic"
-                  value={topicId}
-                  onChange={(e) => setTopicId(e.target.value)}
-                  className="w-full h-9 rounded-[10px] bg-black/[0.035] dark:bg-white/[0.07] border border-black/[0.05] dark:border-white/[0.08] px-2.5 text-[12px] text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
-                >
-                  {!currentTopicInSubject && activeTopic && (
-                    <option value={activeTopic.id} className="bg-white dark:bg-[#1C1C1E]">
-                      {activeTopic.subject} {activeTopic.code} {activeTopic.title}
-                    </option>
-                  )}
-                  {subjectMeta.topics.map((t) => (
-                    <option key={t.id} value={t.id} className="bg-white dark:bg-[#1C1C1E]">
-                      {t.code} · {t.level} · {t.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="col-span-3 sm:col-span-2">
+              <div className="col-span-12 sm:col-span-5">
                 <label
                   htmlFor="decoder-marks"
                   className="block text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D] mb-1"
                 >
-                  Marks
+                  Marks Available
                 </label>
                 <input
                   id="decoder-marks"
@@ -376,19 +396,20 @@ export function MarkSchemeDecoder({
                   max={30}
                   value={marksAvailable}
                   onChange={(e) => setMarksAvailable(Number(e.target.value) || 1)}
-                  className="w-full h-9 rounded-[10px] bg-black/[0.035] dark:bg-white/[0.07] border border-black/[0.05] dark:border-white/[0.08] px-2.5 font-mono text-[12px] tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
+                  className="w-full h-9 rounded-[10px] bg-black/[0.035] dark:bg-white/[0.07] border border-black/[0.05] dark:border-white/[0.08] px-3 font-mono text-[12px] tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
                 />
               </div>
             </div>
 
+            {/* Trap Guard Banner */}
             {(() => {
               const selectedTopicMeta = getTopicById(topicId);
               if (!selectedTopicMeta) return null;
               return (
-                <div className="rounded-[14px] bg-[#FF9F0A]/[0.09] dark:bg-[#FF9F0A]/[0.13] backdrop-blur-md border border-[#FF9F0A]/30 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.55),0_4px_14px_-6px_rgba(255,159,10,0.22)] px-3.5 py-2.5 space-y-1">
+                <div className="rounded-[16px] bg-[#FF9F0A]/[0.09] dark:bg-[#FF9F0A]/[0.13] backdrop-blur-md border border-[#FF9F0A]/30 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.55),0_4px_14px_-6px_rgba(255,159,10,0.22)] p-4 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <span className="font-semibold text-[#9A5B00] dark:text-[#FFD60A] inline-flex items-center gap-1">
-                      <AlertTriangle className="h-3 w-3 shrink-0" />
+                    <span className="font-semibold text-[#9A5B00] dark:text-[#FFD60A] inline-flex items-center gap-1.5">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                       <span>
                         {selectedTopicMeta.code} {selectedTopicMeta.level} Trap Guard
                       </span>
@@ -397,8 +418,8 @@ export function MarkSchemeDecoder({
                       {selectedTopicMeta.paperComponents.join(' · ')}
                     </span>
                   </div>
-                  <p className="text-[11.5px] leading-snug text-[#3A3A3C] dark:text-[#E5E5EA]">
-                    {selectedTopicMeta.examinerTraps[0]}
+                  <p className="text-[12px] leading-relaxed text-[#3A3A3C] dark:text-[#E5E5EA]">
+                    <FormattedSciText text={selectedTopicMeta.examinerTraps[0]} />
                   </p>
                 </div>
               );
@@ -409,46 +430,72 @@ export function MarkSchemeDecoder({
                 htmlFor="decoder-question"
                 className="block text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D] mb-1"
               >
-                Exam Question
+                Exam Question (or leave blank if attached in photo)
               </label>
               <textarea
                 id="decoder-question"
-                rows={2}
+                rows={3}
                 value={questionText}
                 onChange={(e) => setQuestionText(e.target.value)}
-                placeholder="Paste the exact past paper question here..."
+                placeholder="Click '✨ Generate Question' above or paste/snap question here..."
                 className="w-full resize-none rounded-[12px] bg-black/[0.035] dark:bg-white/[0.07] border border-black/[0.05] dark:border-white/[0.08] p-3 text-[13px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
               />
             </div>
 
+            {/* Collapsed Mark Scheme Snippet Toggle */}
             <div>
-              <label
-                htmlFor="decoder-ms"
-                className="block text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D] mb-1"
-              >
-                Official Mark Scheme Snippet (optional)
-              </label>
-              <textarea
-                id="decoder-ms"
-                rows={3}
-                value={markSchemeText}
-                onChange={(e) => setMarkSchemeText(e.target.value)}
-                placeholder="Paste official M/A/B marking points if available..."
-                className="w-full resize-none rounded-[12px] bg-black/[0.035] dark:bg-white/[0.07] border border-black/[0.05] dark:border-white/[0.08] p-3 font-mono text-[11.5px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
-              />
+              {!showCustomMs ? (
+                <button
+                  type="button"
+                  onClick={() => setShowCustomMs(true)}
+                  className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#0071E3] dark:text-[#0A84FF] hover:underline cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Custom Mark Scheme +</span>
+                </button>
+              ) : (
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="decoder-ms"
+                      className="block text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D]"
+                    >
+                      Official Mark Scheme Snippet
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowCustomMs(false);
+                        setMarkSchemeText('');
+                      }}
+                      className="text-[11px] text-[#8E8E93] hover:text-[#FF3B30] cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <textarea
+                    id="decoder-ms"
+                    rows={2}
+                    value={markSchemeText}
+                    onChange={(e) => setMarkSchemeText(e.target.value)}
+                    placeholder="Paste official M/A/B marking points..."
+                    className="w-full resize-none rounded-[12px] bg-black/[0.035] dark:bg-white/[0.07] border border-black/[0.05] dark:border-white/[0.08] p-3 font-mono text-[11.5px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
+                  />
+                </div>
+              )}
             </div>
 
             {/* Camera / Upload Controls */}
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D]">
-                  Your Working (photo or typed)
+                  Your Working (Photo, PDF Crop, or Typed)
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={openCamera}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.05] dark:bg-white/[0.1] px-3 py-1.5 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.09] dark:hover:bg-white/[0.16] transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.05] dark:bg-white/[0.1] px-3 py-1.5 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.09] dark:hover:bg-white/[0.16] transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <Camera className="h-3.5 w-3.5" />
                     <span>Open Camera</span>
@@ -456,7 +503,7 @@ export function MarkSchemeDecoder({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.05] dark:bg-white/[0.1] px-3 py-1.5 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.09] dark:hover:bg-white/[0.16] transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.05] dark:bg-white/[0.1] px-3 py-1.5 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.09] dark:hover:bg-white/[0.16] transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <Upload className="h-3.5 w-3.5" />
                     <span>Upload Photo</span>
@@ -479,26 +526,26 @@ export function MarkSchemeDecoder({
               )}
 
               {capturedImage && (
-                <div className="rounded-[12px] bg-black/[0.03] dark:bg-white/[0.06] border border-black/[0.05] dark:border-white/[0.08] p-2 flex items-center gap-3">
+                <div className="rounded-[12px] bg-black/[0.03] dark:bg-white/[0.06] border border-black/[0.05] dark:border-white/[0.08] p-2.5 flex items-center gap-3">
                   <img
                     src={capturedImage.dataUrl}
-                    alt="Uploaded handwritten student working"
+                    alt="Uploaded student working or PDF crop"
                     referrerPolicy="no-referrer"
-                    className="h-12 w-20 object-cover rounded-[8px] shrink-0"
+                    className="h-16 w-14 object-contain object-top bg-white border border-black/[0.08] dark:border-white/[0.12] rounded-[8px] shrink-0"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
                       {capturedImage.sourceLabel}
                     </div>
                     <div className="text-[11px] text-[#6E6E73] dark:text-[#98989D]">
-                      Ready for vision grading
+                      Ready for vision grading &amp; question extraction
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setCapturedImage(null)}
                     aria-label="Remove attached image"
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#8E8E93] hover:text-[#FF3B30] hover:bg-black/[0.05] dark:hover:bg-white/[0.1]"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#8E8E93] hover:text-[#FF3B30] hover:bg-black/[0.05] dark:hover:bg-white/[0.1] cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -507,7 +554,7 @@ export function MarkSchemeDecoder({
 
               <textarea
                 aria-label="Your typed answer"
-                rows={4}
+                rows={3}
                 value={studentAnswer}
                 onChange={(e) => setStudentAnswer(e.target.value)}
                 placeholder="Write your answer, mechanism notes, derivation, or essay paragraph..."
@@ -527,10 +574,13 @@ export function MarkSchemeDecoder({
           </div>
 
           {/* Pinned Action Bar */}
-          <div className="relative z-10 shrink-0 px-5 py-3 border-t border-black/[0.06] dark:border-white/[0.09] bg-white/55 dark:bg-white/[0.04] backdrop-blur-xl flex items-center justify-between">
+          <div className="relative z-10 shrink-0 px-6 py-3.5 border-t border-black/[0.06] dark:border-white/[0.09] bg-white/65 dark:bg-white/[0.04] backdrop-blur-md flex items-center justify-between">
             <button
               type="button"
               onClick={() => {
+                setQuestionText('');
+                setMarkSchemeText('');
+                setShowCustomMs(false);
                 setStudentAnswer('');
                 setCapturedImage(null);
                 setAnalysis(null);
@@ -543,9 +593,9 @@ export function MarkSchemeDecoder({
             </button>
             <button
               type="button"
-              disabled={loading}
+              disabled={loading || generatingQuestion}
               onClick={handleGrade}
-              className="inline-flex items-center gap-2 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] disabled:opacity-60 transition-all shadow-[0_6px_18px_rgba(0,113,227,0.3),inset_0_1px_0.5px_rgba(255,255,255,0.4)] cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-6 py-2 text-[12.5px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] disabled:opacity-60 transition-all shadow-[0_6px_18px_rgba(0,113,227,0.3),inset_0_1px_0.5px_rgba(255,255,255,0.4)] cursor-pointer"
             >
               {loading ? (
                 <>
@@ -562,165 +612,183 @@ export function MarkSchemeDecoder({
           </div>
         </LiquidGlassCard>
 
-        {/* Right Bento Card: Structured M/A/B Breakdown & Highlights */}
+        {/* Right Bento Card: Structured M/A/B Breakdown & Scannable Bullet Summary */}
         <LiquidGlassCard
           as="section"
           variant="light"
           hoverLift={false}
           className="rounded-[22px] flex flex-col min-h-0"
         >
-          <div className="relative z-10 flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3.5">
-          {!analysis ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center space-y-2.5 max-w-sm mx-auto py-12">
-              <div className="h-11 w-11 rounded-2xl bg-black/[0.04] dark:bg-white/[0.08] flex items-center justify-center text-[#6E6E73] dark:text-[#98989D]">
-                <BookOpen className="h-5 w-5" />
+          <div className="relative z-10 flex-1 min-h-0 overflow-y-auto p-6 space-y-5">
+            {loading ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center space-y-3 py-16">
+                <Loader2 className="h-8 w-8 animate-spin text-[#0071E3] dark:text-[#0A84FF]" />
+                <div className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  Principal Examiner is auditing your response...
+                </div>
+                <p className="text-[12px] text-[#6E6E73] dark:text-[#98989D] max-w-xs">
+                  Checking M/A/B allocation, mandatory keywords, and common trap guard criteria.
+                </p>
               </div>
-              <div className="text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                Ready for strict CAIE grading
+            ) : !analysis ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center space-y-3 max-w-sm mx-auto py-16">
+                <div className="h-12 w-12 rounded-2xl bg-black/[0.04] dark:bg-white/[0.08] flex items-center justify-center text-[#6E6E73] dark:text-[#98989D]">
+                  <BookOpen className="h-6 w-6" />
+                </div>
+                <div className="text-[16px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  Ready for strict CAIE grading
+                </div>
+                <p className="text-[13px] leading-relaxed text-[#6E6E73] dark:text-[#98989D]">
+                  Click <span className="font-semibold text-[#0071E3] dark:text-[#0A84FF]">✨ Generate Question</span> above or type your own question and working to inspect exact M / A / B mark awards.
+                </p>
               </div>
-              <p className="text-[13px] leading-relaxed text-[#6E6E73] dark:text-[#98989D]">
-                Submit your typed answer or a handwritten photo on the left to inspect exact M / A / B mark awards and keyword highlights.
-              </p>
-            </div>
-          ) : (
-            <>
-              {/* Score Header */}
-              <div className="flex items-start justify-between gap-4 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-                <div className="space-y-0.5 min-w-0">
-                  <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-[#6E6E73] dark:text-[#98989D]">
-                    <span>
-                      {analysis.isSample ? 'Sample examiner audit' : 'Live examiner audit'}
-                    </span>
-                    {activeTopic && (
-                      <>
-                        <span>·</span>
-                        <span>
-                          {activeTopic.code} {activeTopic.title}
-                        </span>
-                      </>
-                    )}
+            ) : (
+              <>
+                {/* Score Header */}
+                <div className="flex items-start justify-between gap-4 pb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
+                  <div className="space-y-1.5 min-w-0 pr-2">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#6E6E73] dark:text-[#98989D]">
+                      <span className="font-semibold text-[#0071E3] dark:text-[#0A84FF]">
+                        Examiner Audit Complete
+                      </span>
+                      {activeTopic && (
+                        <>
+                          <span>·</span>
+                          <span className="truncate">
+                            {activeTopic.code} {activeTopic.title}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    {/* Scannable Bullet Points for Summary */}
+                    <ul className="space-y-1 text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7] list-disc list-inside">
+                      {analysis.examinerSummary
+                        .split(/(?<=[.!?])\s+/)
+                        .filter(Boolean)
+                        .map((sentence, sIdx) => (
+                          <li key={sIdx} className="leading-relaxed">
+                            <FormattedSciText text={sentence} />
+                          </li>
+                        ))}
+                    </ul>
                   </div>
-                  <p className="text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7] leading-snug">
-                    {analysis.examinerSummary}
+
+                  <div className="text-right shrink-0 tabular-nums">
+                    <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+                      Marks
+                    </div>
+                    <div className="font-display text-[28px] leading-none font-bold text-[#1D1D1F] dark:text-white mt-0.5">
+                      {analysis.marksAwarded}
+                      <span className="text-[16px] font-medium text-[#8E8E93]">
+                        /{analysis.marksAvailable}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* M / A / B Mark Breakdown */}
+                <div className="space-y-2.5">
+                  <h2 className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
+                    Mark Breakdown (M / A / B)
+                  </h2>
+                  <div className="space-y-2.5">
+                    {analysis.markBreakdown.map((item, idx) => (
+                      <div
+                        key={`${item.code}-${idx}`}
+                        className={`rounded-[16px] p-4 flex items-start gap-3 border transition-colors ${
+                          item.awarded
+                            ? 'bg-[#34C759]/[0.07] dark:bg-[#30D158]/[0.11] border-[#34C759]/25 dark:border-[#30D158]/30 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.6),0_3px_12px_-6px_rgba(52,199,89,0.28)]'
+                            : 'bg-[#FF3B30]/[0.06] dark:bg-[#FF453A]/[0.1] border-[#FF3B30]/22 dark:border-[#FF453A]/28 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.45)]'
+                        }`}
+                      >
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold border shrink-0 mt-0.5 ${
+                            item.awarded
+                              ? 'bg-[#34C759]/16 dark:bg-[#30D158]/22 border-[#34C759]/35 dark:border-[#30D158]/40 text-[#1D7A36] dark:text-[#4DE074] shadow-[0_0_10px_rgba(52,199,89,0.22),inset_0_1px_0_rgba(255,255,255,0.65)]'
+                              : 'bg-[#FF3B30]/14 dark:bg-[#FF453A]/22 border-[#FF3B30]/30 dark:border-[#FF453A]/35 text-[#C62828] dark:text-[#FF6961] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]'
+                          }`}
+                        >
+                          {item.awarded ? (
+                            <CheckCircle2 className="h-3 w-3 shrink-0" />
+                          ) : (
+                            <XCircle className="h-3 w-3 shrink-0" />
+                          )}
+                          {item.code}
+                        </span>
+                        <div className="min-w-0 flex-1 text-[12.5px] leading-relaxed">
+                          <span
+                            className={`font-semibold mr-1.5 ${
+                              item.awarded
+                                ? 'text-[#1D7A36] dark:text-[#4DE074]'
+                                : 'text-[#C62828] dark:text-[#FF6961]'
+                            }`}
+                          >
+                            {item.awarded ? 'Awarded' : 'Lost'}
+                          </span>
+                          <span className="text-[#2C2C2E] dark:text-[#E5E5EA]">
+                            <FormattedSciText text={item.reason} />
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Keyword Audit */}
+                <div className="space-y-2.5">
+                  <h2 className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
+                    Keyword Highlights
+                  </h2>
+                  <div className="divide-y divide-black/[0.05] dark:divide-white/[0.07] rounded-[16px] bg-white/50 dark:bg-white/[0.03] border border-white/65 dark:border-white/[0.08] px-4 py-1.5">
+                    {analysis.keywordAudit.map((kw, idx) => (
+                      <div
+                        key={`${kw.term}-${idx}`}
+                        className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-2 sm:gap-4 text-[12px] py-2.5"
+                      >
+                        <div className="flex items-start gap-2 min-w-0">
+                          <span
+                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold border shrink-0 whitespace-nowrap ${
+                              kw.status === 'accepted'
+                                ? 'bg-[#34C759]/12 border-[#34C759]/25 text-[#1D7A36] dark:bg-[#30D158]/16 dark:border-[#30D158]/30 dark:text-[#4DE074]'
+                                : 'bg-[#FF3B30]/10 border-[#FF3B30]/25 text-[#C62828] dark:bg-[#FF453A]/15 dark:border-[#FF453A]/30 dark:text-[#FF6961]'
+                            }`}
+                          >
+                            {kw.status === 'accepted' ? 'Accepted' : 'Missing'}
+                          </span>
+                          <span className="font-mono font-medium text-[#1D1D1F] dark:text-[#F5F5F7] pt-0.5">
+                            <FormattedSciText text={kw.term} />
+                          </span>
+                        </div>
+                        <span className="text-[#6E6E73] dark:text-[#98989D] sm:text-right sm:max-w-[52%] pt-0.5 leading-snug">
+                          <FormattedSciText text={kw.note} />
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Why Examiners Reject This */}
+                <div className="rounded-[16px] bg-[#FF9F0A]/[0.09] dark:bg-[#FF9F0A]/[0.13] border border-[#FF9F0A]/30 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.5),0_4px_16px_-6px_rgba(255,159,10,0.22)] p-5 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#9A5B00] dark:text-[#FFD60A]">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span>Why Examiners Reject This</span>
+                  </div>
+                  <p className="text-[12.5px] leading-relaxed text-[#3A3A3C] dark:text-[#F5F5F7]">
+                    <FormattedSciText text={analysis.rejectionReason} />
                   </p>
                 </div>
 
-                <div className="text-right shrink-0 tabular-nums">
-                  <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D]">
-                    Marks
-                  </div>
-                  <div className="font-display text-[28px] leading-none font-bold text-[#1D1D1F] dark:text-white mt-0.5">
-                    {analysis.marksAwarded}
-                    <span className="text-[16px] font-medium text-[#8E8E93]">
-                      /{analysis.marksAvailable}
-                    </span>
-                  </div>
+                {/* Full-Mark Model Answer */}
+                <div className="rounded-[16px] bg-[#34C759]/[0.06] dark:bg-[#30D158]/[0.08] border border-[#34C759]/20 dark:border-[#30D158]/22 p-5 space-y-1.5">
+                  <h2 className="text-[12px] font-semibold text-[#1D7A36] dark:text-[#4DE074]">
+                    Full-Mark Model Answer
+                  </h2>
+                  <p className="text-[13px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    <FormattedSciText text={analysis.modelAnswer} />
+                  </p>
                 </div>
-              </div>
-
-              {/* M / A / B Mark Breakdown — Tactile Glass Rubric Pills */}
-              <div className="space-y-2">
-                <h2 className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
-                  Mark Breakdown (M / A / B)
-                </h2>
-                <div className="space-y-1.5">
-                  {analysis.markBreakdown.map((item, idx) => (
-                    <div
-                      key={`${item.code}-${idx}`}
-                      className={`rounded-[13px] px-3 py-2 flex items-start gap-2.5 border backdrop-blur-md transition-colors ${
-                        item.awarded
-                          ? 'bg-[#34C759]/[0.07] dark:bg-[#30D158]/[0.11] border-[#34C759]/25 dark:border-[#30D158]/30 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.6),0_3px_12px_-6px_rgba(52,199,89,0.28)]'
-                          : 'bg-[#FF3B30]/[0.06] dark:bg-[#FF453A]/[0.1] border-[#FF3B30]/22 dark:border-[#FF453A]/28 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.45)]'
-                      }`}
-                    >
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px] font-bold border shrink-0 mt-0.5 backdrop-blur-sm ${
-                          item.awarded
-                            ? 'bg-[#34C759]/16 dark:bg-[#30D158]/22 border-[#34C759]/35 dark:border-[#30D158]/40 text-[#1D7A36] dark:text-[#4DE074] shadow-[0_0_10px_rgba(52,199,89,0.22),inset_0_1px_0_rgba(255,255,255,0.65)]'
-                            : 'bg-[#FF3B30]/14 dark:bg-[#FF453A]/22 border-[#FF3B30]/30 dark:border-[#FF453A]/35 text-[#C62828] dark:text-[#FF6961] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]'
-                        }`}
-                      >
-                        {item.awarded ? (
-                          <CheckCircle2 className="h-3 w-3 shrink-0" />
-                        ) : (
-                          <XCircle className="h-3 w-3 shrink-0" />
-                        )}
-                        {item.code}
-                      </span>
-                      <div className="min-w-0 flex-1 text-[12px] leading-snug pt-0.5">
-                        <span
-                          className={`font-semibold mr-1.5 ${
-                            item.awarded
-                              ? 'text-[#1D7A36] dark:text-[#4DE074]'
-                              : 'text-[#C62828] dark:text-[#FF6961]'
-                          }`}
-                        >
-                          {item.awarded ? 'Awarded' : 'Lost'}
-                        </span>
-                        <span className="text-[#2C2C2E] dark:text-[#E5E5EA]">
-                          {item.reason}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Keyword Audit */}
-              <div className="space-y-1.5">
-                <h2 className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
-                  Keyword Highlights
-                </h2>
-                <div className="divide-y divide-black/[0.05] dark:divide-white/[0.07] rounded-[13px] bg-white/45 dark:bg-white/[0.03] border border-white/65 dark:border-white/[0.08] px-3 py-1">
-                  {analysis.keywordAudit.map((kw, idx) => (
-                    <div
-                      key={`${kw.term}-${idx}`}
-                      className="flex items-start justify-between gap-4 text-[11.5px] py-1.5"
-                    >
-                      <div className="flex items-start gap-2 min-w-0">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10.5px] font-semibold border shrink-0 ${
-                            kw.status === 'accepted'
-                              ? 'bg-[#34C759]/12 border-[#34C759]/25 text-[#1D7A36] dark:bg-[#30D158]/16 dark:border-[#30D158]/30 dark:text-[#4DE074]'
-                              : 'bg-[#FF3B30]/10 border-[#FF3B30]/25 text-[#C62828] dark:bg-[#FF453A]/15 dark:border-[#FF453A]/30 dark:text-[#FF6961]'
-                          }`}
-                        >
-                          {kw.status === 'accepted' ? 'Accepted' : 'Missing'}
-                        </span>
-                        <span className="font-mono font-medium text-[#1D1D1F] dark:text-[#F5F5F7] pt-0.5">
-                          {kw.term}
-                        </span>
-                      </div>
-                      <span className="text-[#6E6E73] dark:text-[#98989D] text-right max-w-[52%] pt-0.5">
-                        {kw.note}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Why Examiners Reject This */}
-              <div className="rounded-[14px] bg-[#FF9F0A]/[0.09] dark:bg-[#FF9F0A]/[0.13] backdrop-blur-md border border-[#FF9F0A]/30 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.5),0_4px_16px_-6px_rgba(255,159,10,0.22)] px-3.5 py-2.5 space-y-1">
-                <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#9A5B00] dark:text-[#FFD60A]">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                  <span>Why Examiners Reject This</span>
-                </div>
-                <p className="text-[12px] leading-snug text-[#3A3A3C] dark:text-[#F5F5F7]">
-                  {analysis.rejectionReason}
-                </p>
-              </div>
-
-              {/* Full-Mark Rewritten Answer */}
-              <div className="rounded-[14px] bg-[#34C759]/[0.06] dark:bg-[#30D158]/[0.08] border border-[#34C759]/20 dark:border-[#30D158]/22 px-3.5 py-2.5 space-y-1">
-                <h2 className="text-[11.5px] font-semibold text-[#1D7A36] dark:text-[#4DE074]">
-                  Full-Mark Model Answer
-                </h2>
-                <p className="text-[12.5px] leading-snug text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  {analysis.modelAnswer}
-                </p>
-              </div>
-            </>
-          )}
+              </>
+            )}
           </div>
         </LiquidGlassCard>
       </div>
@@ -728,7 +796,7 @@ export function MarkSchemeDecoder({
       {/* WebRTC Camera Capture Modal */}
       {cameraOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xl p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-md p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Capture handwritten working"
@@ -736,13 +804,13 @@ export function MarkSchemeDecoder({
           <div className="w-full max-w-xl rounded-[24px] bg-[#1C1C1E] border border-white/10 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
               <span className="text-[14px] font-semibold text-white">
-                Capture Handwritten Working
+                Capture Handwritten Working / Question
               </span>
               <button
                 type="button"
                 onClick={stopCamera}
                 aria-label="Close camera"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-white/80 hover:bg-white/20 hover:text-white"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-white/80 hover:bg-white/20 hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -760,14 +828,14 @@ export function MarkSchemeDecoder({
               <button
                 type="button"
                 onClick={stopCamera}
-                className="rounded-full bg-white/10 px-4 py-1.5 text-[12.5px] font-medium text-white hover:bg-white/20 transition-colors"
+                className="rounded-full bg-white/10 px-4 py-1.5 text-[12.5px] font-medium text-white hover:bg-white/20 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={takeSnapshot}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#0A84FF] px-4 py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#409CFF] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0A84FF] px-4 py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#409CFF] transition-colors cursor-pointer"
               >
                 <Camera className="h-3.5 w-3.5" />
                 <span>Take Photo</span>

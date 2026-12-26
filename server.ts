@@ -32,6 +32,9 @@ async function createServer() {
   app.post('/api/generate-practice-question', (req, res) =>
     generatePracticeQuestionHandler(req, res)
   );
+  app.post('/api/generate-question', (req, res) =>
+    generatePracticeQuestionHandler(req, res)
+  );
 
   // Mount Vite Middleware in Dev / Static Dist in Prod
   const isProd = process.env.NODE_ENV === 'production';

@@ -159,7 +159,7 @@ export function QuickDrillModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 dark:bg-black/65 backdrop-blur-xl p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 dark:bg-black/70 backdrop-blur-md p-4"
       role="dialog"
       aria-modal="true"
       aria-label={drillId === 'sniper' ? 'Keyword Sniper Quick Drill' : 'Threshold Guesser Quick Drill'}

@@ -30,7 +30,7 @@ import { storageAdapter } from './utils/storage';
 
 export default function App() {
   const [state, setState] = useState<WorkspaceState>(() => storageAdapter.load());
-  const [showHero, setShowHero] = useState<boolean>(() => !storageAdapter.hasSavedSession());
+  const [showHero, setShowHero] = useState<boolean>(true);
   const [pendingPdfFiles, setPendingPdfFiles] = useState<File[] | null>(null);
   const [decoderPrefill, setDecoderPrefill] = useState<DecoderPrefill | null>(null);
   const [vaultTopicPreset, setVaultTopicPreset] = useState<string | undefined>(undefined);
@@ -129,6 +129,23 @@ export default function App() {
     if (action.type === 'studio_drill') {
       setDrillJump({ id: action.drill, req: Date.now() });
       setState((prev) => ({ ...prev, activeWorkspace: 'studio' }));
+      return;
+    }
+    if (action.type === 'decoder_query') {
+      setDecoderPrefill({
+        subject: action.subject || state.activeSubject,
+        paperCode: 'Spotlight Query',
+        topicId: '',
+        marksAvailable: 4,
+        questionText: action.queryText,
+        markSchemeText: '',
+      });
+      setState((prev) => ({
+        ...prev,
+        activeSubject: action.subject || prev.activeSubject,
+        activeWorkspace: 'decoder',
+      }));
+      return;
     }
   }, []);
 

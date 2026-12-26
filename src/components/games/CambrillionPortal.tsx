@@ -26,6 +26,7 @@ import {
 } from '../../lib/cambrillion-data';
 import { SUBJECTS } from '../../data/subjects';
 import type { SubjectCode } from '../../types/caie';
+import { FormattedSciText } from '../ui/FormattedSciText';
 import {
   MAX_SCORE,
   QUESTION_TIME_LIMIT_SEC,
@@ -1312,7 +1313,7 @@ export function CambrillionPortal({
                         : 'text-2xl sm:text-4xl lg:text-[46px]'
                     }`}
                   >
-                    {currentPrompt.prompt}
+                    <FormattedSciText text={currentPrompt.prompt} />
                   </motion.h2>
                 )}
 
@@ -1425,12 +1426,14 @@ export function CambrillionPortal({
                     </div>
 
                     {/* Canonical Answer + Examiner Note */}
-                    <div className="space-y-0.5 max-w-xl">
+                    <div className="space-y-1 max-w-xl">
                       <div className="text-[17px] sm:text-[20px] font-bold text-white">
-                        {currentResult.valid ? currentResult.canonical : currentResult.userAnswer}
+                        <FormattedSciText
+                          text={currentResult.valid ? currentResult.canonical : currentResult.userAnswer}
+                        />
                       </div>
-                      <p className="text-[12.5px] sm:text-[13.5px] text-white/65">
-                        {currentResult.note}
+                      <p className="text-[12.5px] sm:text-[13.5px] text-white/65 leading-relaxed">
+                        <FormattedSciText text={currentResult.note} />
                       </p>
                     </div>
 
@@ -1443,7 +1446,7 @@ export function CambrillionPortal({
                             : '100 PT PRIME MERIDIAN PULL:'}
                         </span>
                         <span className="font-bold text-white">
-                          {currentResult.missedPull.answer}
+                          <FormattedSciText text={currentResult.missedPull.answer} />
                         </span>
                       </div>
                     )}
@@ -1471,7 +1474,7 @@ export function CambrillionPortal({
                               <span className="text-white tabular-nums">{item.score} pts</span>
                             </div>
                             <div className="text-[13px] font-semibold text-white truncate mt-0.5">
-                              {item.answer}
+                              <FormattedSciText text={item.answer} />
                             </div>
                           </div>
                         ))}

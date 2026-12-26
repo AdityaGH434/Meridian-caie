@@ -345,7 +345,7 @@ export const CHEM_PROMPTS: CambrillionPrompt[] = [
       { answer: 'Nernst equation', aliases: ['nernst'], score: 60, note: 'Adjusts Ecell for non-standard ion concentrations.' },
       { answer: 'Ksp', aliases: ['solubility product'], score: 60, note: 'Ionic product of a saturated sparingly soluble salt.' },
       { answer: 'Ka', aliases: ['acid dissociation constant', 'pka'], score: 70, note: 'Measures weak acid dissociation extent.' },
-      { answer: 'Kw', aliases: ['ionic product of water'], score: 70, note: '1.0 × 10^-14 mol^2 dm^-6 at 298 K.' },
+      { answer: 'Kw', aliases: ['ionic product of water'], score: 70, note: '1.0 × 10⁻¹⁴ mol² dm⁻⁶ at 298 K.' },
       { answer: 'common ion effect', aliases: ['common ion'], score: 80, note: 'Suppresses solubility of ionic solid with shared ion.' },
       { answer: 'partition coefficient', aliases: ['kpc'], score: 80, note: 'Ratio of solute concentration in two immiscible solvents.' },
       { answer: 'Faraday constant', aliases: ['96500', 'f = le'], score: 90, note: 'Charge of 1 mole of electrons (~96,500 C mol-1).' },

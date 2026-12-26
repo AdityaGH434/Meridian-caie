@@ -1,19 +1,9 @@
-import type { ExamSession, PastPaper, SubjectCode } from '../types/caie';
-import { PAST_PAPERS } from '../data/papers';
+import type { ExamSession, SubjectCode } from '../types/caie';
 import { SUBJECTS } from '../data/subjects';
 
 export type SessionChar = 'm' | 's' | 'w';
 export type SessionCode = 'F/M' | 'M/J' | 'O/N';
-export type PaperDifficulty = 'brutal' | 'standard' | 'high';
 export type PaperResourceType = 'qp' | 'ms' | 'er' | 'gt';
-
-export interface GradeCutoffs {
-  A: number;
-  B: number;
-  C: number;
-  D: number;
-  E: number;
-}
 
 export interface PaperBankFiles {
   qp: string;
@@ -37,10 +27,9 @@ export interface PaperBankEntry {
   yr2: string;
   variant: 1 | 2 | 3;
   maxMarks: number;
-  thresholds: GradeCutoffs;
-  thresholdAPct: number;
-  thresholdVerified: boolean;
-  difficulty: PaperDifficulty;
+  hasVerifiedThreshold: boolean;
+  verifiedThresholdA: number | null;
+  thresholdAPct: number | null;
   files: PaperBankFiles;
 }
 
@@ -50,7 +39,6 @@ export interface PaperBankFilters {
   session: 'ALL' | ExamSession;
   year: string; // 'ALL' or '2016'..'2026'
   variant: string; // 'ALL' | '1' | '2' | '3'
-  difficulty: 'ALL' | PaperDifficulty;
   completedOnly?: boolean;
   searchQuery?: string;
 }
@@ -61,7 +49,6 @@ interface ComponentSpec {
   shortLabel: string;
   level: 'AS' | 'A2';
   maxMarks: (year: number) => number;
-  basePctA: number; // typical historical Grade A percentage
 }
 
 export const PAPER_BANK_YEARS: readonly number[] = [
@@ -81,90 +68,64 @@ export const PAPER_BANK_SESSIONS: ReadonlyArray<{
 
 export const SUBJECT_COMPONENT_SPECS: Record<SubjectCode, readonly ComponentSpec[]> = {
   '9701': [
-    { number: 1, label: 'Paper 1 MCQ', shortLabel: 'P1', level: 'AS', maxMarks: () => 40, basePctA: 68 },
-    { number: 2, label: 'Paper 2 AS Structured', shortLabel: 'P2', level: 'AS', maxMarks: () => 60, basePctA: 63 },
-    { number: 3, label: 'Paper 3 Practical', shortLabel: 'P3', level: 'AS', maxMarks: () => 40, basePctA: 64 },
-    { number: 4, label: 'Paper 4 A2 Structured', shortLabel: 'P4', level: 'A2', maxMarks: () => 100, basePctA: 61 },
-    { number: 5, label: 'Paper 5 Planning/Analysis', shortLabel: 'P5', level: 'A2', maxMarks: () => 30, basePctA: 66 },
+    { number: 1, label: 'Paper 1 MCQ', shortLabel: 'P1', level: 'AS', maxMarks: () => 40 },
+    { number: 2, label: 'Paper 2 AS Structured', shortLabel: 'P2', level: 'AS', maxMarks: () => 60 },
+    { number: 3, label: 'Paper 3 Practical', shortLabel: 'P3', level: 'AS', maxMarks: () => 40 },
+    { number: 4, label: 'Paper 4 A2 Structured', shortLabel: 'P4', level: 'A2', maxMarks: () => 100 },
+    { number: 5, label: 'Paper 5 Planning/Analysis', shortLabel: 'P5', level: 'A2', maxMarks: () => 30 },
   ],
   '9702': [
-    { number: 1, label: 'Paper 1 MCQ', shortLabel: 'P1', level: 'AS', maxMarks: () => 40, basePctA: 67 },
-    { number: 2, label: 'Paper 2 AS Structured', shortLabel: 'P2', level: 'AS', maxMarks: () => 60, basePctA: 64 },
-    { number: 3, label: 'Paper 3 Practical', shortLabel: 'P3', level: 'AS', maxMarks: () => 40, basePctA: 69 },
-    { number: 4, label: 'Paper 4 A2 Structured', shortLabel: 'P4', level: 'A2', maxMarks: () => 100, basePctA: 62 },
-    { number: 5, label: 'Paper 5 Planning/Analysis', shortLabel: 'P5', level: 'A2', maxMarks: () => 30, basePctA: 65 },
+    { number: 1, label: 'Paper 1 MCQ', shortLabel: 'P1', level: 'AS', maxMarks: () => 40 },
+    { number: 2, label: 'Paper 2 AS Structured', shortLabel: 'P2', level: 'AS', maxMarks: () => 60 },
+    { number: 3, label: 'Paper 3 Practical', shortLabel: 'P3', level: 'AS', maxMarks: () => 40 },
+    { number: 4, label: 'Paper 4 A2 Structured', shortLabel: 'P4', level: 'A2', maxMarks: () => 100 },
+    { number: 5, label: 'Paper 5 Planning/Analysis', shortLabel: 'P5', level: 'A2', maxMarks: () => 30 },
   ],
   '9708': [
-    { number: 1, label: 'Paper 1 AS MCQ', shortLabel: 'P1', level: 'AS', maxMarks: () => 30, basePctA: 72 },
+    { number: 1, label: 'Paper 1 AS MCQ', shortLabel: 'P1', level: 'AS', maxMarks: () => 30 },
     {
       number: 2,
       label: 'Paper 2 AS Data/Essay',
       shortLabel: 'P2',
       level: 'AS',
       maxMarks: (y) => (y >= 2023 ? 60 : 40),
-      basePctA: 62,
     },
-    { number: 3, label: 'Paper 3 A2 MCQ', shortLabel: 'P3', level: 'A2', maxMarks: () => 30, basePctA: 70 },
+    { number: 3, label: 'Paper 3 A2 MCQ', shortLabel: 'P3', level: 'A2', maxMarks: () => 30 },
     {
       number: 4,
       label: 'Paper 4 A2 Data/Essay',
       shortLabel: 'P4',
       level: 'A2',
       maxMarks: (y) => (y >= 2023 ? 60 : 70),
-      basePctA: 59,
     },
   ],
   '9709': [
-    { number: 1, label: 'Paper 1 Pure 1', shortLabel: 'P1', level: 'AS', maxMarks: () => 75, basePctA: 68 },
-    { number: 2, label: 'Paper 2 Pure 2', shortLabel: 'P2', level: 'AS', maxMarks: () => 50, basePctA: 66 },
-    { number: 3, label: 'Paper 3 Pure 3', shortLabel: 'P3', level: 'A2', maxMarks: () => 75, basePctA: 64 },
-    { number: 4, label: 'Paper 4 Mechanics', shortLabel: 'P4', level: 'AS', maxMarks: () => 50, basePctA: 71 },
-    { number: 5, label: 'Paper 5 Prob & Stats 1', shortLabel: 'P5', level: 'AS', maxMarks: () => 50, basePctA: 70 },
-    { number: 6, label: 'Paper 6 Prob & Stats 2', shortLabel: 'P6', level: 'A2', maxMarks: () => 50, basePctA: 67 },
+    { number: 1, label: 'Paper 1 Pure 1', shortLabel: 'P1', level: 'AS', maxMarks: () => 75 },
+    { number: 2, label: 'Paper 2 Pure 2', shortLabel: 'P2', level: 'AS', maxMarks: () => 50 },
+    { number: 3, label: 'Paper 3 Pure 3', shortLabel: 'P3', level: 'A2', maxMarks: () => 75 },
+    { number: 4, label: 'Paper 4 Mechanics', shortLabel: 'P4', level: 'AS', maxMarks: () => 50 },
+    { number: 5, label: 'Paper 5 Prob & Stats 1', shortLabel: 'P5', level: 'AS', maxMarks: () => 50 },
+    { number: 6, label: 'Paper 6 Prob & Stats 2', shortLabel: 'P6', level: 'A2', maxMarks: () => 50 },
   ],
 };
 
-function hashInt(str: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i += 1) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-export function classifyDifficulty(thresholdAPct: number): PaperDifficulty {
-  if (thresholdAPct < 58) return 'brutal';
-  if (thresholdAPct >= 72) return 'high';
-  return 'standard';
-}
-
-function buildCutoffs(thresholdA: number, maxMarks: number, seed: number): GradeCutoffs {
-  const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-  const stepAB = clamp(Math.round(maxMarks * (0.095 + (seed % 3) * 0.01)), 2, Math.max(2, thresholdA - 4));
-  const B = Math.max(1, thresholdA - stepAB);
-  const stepBC = clamp(Math.round(maxMarks * (0.095 + ((seed >> 2) % 3) * 0.01)), 2, Math.max(2, B - 3));
-  const C = Math.max(1, B - stepBC);
-  const stepCD = clamp(Math.round(maxMarks * (0.095 + ((seed >> 4) % 3) * 0.01)), 2, Math.max(2, C - 2));
-  const D = Math.max(1, C - stepCD);
-  const stepDE = clamp(Math.round(maxMarks * (0.09 + ((seed >> 6) % 3) * 0.01)), 1, Math.max(1, D - 1));
-  const E = Math.max(1, D - stepDE);
-  return { A: thresholdA, B, C, D, E };
-}
-
-function buildVerifiedLookup(papers: PastPaper[]): Map<string, PastPaper> {
-  const map = new Map<string, PastPaper>();
-  for (const p of papers) {
-    const compStr = p.paperCode.split('/')[1] ?? '';
-    const compNum = compStr[0];
-    if (!compNum) continue;
-    const key = `${p.subject}-${p.session}-${p.year}-${compNum}-${p.variant}`;
-    map.set(key, p);
-  }
-  return map;
-}
-
-const VERIFIED_PAPER_MAP = buildVerifiedLookup(PAST_PAPERS);
+const JUNE_2026_9701_THRESHOLDS: Record<string, number> = {
+  '11': 30,
+  '12': 25,
+  '13': 27,
+  '21': 44,
+  '22': 37,
+  '23': 39,
+  '31': 25,
+  '32': 22,
+  '33': 22,
+  '41': 71,
+  '42': 66,
+  '43': 71,
+  '51': 21,
+  '52': 23,
+  '53': 21,
+};
 
 function generatePaperBank(): PaperBankEntry[] {
   const entries: PaperBankEntry[] = [];
@@ -173,47 +134,29 @@ function generatePaperBank(): PaperBankEntry[] {
   for (const year of PAPER_BANK_YEARS) {
     const yr2 = String(year).slice(-2);
     for (const sess of PAPER_BANK_SESSIONS) {
+      // Remove unreleased Oct/Nov 2026 (w26) series
+      if (year === 2026 && sess.session === 'Oct/Nov') {
+        continue;
+      }
       for (const subject of subjects) {
         const specs = SUBJECT_COMPONENT_SPECS[subject];
         for (const comp of specs) {
           for (const variant of sess.variants) {
             const compVar = `${comp.number}${variant}`;
-            const verifiedKey = `${subject}-${sess.session}-${year}-${comp.number}-${variant}`;
-            const verified = VERIFIED_PAPER_MAP.get(verifiedKey);
+            const maxMarks = comp.maxMarks(year);
 
-            const maxMarks = verified ? verified.maxMarks : comp.maxMarks(year);
-            const seed = hashInt(`${subject}_${sess.char}${yr2}_${compVar}`);
+            let hasVerifiedThreshold = false;
+            let verifiedThresholdA: number | null = null;
+            let thresholdAPct: number | null = null;
 
-            let thresholdA: number;
-            let thresholds: GradeCutoffs;
-            let thresholdVerified = false;
-
-            if (verified) {
-              thresholdA = verified.thresholdA;
-              const D = Math.max(
-                1,
-                verified.thresholdC - Math.max(2, Math.round(maxMarks * 0.1))
-              );
-              const E = Math.max(1, D - Math.max(1, Math.round(maxMarks * 0.095)));
-              thresholds = {
-                A: verified.thresholdA,
-                B: verified.thresholdB,
-                C: verified.thresholdC,
-                D,
-                E,
-              };
-              thresholdVerified = true;
-            } else {
-              // Deterministic variation covering realistic Cambridge curves (brutal <58%, standard 58–71%, high >=72%)
-              const wave = (seed % 27) - 14; // -14..+12 percentage point shift
-              const covidDip = year === 2021 || year === 2022 ? -3 : 0;
-              const pctTarget = Math.max(50, Math.min(82, comp.basePctA + wave + covidDip));
-              thresholdA = Math.round((pctTarget / 100) * maxMarks);
-              thresholds = buildCutoffs(thresholdA, maxMarks, seed);
+            if (subject === '9701' && year === 2026 && sess.session === 'May/June') {
+              const cut = JUNE_2026_9701_THRESHOLDS[compVar];
+              if (cut != null) {
+                hasVerifiedThreshold = true;
+                verifiedThresholdA = cut;
+                thresholdAPct = Math.round((cut / maxMarks) * 100);
+              }
             }
-
-            const thresholdAPct = Math.round((thresholdA / maxMarks) * 100);
-            const difficulty = classifyDifficulty(thresholdAPct);
 
             entries.push({
               id: `${subject}_${sess.char}${yr2}_${compVar}`,
@@ -230,10 +173,9 @@ function generatePaperBank(): PaperBankEntry[] {
               yr2,
               variant,
               maxMarks,
-              thresholds,
+              hasVerifiedThreshold,
+              verifiedThresholdA,
               thresholdAPct,
-              thresholdVerified,
-              difficulty,
               files: {
                 qp: `${subject}_${sess.char}${yr2}_qp_${compVar}.pdf`,
                 ms: `${subject}_${sess.char}${yr2}_ms_${compVar}.pdf`,
@@ -260,114 +202,34 @@ export const PAPER_BANK_BY_SUBJECT: Record<SubjectCode, PaperBankEntry[]> = {
 };
 
 export function filterPaperBank(
-  papers: PaperBankEntry[],
+  entries: PaperBankEntry[],
   filters: PaperBankFilters,
-  completedIds: ReadonlySet<string> | string[] = []
+  completedSet: Set<string>
 ): PaperBankEntry[] {
-  const completedSet = completedIds instanceof Set ? completedIds : new Set(completedIds);
-  const q = (filters.searchQuery ?? '').trim().toLowerCase();
-
-  return papers.filter((entry) => {
-    if (entry.subject !== filters.subject) return false;
+  return entries.filter((entry) => {
+    if (filters.subject && entry.subject !== filters.subject) return false;
     if (filters.component !== 'ALL' && String(entry.componentNumber) !== filters.component) {
       return false;
     }
-    if (filters.session !== 'ALL' && entry.session !== filters.session) return false;
-    if (filters.year !== 'ALL' && String(entry.year) !== filters.year) return false;
-    if (filters.variant !== 'ALL' && String(entry.variant) !== filters.variant) return false;
-    if (filters.difficulty !== 'ALL' && entry.difficulty !== filters.difficulty) return false;
-    if (filters.completedOnly && !completedSet.has(entry.id)) return false;
-
-    if (q) {
-      const hay =
-        `${entry.paperCode} ${entry.files.qp} ${entry.files.ms} ${entry.files.er} ${entry.files.gt} ${entry.componentLabel} ${entry.session} ${entry.year}`.toLowerCase();
+    if (filters.session !== 'ALL' && entry.session !== filters.session) {
+      return false;
+    }
+    if (filters.year !== 'ALL' && String(entry.year) !== filters.year) {
+      return false;
+    }
+    if (filters.variant !== 'ALL' && String(entry.variant) !== filters.variant) {
+      return false;
+    }
+    if (filters.completedOnly && !completedSet.has(entry.id)) {
+      return false;
+    }
+    if (filters.searchQuery && filters.searchQuery.trim().length > 0) {
+      const q = filters.searchQuery.trim().toLowerCase();
+      const hay = `${entry.paperCode} ${entry.files.qp} ${entry.files.ms} ${entry.componentLabel} ${entry.session} ${entry.year}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
   });
-}
-
-export interface ResourceMirrorLink {
-  id: string;
-  label: string;
-  subtitle: string;
-  url: string;
-  primary?: boolean;
-}
-
-export function buildResourceMirrorLinks(
-  entry: PaperBankEntry,
-  resource: PaperResourceType
-): ResourceMirrorLink[] {
-  const fileName = entry.files[resource];
-  const sessionSlug =
-    entry.session === 'Feb/March'
-      ? 'February-March'
-      : entry.session === 'May/June'
-        ? 'May-June'
-        : 'October-November';
-
-  const bestExamHelpUrl = `https://bestexamhelp.com/exam/cambridge-international-a-level/${
-    entry.subject === '9701'
-      ? 'chemistry-9701'
-      : entry.subject === '9702'
-        ? 'physics-9702'
-        : entry.subject === '9708'
-          ? 'economics-9708'
-          : 'mathematics-9709'
-  }/${entry.year}/${fileName}`;
-
-  const papaUrl = `https://pastpapers.papacambridge.com/papers/caie/as-and-a-level-${
-    entry.subject === '9701'
-      ? 'chemistry-9701'
-      : entry.subject === '9702'
-        ? 'physics-9702'
-        : entry.subject === '9708'
-          ? 'economics-9708'
-          : 'mathematics-9709'
-  }-${entry.year}-${sessionSlug.toLowerCase()}`;
-
-  const gceGuideUrl = `https://papers.gceguide.cc/a-levels/${
-    entry.subject === '9701'
-      ? 'chemistry-(9701)'
-      : entry.subject === '9702'
-        ? 'physics-(9702)'
-        : entry.subject === '9708'
-          ? 'economics-(9708)'
-          : 'mathematics-(9709)'
-  }/${entry.year}/${fileName}`;
-
-  const googleSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(
-    `"${fileName}" filetype:pdf`
-  )}`;
-
-  return [
-    {
-      id: 'official-search',
-      label: 'Open Official PDF',
-      subtitle: `Direct lookup for ${fileName}`,
-      url: googleSearchUrl,
-      primary: true,
-    },
-    {
-      id: 'bestexamhelp',
-      label: 'BestExamHelp Mirror',
-      subtitle: `${entry.subject} ${entry.year} archive`,
-      url: bestExamHelpUrl,
-    },
-    {
-      id: 'gceguide',
-      label: 'GCE Guide Mirror',
-      subtitle: `${entry.year} ${entry.session} PDF folder`,
-      url: gceGuideUrl,
-    },
-    {
-      id: 'papacambridge',
-      label: 'PapaCambridge Session',
-      subtitle: `Browse ${sessionSlug.replace('-', '/')} ${entry.year}`,
-      url: papaUrl,
-    },
-  ];
 }
 
 export interface ErTrapInsight {
@@ -376,6 +238,15 @@ export interface ErTrapInsight {
   trap: string;
   requiredKeywords: string[];
   level: 'AS' | 'A2';
+}
+
+function hashInt(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
 }
 
 export function getErTrapsForPaper(entry: PaperBankEntry): {
@@ -409,16 +280,9 @@ export function getErTrapsForPaper(entry: PaperBankEntry): {
     }
   }
 
-  const diffLabel =
-    entry.difficulty === 'brutal'
-      ? `Brutal sitting (${entry.thresholdAPct}% for Grade A)`
-      : entry.difficulty === 'high'
-        ? `High-scoring sitting (${entry.thresholdAPct}% for Grade A)`
-        : `Standard sitting (${entry.thresholdAPct}% for Grade A)`;
-
-  const summary = entry.thresholdVerified
-    ? `${diffLabel}. Official ${entry.session} ${entry.year} thresholds indexed — focus on the precision examiner warnings below.`
-    : `${diffLabel}. Estimated historical cutoff curve — highest mark loss occurs when candidates miss the required ${entry.subject} syllabus phrasing below.`;
+  const summary = entry.hasVerifiedThreshold
+    ? `Official June 2026 Grade Threshold indexed (${entry.thresholdAPct}% for Grade A) — focus on the precision examiner warnings below.`
+    : `Historical sitting — highest mark loss occurs when candidates miss the required ${entry.subject} syllabus phrasing below.`;
 
   return { summary, traps: picked };
 }
@@ -444,4 +308,54 @@ export function saveCompletedPaperIds(ids: string[]): void {
   } catch {
     // ignore quota errors
   }
+}
+
+export function getDirectPdfUrl(entry: PaperBankEntry, resource: PaperResourceType): string {
+  const fileName = entry.files[resource];
+  return `https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload/${fileName}`;
+}
+
+export function getBestExamHelpUrl(entry: PaperBankEntry, resource: PaperResourceType): string {
+  const fileName = entry.files[resource];
+  const subjectSlug =
+    entry.subject === '9701'
+      ? 'chemistry-9701'
+      : entry.subject === '9702'
+        ? 'physics-9702'
+        : entry.subject === '9708'
+          ? 'economics-9708'
+          : 'mathematics-9709';
+  return `https://bestexamhelp.com/exam/cambridge-international-a-level/${subjectSlug}/${entry.year}/${fileName}`;
+}
+
+export interface ResourceMirrorLink {
+  id: string;
+  label: string;
+  subtitle: string;
+  url: string;
+  primary?: boolean;
+}
+
+export function buildResourceMirrorLinks(
+  entry: PaperBankEntry,
+  resource: PaperResourceType
+): ResourceMirrorLink[] {
+  const fileName = entry.files[resource];
+  const directUrl = getDirectPdfUrl(entry, resource);
+  const bestUrl = getBestExamHelpUrl(entry, resource);
+  return [
+    {
+      id: 'official-direct',
+      label: 'Open Direct PDF',
+      subtitle: `Direct PapaCambridge CDN for ${fileName}`,
+      url: directUrl,
+      primary: true,
+    },
+    {
+      id: 'bestexamhelp',
+      label: 'BestExamHelp Mirror',
+      subtitle: `${entry.subject} ${entry.year} archive`,
+      url: bestUrl,
+    },
+  ];
 }

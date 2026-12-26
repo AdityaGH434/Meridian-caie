@@ -312,7 +312,7 @@ export function HeroLandingView({
           <div className="relative z-10 mt-4 rounded-[18px] bg-white/[0.065] backdrop-blur-md border border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] p-3.5 space-y-2.5">
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-mono text-[12px] font-semibold text-white/95 truncate">
-                [Cu(NH3)4(H2O)2]2+
+                [Cu(NH₃)₄(H₂O)₂]²⁺
               </span>
               <span className="font-display text-[21px] font-bold bg-gradient-to-r from-[#64D2FF] via-[#BF5AF2] to-[#FFD60A] bg-clip-text text-transparent tabular-nums leading-none shrink-0">
                 100 pts

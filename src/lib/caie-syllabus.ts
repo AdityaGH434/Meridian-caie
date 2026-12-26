@@ -1136,7 +1136,7 @@ export const CAIE_SYLLABUS_9702: SyllabusTopic[] = [
     examinerTraps: [
       'Define transverse waves with exact CAIE phrasing: "oscillations (vibrations) of particles are PERPENDICULAR to the direction of wave propagation (energy transfer)".',
       'Phase difference formula: Δφ = (2πx)/λ (radians) or (360°x)/λ (degrees). Only TRANSVERSE waves can be polarised.',
-      'In the Doppler formula f_o = f_s v / (v ± v_s), use (−) when source approaches observer and (+) when receding.',
+      'In the Doppler formula fₒ = fₛ v / (v ± vₛ), use (−) when source approaches observer and (+) when receding.',
     ],
     requiredKeywords: [
       'perpendicular to direction of propagation',
@@ -1515,7 +1515,7 @@ export const CAIE_SYLLABUS_9702: SyllabusTopic[] = [
     examWeight: 'High',
     keySubtopics: [
       '22.1 Energy and momentum of a photon (E = hf, p = E/c)',
-      '22.2 Photoelectric effect (hf = Φ + ½mv_max²)',
+      '22.2 Photoelectric effect (hf = Φ + ½mvₘₐₓ²)',
       '22.3 Wave–particle duality (de Broglie λ = h/p)',
       '22.4 Energy levels in atoms and line emission/absorption spectra',
     ],
@@ -1567,7 +1567,7 @@ export const CAIE_SYLLABUS_9702: SyllabusTopic[] = [
     title: 'Medical physics',
     examWeight: 'Medium',
     keySubtopics: [
-      '24.1 Production and use of ultrasound (piezoelectric crystal, acoustic impedance Z = ρc, I_R/I_0)',
+      '24.1 Production and use of ultrasound (piezoelectric crystal, acoustic impedance Z = ρc, Iᵣ/I₀)',
       '24.2 Production and use of X-rays (attenuation I = I0 e^(−μx), CT scanning)',
       '24.3 PET scanning (β⁺ annihilation producing two 511 keV γ photons)',
     ],

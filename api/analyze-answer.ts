@@ -33,10 +33,10 @@ export default async function handler(
       ? body.requiredKeywords.map(String).slice(0, 10)
       : [];
 
-    if (!questionText.trim() || (!studentAnswer.trim() && !imageBase64)) {
+    if ((!questionText.trim() && !imageBase64) || (!studentAnswer.trim() && !imageBase64)) {
       return res.status(400).json({
         error:
-          'Please provide the question text and either a typed answer or a photo of your working.',
+          'Please provide either question text or attach a photo containing the question, and either a typed answer or a photo of your working.',
         code: 'VALIDATION_ERROR',
       });
     }
@@ -45,7 +45,7 @@ export default async function handler(
     if (!ai) {
       return res.status(503).json({
         error:
-          'Live AI grading is unavailable because GEMINI_API_KEY is not configured in the server environment. You can still load a worked sample audit above.',
+          'Live AI grading is unavailable because GEMINI_API_KEY is not configured in the server environment.',
         code: 'MISSING_KEY',
       });
     }
@@ -57,7 +57,9 @@ export default async function handler(
       topicId ? `Syllabus topic ID: ${String(topicId)}` : '',
       `Total marks available: ${maxMarks}`,
       '',
-      `Question:\n${questionText}`,
+      questionText.trim()
+        ? `Question:\n${questionText}`
+        : 'Question: [The question is contained in the attached image. Please extract the question text and mark allocation from the image, and reconstruct the official Cambridge mark scheme.]',
       '',
       requiredKeywords.length
         ? `Mandatory Syllabus Keywords:\n- ${requiredKeywords.join('\n- ')}`
@@ -72,7 +74,7 @@ export default async function handler(
           : '',
       markSchemeText
         ? `Official Mark Scheme Snippet:\n${markSchemeText}`
-        : 'No mark scheme snippet provided. Apply strict Cambridge International AS & A Level examiner marking criteria.',
+        : 'No mark scheme snippet provided. Apply strict Cambridge International AS & A Level examiner marking criteria (or derive it from the question in the image).',
       '',
       studentAnswer.trim()
         ? `Student Typed Answer:\n${studentAnswer}`
@@ -103,7 +105,7 @@ export default async function handler(
     const interaction = await ai.interactions.create({
       model: MODEL_NAME,
       system_instruction:
-        'You are a strict principal examiner for Cambridge International AS & A Level (CAIE 9701 Chemistry, 9702 Physics, 9709 Mathematics, 9708 Economics). Award exact M (Method), A (Accuracy), and B (Independent) marks. Audit mandatory CAIE buzzwords (e.g., delocalised electrons, ceteris paribus, relative speed of approach, SI base units, exact curly-arrow origin from lone pair/bond). Be concise, accurate, and rigorous. Return JSON strictly matching the schema.',
+        'You are a strict principal examiner for Cambridge International AS & A Level (CAIE 9701 Chemistry, 9702 Physics, 9709 Mathematics, 9708 Economics). Award exact M (Method), A (Accuracy), and B (Independent) marks. CRITICAL RULES: 1. NEVER describe background objects, desks, lighting, paper texture, or physical photo surroundings. If there is a subject mismatch or blurry photo, note it in one brief sentence and grade the math/science directly. 2. Format all math, calculus, and chemistry using clean Unicode subscripts and superscripts (e.g. cos³θ, S∞, H₂O, x², ΔH°, Kₚ) — NEVER use raw ASCII code like a*cos^3(theta) or S_infinity. Be concise, accurate, and rigorous. Return JSON strictly matching the schema.',
       input: inputBlocks,
       store: false,
       response_format: {

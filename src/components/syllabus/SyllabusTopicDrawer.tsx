@@ -14,6 +14,7 @@ import {
 import { SUBJECTS } from '../../data/subjects';
 import type { SubjectCode, SyllabusTopic } from '../../types/caie';
 import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
+import { FormattedSciText } from '../ui/FormattedSciText';
 
 interface GeneratedPracticeQuestion {
   paperRef: string;
@@ -123,7 +124,7 @@ export function SyllabusTopicDrawer({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex justify-end bg-black/35 dark:bg-black/65 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex justify-end bg-black/40 dark:bg-black/65 backdrop-blur-md"
           role="dialog"
           aria-modal="true"
           aria-label={`Syllabus details for ${topic.code} ${topic.title}`}
@@ -134,7 +135,7 @@ export function SyllabusTopicDrawer({
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 420, damping: 38, mass: 0.8 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[540px] h-full bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border-l border-black/[0.08] dark:border-white/[0.12] shadow-2xl flex flex-col"
+            className="w-full max-w-[560px] h-full bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-l border-black/[0.08] dark:border-white/[0.12] shadow-2xl flex flex-col"
           >
             {/* Header */}
             <div className="shrink-0 px-6 py-5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-start justify-between gap-4">
@@ -199,45 +200,45 @@ export function SyllabusTopicDrawer({
                   {topic.keySubtopics.map((sub) => (
                     <li
                       key={sub}
-                      className="py-2.5 text-[13.5px] leading-snug text-[#1D1D1F] dark:text-[#F5F5F7]"
+                      className="py-3 text-[13.5px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7]"
                     >
-                      {sub}
+                      <FormattedSciText text={sub} />
                     </li>
                   ))}
                 </ul>
               </section>
 
               {/* Mandatory Examiner Keywords */}
-              <section className="space-y-2.5">
+              <section className="space-y-3">
                 <div className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
                   <KeyRound className="h-3.5 w-3.5 text-[#248A3D] dark:text-[#30D158]" />
                   <span>Mandatory Examiner Keywords</span>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {topic.requiredKeywords.map((kw) => (
                     <span
                       key={kw}
-                      className="font-mono text-[11.5px] font-medium px-2.5 py-1 rounded-[10px] bg-[#34C759]/[0.1] dark:bg-[#30D158]/[0.14] text-[#1D6F31] dark:text-[#6EE78E] border border-[#34C759]/20"
+                      className="font-mono text-[11.5px] font-medium px-3 py-1 rounded-full bg-[#34C759]/[0.1] dark:bg-[#30D158]/[0.14] text-[#1D6F31] dark:text-[#6EE78E] border border-[#34C759]/20"
                     >
-                      {kw}
+                      <FormattedSciText text={kw} />
                     </span>
                   ))}
                 </div>
               </section>
 
               {/* Common Examiner Report Traps */}
-              <section className="space-y-2.5">
+              <section className="space-y-3">
                 <div className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#9A5B00] dark:text-[#FFD60A]">
                   <AlertTriangle className="h-3.5 w-3.5" />
                   <span>Common Examiner Report Traps</span>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-3">
                   {topic.examinerTraps.map((trap, idx) => (
                     <div
                       key={`${topic.id}-trap-${idx}`}
-                      className="rounded-[14px] bg-[#FF9F0A]/[0.09] dark:bg-[#FF9F0A]/[0.13] border border-[#FF9F0A]/25 px-3.5 py-3 text-[13px] leading-relaxed text-[#3A3A3C] dark:text-[#F5F5F7]"
+                      className="rounded-[16px] bg-[#FF9F0A]/[0.09] dark:bg-[#FF9F0A]/[0.13] border border-[#FF9F0A]/25 p-5 text-[13px] leading-relaxed text-[#3A3A3C] dark:text-[#F5F5F7]"
                     >
-                      {trap}
+                      <FormattedSciText text={trap} />
                     </div>
                   ))}
                 </div>
@@ -279,7 +280,7 @@ export function SyllabusTopicDrawer({
                   )}
 
                   {generated && (
-                    <div className="rounded-[16px] bg-[#0071E3]/[0.06] dark:bg-[#0A84FF]/[0.1] border border-[#0071E3]/20 p-4 space-y-3">
+                    <div className="rounded-[16px] bg-[#0071E3]/[0.06] dark:bg-[#0A84FF]/[0.1] border border-[#0071E3]/20 p-5 space-y-4">
                       <div className="flex items-center justify-between gap-2 text-[11.5px] font-mono text-[#0071E3] dark:text-[#0A84FF]">
                         <span className="font-semibold">{generated.paperRef}</span>
                         <span>
@@ -287,10 +288,11 @@ export function SyllabusTopicDrawer({
                         </span>
                       </div>
                       <p className="text-[13.5px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7]">
-                        {generated.questionText}
+                        <FormattedSciText text={generated.questionText} />
                       </p>
-                      <div className="text-[12px] text-[#9A5B00] dark:text-[#FFD60A] bg-[#FF9F0A]/10 rounded-[10px] px-3 py-2">
-                        <strong>Trap tested:</strong> {generated.examinerTrapFocus}
+                      <div className="text-[12px] leading-relaxed text-[#9A5B00] dark:text-[#FFD60A] bg-[#FF9F0A]/10 rounded-[12px] px-3.5 py-2.5">
+                        <strong>Trap tested:</strong>{' '}
+                        <FormattedSciText text={generated.examinerTrapFocus} />
                       </div>
                       <button
                         type="button"

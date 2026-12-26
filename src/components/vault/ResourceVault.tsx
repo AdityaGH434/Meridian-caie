@@ -33,6 +33,7 @@ import { SyllabusTopicDrawer } from '../syllabus/SyllabusTopicDrawer';
 import { SplitReaderModal } from './SplitReaderModal';
 import { LocalPdfWorkspace } from './LocalPdfWorkspace';
 import { PaperBankView } from './PaperBankView';
+import { FormattedSciText } from '../ui/FormattedSciText';
 
 interface ResourceVaultProps {
   activeSubject: SubjectCode;
@@ -689,7 +690,7 @@ export function ResourceVault({
 
               {/* Desktop high-density Apple Liquid Glass table */}
               <table className="hidden md:table w-full text-left border-collapse">
-                <thead className="sticky top-0 z-10 bg-white/75 dark:bg-[#1C1C1E]/82 backdrop-blur-xl backdrop-saturate-[180%] border-b border-black/[0.06] dark:border-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-none">
+                <thead className="sticky top-0 z-10 bg-white/84 dark:bg-[#1C1C1E]/88 backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-none">
                   <tr className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
                     <th className="py-3 pl-5 pr-3">Paper</th>
                     <th className="py-3 px-3">Component</th>
@@ -843,7 +844,7 @@ export function ResourceVault({
                     key={topic.id}
                     type="button"
                     onClick={() => setSelectedSyllabusTopic(topic)}
-                    className="group text-left rounded-[18px] bg-white/60 dark:bg-white/[0.045] backdrop-blur-xl border border-white/75 dark:border-white/[0.1] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.85),0_6px_18px_-8px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:-translate-y-0.5 hover:border-[#0071E3]/45 dark:hover:border-[#0A84FF]/50 hover:shadow-[0_12px_28px_-10px_rgba(0,0,0,0.12)] dark:hover:shadow-[0_12px_28px_rgba(0,0,0,0.4)] p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer"
+                    className="group text-left rounded-[18px] bg-white/72 dark:bg-white/[0.05] backdrop-blur-md border border-white/75 dark:border-white/[0.1] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.85),0_6px_18px_-8px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:-translate-y-0.5 hover:border-[#0071E3]/45 dark:hover:border-[#0A84FF]/50 hover:shadow-[0_12px_28px_-10px_rgba(0,0,0,0.12)] dark:hover:shadow-[0_12px_28px_rgba(0,0,0,0.4)] p-5 flex flex-col justify-between gap-3.5 transition-all cursor-pointer"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -868,11 +869,11 @@ export function ResourceVault({
                       </div>
 
                       <h3 className="font-display text-[14.5px] font-semibold leading-snug text-[#1D1D1F] dark:text-white group-hover:text-[#0071E3] dark:group-hover:text-[#0A84FF] transition-colors">
-                        {topic.title}
+                        <FormattedSciText text={topic.title} />
                       </h3>
 
-                      <p className="text-[12px] leading-relaxed text-[#6E6E73] dark:text-[#98989D] line-clamp-2">
-                        {topic.examinerTraps[0]}
+                      <p className="text-[12.5px] leading-relaxed text-[#6E6E73] dark:text-[#98989D] line-clamp-2">
+                        <FormattedSciText text={topic.examinerTraps[0]} />
                       </p>
                     </div>
 
