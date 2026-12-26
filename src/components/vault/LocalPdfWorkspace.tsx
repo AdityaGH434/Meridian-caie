@@ -576,8 +576,8 @@ export function LocalPdfWorkspace({
         onDragLeave={() => setIsDraggingGlobal(false)}
         onDrop={!hasAnyPdf ? handleGlobalDrop : undefined}
       >
-        {/* Top Frosted Title Bar */}
-        <div className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.1] bg-white/85 dark:bg-[#1C1C1E]/90 backdrop-blur-md px-4 sm:px-5">
+        {/* Top Frosted Liquid Glass Title Bar */}
+        <div className="liquid-glass-bar flex h-13 shrink-0 items-center justify-between gap-3 px-4 sm:px-5">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#0071E3]/10 dark:bg-[#0A84FF]/20 text-[#0071E3] dark:text-[#0A84FF] shrink-0">
               <FileText className="h-3.5 w-3.5" />
@@ -737,8 +737,8 @@ export function LocalPdfWorkspace({
         ) : (
           /* ACTIVE SPLIT-SCREEN PDF WORKSPACE */
           <div className="flex-1 min-h-0 flex flex-col">
-            {/* Compact "Ask AI About This Page / Question" Action Bar */}
-            <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-2 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-[#141416] shrink-0">
+            {/* Compact Frosted Liquid Glass Action Bar */}
+            <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-2 border-b border-black/[0.06] dark:border-white/[0.09] bg-white/65 dark:bg-zinc-900/65 backdrop-blur-2xl backdrop-saturate-[180%] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] dark:shadow-none shrink-0">
               <div className="flex flex-wrap items-center gap-2">
                 {/* Screenshot / Crop Question to Decoder Popover Trigger */}
                 <div className="relative">

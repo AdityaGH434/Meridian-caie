@@ -16,10 +16,17 @@ export interface SyllabusTopic {
   id: string;
   subject: SubjectCode;
   code: string;
-  title: string;
   level: 'AS' | 'A2';
+  paperComponents: string[];
+  title: string;
   examWeight: 'High' | 'Medium' | 'Low';
+  keySubtopics: string[];
+  examinerTraps: string[];
+  requiredKeywords: string[];
+  recommendedPackId?: string;
 }
+
+export type SyllabusEntry = SyllabusTopic;
 
 export interface SubjectMeta {
   code: SubjectCode;

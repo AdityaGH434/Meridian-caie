@@ -13,9 +13,12 @@ import {
 } from 'lucide-react';
 import { PREBUILT_MICRO_TOOLS } from '../../data/tools';
 import { SUBJECTS, getTopicById } from '../../data/subjects';
-import type { MicroTool, SubjectCode, WeakTopicStat } from '../../types/caie';
+import type { MicroTool, SubjectCode, SyllabusTopic, WeakTopicStat } from '../../types/caie';
 import { buildPriorityRevisionList } from '../../utils/caieLogic';
+import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
+import { SyllabusTopicDrawer } from '../syllabus/SyllabusTopicDrawer';
 import { QuickDrillModal, type QuickDrillId } from '../games/QuickDrills';
+import { LiquidGlassCard } from '../ui/LiquidGlassCard';
 
 interface ToolStudioProps {
   activeSubject: SubjectCode;
@@ -29,6 +32,8 @@ interface ToolStudioProps {
   onAddCustomTool: (tool: MicroTool) => void;
   onDeleteCustomTool: (id: string) => void;
   onOpenTopicalInVault: (topicId: string) => void;
+  onOpenDecoderPrefill: (prefill: DecoderPrefill) => void;
+  onLaunchCambrillionPack: (packId: string, subject: SubjectCode) => void;
   onRecordSingleAttempt: (
     topicId: string,
     subject: SubjectCode,
@@ -52,11 +57,14 @@ export function ToolStudio({
   onAddCustomTool,
   onDeleteCustomTool,
   onOpenTopicalInVault,
+  onOpenDecoderPrefill,
+  onLaunchCambrillionPack,
   onRecordSingleAttempt,
   onUpdateThresholdBest,
 }: ToolStudioProps) {
   const subjectMeta = SUBJECTS[activeSubject];
   const [filterScope, setFilterScope] = useState<'subject' | 'all'>('all');
+  const [selectedSyllabusTopic, setSelectedSyllabusTopic] = useState<SyllabusTopic | null>(null);
 
   // Tool runner state
   const [runningTool, setRunningTool] = useState<MicroTool | null>(null);
@@ -221,11 +229,11 @@ export function ToolStudio({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="inline-flex items-center p-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.1] border border-black/[0.04] dark:border-white/[0.06]">
+          <div className="inline-flex items-center p-0.5 rounded-full liquid-glass-track">
             <button
               type="button"
               onClick={() => setFilterScope('all')}
-              className={`relative px-3 py-1 text-[12px] font-medium rounded-full transition-colors ${
+              className={`relative px-3 py-1 text-[12px] font-medium rounded-full transition-colors cursor-pointer ${
                 filterScope === 'all'
                   ? 'text-[#1D1D1F] dark:text-white'
                   : 'text-[#6E6E73] dark:text-[#A1A1A6]'
@@ -235,7 +243,7 @@ export function ToolStudio({
                 <motion.span
                   layoutId="studio-filter-pill"
                   transition={SPRING}
-                  className="absolute inset-0 rounded-full bg-white dark:bg-[#2C2C2E] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                  className="absolute inset-0 rounded-full liquid-glass-pill"
                 />
               )}
               <span className="relative z-10">All</span>
@@ -243,7 +251,7 @@ export function ToolStudio({
             <button
               type="button"
               onClick={() => setFilterScope('subject')}
-              className={`relative px-3 py-1 text-[12px] font-medium rounded-full transition-colors tabular-nums ${
+              className={`relative px-3 py-1 text-[12px] font-medium rounded-full transition-colors tabular-nums cursor-pointer ${
                 filterScope === 'subject'
                   ? 'text-[#1D1D1F] dark:text-white'
                   : 'text-[#6E6E73] dark:text-[#A1A1A6]'
@@ -253,7 +261,7 @@ export function ToolStudio({
                 <motion.span
                   layoutId="studio-filter-pill"
                   transition={SPRING}
-                  className="absolute inset-0 rounded-full bg-white dark:bg-[#2C2C2E] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                  className="absolute inset-0 rounded-full liquid-glass-pill"
                 />
               )}
               <span className="relative z-10">{subjectMeta.code}</span>
@@ -289,13 +297,16 @@ export function ToolStudio({
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <button
+              <LiquidGlassCard
+                as="button"
                 type="button"
+                variant="light"
+                hoverLift
                 onClick={() => setActiveDrill('sniper')}
-                className="apple-card rounded-[20px] p-4 text-left flex items-center justify-between gap-3 group hover:border-[#0071E3]/40 transition-colors"
+                className="rounded-[22px] p-4 text-left flex items-center justify-between gap-3 group cursor-pointer"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="h-10 w-10 rounded-[12px] bg-[#0071E3]/10 dark:bg-[#0A84FF]/20 text-[#0071E3] dark:text-[#0A84FF] inline-flex items-center justify-center shrink-0">
+                <div className="relative z-10 flex items-center gap-3 min-w-0">
+                  <span className="h-10 w-10 rounded-[13px] bg-[#0071E3]/10 dark:bg-[#0A84FF]/20 border border-[#0071E3]/15 dark:border-[#64D2FF]/25 text-[#0071E3] dark:text-[#64D2FF] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.65)] inline-flex items-center justify-center shrink-0">
                     <Target className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
@@ -307,16 +318,19 @@ export function ToolStudio({
                     </div>
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[#8E8E93] group-hover:text-[#0071E3] dark:group-hover:text-[#0A84FF] shrink-0 transition-colors" />
-              </button>
+                <ArrowRight className="relative z-10 h-4 w-4 text-[#8E8E93] group-hover:text-[#0071E3] dark:group-hover:text-[#64D2FF] group-hover:translate-x-0.5 shrink-0 transition-all" />
+              </LiquidGlassCard>
 
-              <button
+              <LiquidGlassCard
+                as="button"
                 type="button"
+                variant="light"
+                hoverLift
                 onClick={() => setActiveDrill('threshold')}
-                className="apple-card rounded-[20px] p-4 text-left flex items-center justify-between gap-3 group hover:border-[#0071E3]/40 transition-colors"
+                className="rounded-[22px] p-4 text-left flex items-center justify-between gap-3 group cursor-pointer"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="h-10 w-10 rounded-[12px] bg-[#30D158]/15 dark:bg-[#30D158]/20 text-[#248A3D] dark:text-[#30D158] inline-flex items-center justify-center shrink-0">
+                <div className="relative z-10 flex items-center gap-3 min-w-0">
+                  <span className="h-10 w-10 rounded-[13px] bg-[#30D158]/14 dark:bg-[#30D158]/20 border border-[#34C759]/20 dark:border-[#30D158]/30 text-[#1D7A36] dark:text-[#4DE074] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.65)] inline-flex items-center justify-center shrink-0">
                     <TrendingUp className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
@@ -328,18 +342,20 @@ export function ToolStudio({
                     </div>
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[#8E8E93] group-hover:text-[#0071E3] dark:group-hover:text-[#0A84FF] shrink-0 transition-colors" />
-              </button>
+                <ArrowRight className="relative z-10 h-4 w-4 text-[#8E8E93] group-hover:text-[#0071E3] dark:group-hover:text-[#64D2FF] group-hover:translate-x-0.5 shrink-0 transition-all" />
+              </LiquidGlassCard>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {visibleTools.map((tool) => (
-              <div
+              <LiquidGlassCard
                 key={tool.id}
-                className="apple-card rounded-[20px] p-4.5 flex flex-col justify-between gap-3.5 min-h-[188px]"
+                variant="light"
+                hoverLift
+                className="rounded-[22px] p-4.5 flex flex-col justify-between gap-3.5 min-h-[188px]"
               >
-                <div className="space-y-1.5">
+                <div className="relative z-10 space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-[11.5px] text-[#6E6E73] dark:text-[#98989D]">
                     <span className="tabular-nums">
                       <span className="font-mono font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -352,7 +368,7 @@ export function ToolStudio({
                         type="button"
                         onClick={() => onDeleteCustomTool(tool.id)}
                         aria-label={`Delete ${tool.title}`}
-                        className="p-1 rounded-full text-[#AEAEB2] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors"
+                        className="p-1 rounded-full text-[#AEAEB2] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -369,20 +385,25 @@ export function ToolStudio({
                 <button
                   type="button"
                   onClick={() => openToolRunner(tool)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-black/[0.045] dark:bg-white/[0.1] px-4 py-2 text-[12.5px] font-semibold text-[#1D1D1F] dark:text-white hover:bg-[#0071E3] hover:text-white dark:hover:bg-[#0A84FF] transition-colors"
+                  className="relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full bg-white/65 dark:bg-white/[0.1] border border-white/80 dark:border-white/[0.14] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.85),0_2px_8px_rgba(0,0,0,0.04)] px-4 py-2 text-[12.5px] font-semibold text-[#1D1D1F] dark:text-white hover:bg-[#0071E3] hover:border-[#0071E3] hover:text-white dark:hover:bg-[#0A84FF] dark:hover:border-[#0A84FF] transition-all cursor-pointer"
                 >
                   <Play className="h-3 w-3" />
                   <span>Open Tool</span>
                 </button>
-              </div>
+              </LiquidGlassCard>
             ))}
           </div>
         </div>
 
         {/* Right: Visual Syllabus Mastery Progress Card */}
-        <aside className="lg:col-span-5 apple-card rounded-[20px] p-5 flex flex-col min-h-0 overflow-hidden">
+        <LiquidGlassCard
+          as="aside"
+          variant="light"
+          hoverLift={false}
+          className="lg:col-span-5 rounded-[22px] p-5 flex flex-col min-h-0"
+        >
           {/* Activity-style Mastery Ring Header */}
-          <div className="flex items-center gap-4 pb-4 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+          <div className="relative z-10 flex items-center gap-4 pb-4 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
             <div className="relative h-20 w-20 shrink-0">
               <svg className="h-20 w-20 -rotate-90" viewBox="0 0 84 84" aria-hidden="true">
                 <circle
@@ -393,7 +414,7 @@ export function ToolStudio({
                   strokeWidth="8"
                   className="stroke-black/[0.07] dark:stroke-white/[0.12]"
                 />
-                <circle
+                <motion.circle
                   cx="42"
                   cy="42"
                   r={radius}
@@ -401,8 +422,10 @@ export function ToolStudio({
                   strokeWidth="8"
                   strokeLinecap="round"
                   strokeDasharray={circumference}
-                  strokeDashoffset={strokeDashoffset}
-                  className="stroke-[#0071E3] dark:stroke-[#0A84FF] transition-[stroke-dashoffset] duration-500"
+                  initial={{ strokeDashoffset: circumference }}
+                  animate={{ strokeDashoffset }}
+                  transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                  className="stroke-[#0071E3] dark:stroke-[#0A84FF]"
                 />
               </svg>
               <div className="absolute inset-0 flex items-center justify-center">
@@ -425,49 +448,90 @@ export function ToolStudio({
             </div>
           </div>
 
-          {/* Internally Scrollable Priority List */}
-          <div className="flex-1 min-h-0 overflow-y-auto pt-3 divide-y divide-black/[0.05] dark:divide-white/[0.07]">
-            {priorityList.map((item) => {
+          {/* Internally Scrollable Priority List with Per-Chapter Circular SVG Mastery Rings */}
+          <div className="relative z-10 flex-1 min-h-0 overflow-y-auto pt-2.5 divide-y divide-black/[0.05] dark:divide-white/[0.07]">
+            {priorityList.map((item, idx) => {
               const topic = getTopicById(item.topicId);
-              const barColor =
+              const chRadius = 16.5;
+              const chCircumference = 2 * Math.PI * chRadius;
+              const chOffset = chCircumference * (1 - Math.max(2, item.masteryPct) / 100);
+              const ringStroke =
                 item.urgency === 'Critical'
-                  ? 'bg-[#FF3B30] dark:bg-[#FF453A]'
+                  ? 'stroke-[#FF3B30] dark:stroke-[#FF453A]'
                   : item.urgency === 'Review'
-                    ? 'bg-[#FF9F0A]'
-                    : 'bg-[#34C759] dark:bg-[#30D158]';
+                    ? 'stroke-[#FF9F0A]'
+                    : 'stroke-[#34C759] dark:stroke-[#30D158]';
               const labelColor =
                 item.urgency === 'Critical'
-                  ? 'text-[#FF3B30] dark:text-[#FF453A]'
+                  ? 'text-[#C62828] dark:text-[#FF6961]'
                   : item.urgency === 'Review'
-                    ? 'text-[#C93400] dark:text-[#FF9F0A]'
-                    : 'text-[#248A3D] dark:text-[#30D158]';
+                    ? 'text-[#B25E00] dark:text-[#FFD60A]'
+                    : 'text-[#1D7A36] dark:text-[#4DE074]';
 
               return (
-                <div key={item.topicId} className="py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-[12px]">
-                      <span className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
-                        <span className="font-mono text-[#6E6E73] dark:text-[#98989D] mr-1.5">
-                          {item.subject}
+                <div key={item.topicId} className="py-2 flex items-center justify-between gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => topic && setSelectedSyllabusTopic(topic)}
+                    className="min-w-0 flex-1 flex items-center gap-3 text-left group rounded-[12px] p-1.5 -m-1.5 hover:bg-white/60 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                  >
+                    {/* Apple-style per-chapter animated SVG mastery ring */}
+                    <div className="relative h-10 w-10 shrink-0">
+                      <svg className="h-10 w-10 -rotate-90" viewBox="0 0 40 40" aria-hidden="true">
+                        <circle
+                          cx="20"
+                          cy="20"
+                          r={chRadius}
+                          fill="none"
+                          strokeWidth="3"
+                          className="stroke-black/[0.08] dark:stroke-white/[0.12]"
+                        />
+                        <motion.circle
+                          cx="20"
+                          cy="20"
+                          r={chRadius}
+                          fill="none"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeDasharray={chCircumference}
+                          initial={{ strokeDashoffset: chCircumference }}
+                          animate={{ strokeDashoffset: chOffset }}
+                          transition={{
+                            duration: 0.65,
+                            delay: Math.min(idx * 0.04, 0.35),
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className={ringStroke}
+                        />
+                      </svg>
+                      <span
+                        className={`absolute inset-0 flex items-center justify-center font-mono text-[10px] font-bold tabular-nums ${labelColor}`}
+                      >
+                        {item.masteryPct}
+                      </span>
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2 text-[12.5px]">
+                        <span className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7] group-hover:text-[#0071E3] dark:group-hover:text-[#64D2FF] truncate transition-colors">
+                          <span className="font-mono text-[#6E6E73] dark:text-[#98989D] mr-1.5">
+                            {item.subject} {topic?.code ?? ''}
+                          </span>
+                          {topic?.title ?? item.topicId}
                         </span>
-                        {topic?.title ?? item.topicId}
-                      </span>
-                      <span className={`font-semibold shrink-0 tabular-nums ${labelColor}`}>
-                        {item.masteryPct}%
-                      </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#8E8E93] tabular-nums mt-0.5">
+                        <span>{item.marksEarned}/{item.marksAvailable} marks</span>
+                        <span aria-hidden="true">·</span>
+                        <span className={`font-semibold ${labelColor}`}>{item.urgency}</span>
+                      </div>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-[width] duration-300 ${barColor}`}
-                        style={{ width: `${Math.max(4, item.masteryPct)}%` }}
-                      />
-                    </div>
-                  </div>
+                  </button>
                   <button
                     type="button"
                     onClick={() => onOpenTopicalInVault(item.topicId)}
                     aria-label={`Practice ${topic?.title ?? item.topicId} topicals`}
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/[0.04] dark:bg-white/[0.08] text-[#0071E3] dark:text-[#0A84FF] hover:bg-[#0071E3] hover:text-white dark:hover:bg-[#0A84FF] transition-colors"
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/60 dark:bg-white/[0.08] border border-white/75 dark:border-white/[0.1] text-[#0071E3] dark:text-[#64D2FF] hover:bg-[#0071E3] hover:text-white dark:hover:bg-[#0A84FF] transition-colors cursor-pointer"
                   >
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
@@ -475,7 +539,28 @@ export function ToolStudio({
               );
             })}
           </div>
-        </aside>
+
+          {/* Authentic Syllabus Chapters Strip for Active Subject */}
+          <div className="relative z-10 shrink-0 pt-3 mt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
+              <span>{subjectMeta.code} Syllabus Traps</span>
+              <span className="font-mono tabular-nums">{subjectMeta.topics.length} chapters</span>
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {subjectMeta.topics.map((topic) => (
+                <button
+                  key={topic.id}
+                  type="button"
+                  onClick={() => setSelectedSyllabusTopic(topic)}
+                  className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/55 dark:bg-white/[0.08] border border-white/70 dark:border-white/[0.1] hover:bg-[#0071E3]/12 hover:text-[#0071E3] dark:hover:bg-[#0A84FF]/20 dark:hover:text-[#64D2FF] px-2.5 py-1 text-[11.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <span className="font-mono font-semibold opacity-75">{topic.code}</span>
+                  <span>{topic.title.split('(')[0].split(':')[0].trim()}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </LiquidGlassCard>
       </div>
 
       {/* Tool Runner Sheet Modal */}
@@ -659,6 +744,14 @@ export function ToolStudio({
           onClose={() => setActiveDrill(null)}
         />
       )}
+
+      <SyllabusTopicDrawer
+        topic={selectedSyllabusTopic}
+        onClose={() => setSelectedSyllabusTopic(null)}
+        onSendToDecoder={onOpenDecoderPrefill}
+        onLaunchCambrillionPack={onLaunchCambrillionPack}
+        onFilterTopicals={onOpenTopicalInVault}
+      />
     </div>
   );
 }

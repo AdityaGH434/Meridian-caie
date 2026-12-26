@@ -259,6 +259,71 @@ class CambrillionSynth {
     osc.stop(now + 0.3);
     osc2.stop(now + 0.3);
   }
+
+  /** Low rising atmospheric synth hum for 0.6s suspense lock-in */
+  public playSuspenseHum(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(110, now);
+    osc.frequency.exponentialRampToValueAtTime(220, now + 0.56);
+
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(165, now);
+    osc2.frequency.exponentialRampToValueAtTime(330, now + 0.56);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(260, now);
+    filter.frequency.exponentialRampToValueAtTime(1400, now + 0.56);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.055, now + 0.14);
+    gain.gain.linearRampToValueAtTime(0.085, now + 0.48);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+
+    osc.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 0.65);
+    osc2.stop(now + 0.65);
+  }
+
+  /** Soft crystalline lift when pressing PLAY to enter the arena */
+  public playLaunchWhoosh(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const notes = [293.66, 440, 587.33]; // D4 A4 D5
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = now + i * 0.045;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.04, start + 0.28);
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.08, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.34);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.36);
+    });
+  }
 }
 
 export const cambrillionSynth = new CambrillionSynth();

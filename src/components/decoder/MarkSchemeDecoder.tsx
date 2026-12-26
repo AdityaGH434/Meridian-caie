@@ -18,6 +18,7 @@ import type {
   DecoderSample,
   SubjectCode,
 } from '../../types/caie';
+import { LiquidGlassCard } from '../ui/LiquidGlassCard';
 
 export interface DecoderPrefill {
   subject: SubjectCode;
@@ -221,6 +222,7 @@ export function MarkSchemeDecoder({
     setErrorMsg(null);
 
     try {
+      const selectedTopic = getTopicById(topicId);
       const response = await fetch('/api/analyze-answer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -234,6 +236,8 @@ export function MarkSchemeDecoder({
           marksAvailable,
           imageBase64: capturedImage?.dataUrl,
           imageMimeType: capturedImage?.mimeType,
+          examinerTraps: selectedTopic?.examinerTraps ?? [],
+          requiredKeywords: selectedTopic?.requiredKeywords ?? [],
         }),
       });
 
@@ -292,7 +296,7 @@ export function MarkSchemeDecoder({
                 key={sample.id}
                 type="button"
                 onClick={() => loadSample(sample)}
-                className="rounded-full bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.1] px-3 py-1 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.03] dark:hover:bg-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors whitespace-nowrap shrink-0"
+                className="liquid-glass-pill rounded-full px-3 py-1 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/90 dark:hover:bg-white/[0.16] transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span className="font-mono text-[11px] text-[#6E6E73] dark:text-[#98989D] mr-1">
                   {sample.subject}
@@ -304,11 +308,16 @@ export function MarkSchemeDecoder({
         </div>
       </div>
 
-      {/* Clean 2-Column Bento Layout */}
+      {/* Clean 2-Column Liquid Glass Bento Layout */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
         {/* Left Bento Card: Question + Working + Camera/Photo */}
-        <section className="apple-card rounded-[20px] flex flex-col min-h-0 overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-3.5">
+        <LiquidGlassCard
+          as="section"
+          variant="light"
+          hoverLift={false}
+          className="rounded-[22px] flex flex-col min-h-0"
+        >
+          <div className="relative z-10 flex-1 min-h-0 overflow-y-auto p-5 space-y-3.5">
             <div className="grid grid-cols-12 gap-2.5">
               <div className="col-span-12 sm:col-span-5">
                 <label
@@ -347,7 +356,7 @@ export function MarkSchemeDecoder({
                   )}
                   {subjectMeta.topics.map((t) => (
                     <option key={t.id} value={t.id} className="bg-white dark:bg-[#1C1C1E]">
-                      {t.code} {t.title}
+                      {t.code} · {t.level} · {t.title}
                     </option>
                   ))}
                 </select>
@@ -371,6 +380,29 @@ export function MarkSchemeDecoder({
                 />
               </div>
             </div>
+
+            {(() => {
+              const selectedTopicMeta = getTopicById(topicId);
+              if (!selectedTopicMeta) return null;
+              return (
+                <div className="rounded-[14px] bg-[#FF9F0A]/[0.09] dark:bg-[#FF9F0A]/[0.13] backdrop-blur-md border border-[#FF9F0A]/30 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.55),0_4px_14px_-6px_rgba(255,159,10,0.22)] px-3.5 py-2.5 space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="font-semibold text-[#9A5B00] dark:text-[#FFD60A] inline-flex items-center gap-1">
+                      <AlertTriangle className="h-3 w-3 shrink-0" />
+                      <span>
+                        {selectedTopicMeta.code} {selectedTopicMeta.level} Trap Guard
+                      </span>
+                    </span>
+                    <span className="font-mono text-[10.5px] text-[#6E6E73] dark:text-[#A1A1A6] truncate max-w-[60%]">
+                      {selectedTopicMeta.paperComponents.join(' · ')}
+                    </span>
+                  </div>
+                  <p className="text-[11.5px] leading-snug text-[#3A3A3C] dark:text-[#E5E5EA]">
+                    {selectedTopicMeta.examinerTraps[0]}
+                  </p>
+                </div>
+              );
+            })()}
 
             <div>
               <label
@@ -398,7 +430,7 @@ export function MarkSchemeDecoder({
               </label>
               <textarea
                 id="decoder-ms"
-                rows={2}
+                rows={3}
                 value={markSchemeText}
                 onChange={(e) => setMarkSchemeText(e.target.value)}
                 placeholder="Paste official M/A/B marking points if available..."
@@ -495,7 +527,7 @@ export function MarkSchemeDecoder({
           </div>
 
           {/* Pinned Action Bar */}
-          <div className="shrink-0 px-5 py-3 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC]/80 dark:bg-[#1C1C1E]/90 flex items-center justify-between">
+          <div className="relative z-10 shrink-0 px-5 py-3 border-t border-black/[0.06] dark:border-white/[0.09] bg-white/55 dark:bg-white/[0.04] backdrop-blur-xl flex items-center justify-between">
             <button
               type="button"
               onClick={() => {
@@ -504,7 +536,7 @@ export function MarkSchemeDecoder({
                 setAnalysis(null);
                 setErrorMsg(null);
               }}
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#98989D] dark:hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#98989D] dark:hover:text-white transition-colors cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Clear</span>
@@ -513,7 +545,7 @@ export function MarkSchemeDecoder({
               type="button"
               disabled={loading}
               onClick={handleGrade}
-              className="inline-flex items-center gap-2 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] disabled:opacity-60 transition-colors shadow-[0_2px_8px_rgba(0,113,227,0.28)]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] disabled:opacity-60 transition-all shadow-[0_6px_18px_rgba(0,113,227,0.3),inset_0_1px_0.5px_rgba(255,255,255,0.4)] cursor-pointer"
             >
               {loading ? (
                 <>
@@ -528,10 +560,16 @@ export function MarkSchemeDecoder({
               )}
             </button>
           </div>
-        </section>
+        </LiquidGlassCard>
 
         {/* Right Bento Card: Structured M/A/B Breakdown & Highlights */}
-        <section className="apple-card rounded-[20px] flex flex-col min-h-0 overflow-y-auto px-5 py-4 space-y-3.5">
+        <LiquidGlassCard
+          as="section"
+          variant="light"
+          hoverLift={false}
+          className="rounded-[22px] flex flex-col min-h-0"
+        >
+          <div className="relative z-10 flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3.5">
           {!analysis ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center space-y-2.5 max-w-sm mx-auto py-12">
               <div className="h-11 w-11 rounded-2xl bg-black/[0.04] dark:bg-white/[0.08] flex items-center justify-center text-[#6E6E73] dark:text-[#98989D]">
@@ -580,33 +618,46 @@ export function MarkSchemeDecoder({
                 </div>
               </div>
 
-              {/* M / A / B Mark Breakdown */}
-              <div className="space-y-1.5">
-                <h2 className="text-[11.5px] font-semibold text-[#6E6E73] dark:text-[#98989D]">
+              {/* M / A / B Mark Breakdown — Tactile Glass Rubric Pills */}
+              <div className="space-y-2">
+                <h2 className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
                   Mark Breakdown (M / A / B)
                 </h2>
-                <div className="divide-y divide-black/[0.05] dark:divide-white/[0.07] border-y border-black/[0.05] dark:border-white/[0.07]">
+                <div className="space-y-1.5">
                   {analysis.markBreakdown.map((item, idx) => (
-                    <div key={`${item.code}-${idx}`} className="py-1.5 flex items-start gap-2">
-                      {item.awarded ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#248A3D] dark:text-[#30D158] shrink-0 mt-0.5" />
-                      ) : (
-                        <XCircle className="h-3.5 w-3.5 text-[#FF3B30] dark:text-[#FF453A] shrink-0 mt-0.5" />
-                      )}
-                      <div className="min-w-0 flex-1 text-[12px] leading-snug">
-                        <span className="font-mono font-semibold mr-1.5 text-[#1D1D1F] dark:text-[#F5F5F7]">
-                          {item.code}
-                        </span>
+                    <div
+                      key={`${item.code}-${idx}`}
+                      className={`rounded-[13px] px-3 py-2 flex items-start gap-2.5 border backdrop-blur-md transition-colors ${
+                        item.awarded
+                          ? 'bg-[#34C759]/[0.07] dark:bg-[#30D158]/[0.11] border-[#34C759]/25 dark:border-[#30D158]/30 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.6),0_3px_12px_-6px_rgba(52,199,89,0.28)]'
+                          : 'bg-[#FF3B30]/[0.06] dark:bg-[#FF453A]/[0.1] border-[#FF3B30]/22 dark:border-[#FF453A]/28 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.45)]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px] font-bold border shrink-0 mt-0.5 backdrop-blur-sm ${
+                          item.awarded
+                            ? 'bg-[#34C759]/16 dark:bg-[#30D158]/22 border-[#34C759]/35 dark:border-[#30D158]/40 text-[#1D7A36] dark:text-[#4DE074] shadow-[0_0_10px_rgba(52,199,89,0.22),inset_0_1px_0_rgba(255,255,255,0.65)]'
+                            : 'bg-[#FF3B30]/14 dark:bg-[#FF453A]/22 border-[#FF3B30]/30 dark:border-[#FF453A]/35 text-[#C62828] dark:text-[#FF6961] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]'
+                        }`}
+                      >
+                        {item.awarded ? (
+                          <CheckCircle2 className="h-3 w-3 shrink-0" />
+                        ) : (
+                          <XCircle className="h-3 w-3 shrink-0" />
+                        )}
+                        {item.code}
+                      </span>
+                      <div className="min-w-0 flex-1 text-[12px] leading-snug pt-0.5">
                         <span
-                          className={`font-medium mr-1.5 ${
+                          className={`font-semibold mr-1.5 ${
                             item.awarded
-                              ? 'text-[#248A3D] dark:text-[#30D158]'
-                              : 'text-[#FF3B30] dark:text-[#FF453A]'
+                              ? 'text-[#1D7A36] dark:text-[#4DE074]'
+                              : 'text-[#C62828] dark:text-[#FF6961]'
                           }`}
                         >
                           {item.awarded ? 'Awarded' : 'Lost'}
                         </span>
-                        <span className="text-[#3A3A3C] dark:text-[#E5E5EA]">
+                        <span className="text-[#2C2C2E] dark:text-[#E5E5EA]">
                           {item.reason}
                         </span>
                       </div>
@@ -616,31 +667,31 @@ export function MarkSchemeDecoder({
               </div>
 
               {/* Keyword Audit */}
-              <div className="space-y-1">
-                <h2 className="text-[11.5px] font-semibold text-[#6E6E73] dark:text-[#98989D]">
+              <div className="space-y-1.5">
+                <h2 className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
                   Keyword Highlights
                 </h2>
-                <div className="divide-y divide-black/[0.04] dark:divide-white/[0.06]">
+                <div className="divide-y divide-black/[0.05] dark:divide-white/[0.07] rounded-[13px] bg-white/45 dark:bg-white/[0.03] border border-white/65 dark:border-white/[0.08] px-3 py-1">
                   {analysis.keywordAudit.map((kw, idx) => (
                     <div
                       key={`${kw.term}-${idx}`}
-                      className="flex items-start justify-between gap-4 text-[11.5px] py-1"
+                      className="flex items-start justify-between gap-4 text-[11.5px] py-1.5"
                     >
                       <div className="flex items-start gap-2 min-w-0">
                         <span
-                          className={`font-semibold shrink-0 ${
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10.5px] font-semibold border shrink-0 ${
                             kw.status === 'accepted'
-                              ? 'text-[#248A3D] dark:text-[#30D158]'
-                              : 'text-[#FF3B30] dark:text-[#FF453A]'
+                              ? 'bg-[#34C759]/12 border-[#34C759]/25 text-[#1D7A36] dark:bg-[#30D158]/16 dark:border-[#30D158]/30 dark:text-[#4DE074]'
+                              : 'bg-[#FF3B30]/10 border-[#FF3B30]/25 text-[#C62828] dark:bg-[#FF453A]/15 dark:border-[#FF453A]/30 dark:text-[#FF6961]'
                           }`}
                         >
                           {kw.status === 'accepted' ? 'Accepted' : 'Missing'}
                         </span>
-                        <span className="font-mono font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        <span className="font-mono font-medium text-[#1D1D1F] dark:text-[#F5F5F7] pt-0.5">
                           {kw.term}
                         </span>
                       </div>
-                      <span className="text-[#6E6E73] dark:text-[#98989D] text-right max-w-[55%]">
+                      <span className="text-[#6E6E73] dark:text-[#98989D] text-right max-w-[52%] pt-0.5">
                         {kw.note}
                       </span>
                     </div>
@@ -649,7 +700,7 @@ export function MarkSchemeDecoder({
               </div>
 
               {/* Why Examiners Reject This */}
-              <div className="rounded-[12px] bg-[#FF9F0A]/[0.08] dark:bg-[#FF9F0A]/[0.12] border border-[#FF9F0A]/20 px-3.5 py-2.5 space-y-0.5">
+              <div className="rounded-[14px] bg-[#FF9F0A]/[0.09] dark:bg-[#FF9F0A]/[0.13] backdrop-blur-md border border-[#FF9F0A]/30 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.5),0_4px_16px_-6px_rgba(255,159,10,0.22)] px-3.5 py-2.5 space-y-1">
                 <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#9A5B00] dark:text-[#FFD60A]">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                   <span>Why Examiners Reject This</span>
@@ -660,8 +711,8 @@ export function MarkSchemeDecoder({
               </div>
 
               {/* Full-Mark Rewritten Answer */}
-              <div className="space-y-0.5">
-                <h2 className="text-[11.5px] font-semibold text-[#248A3D] dark:text-[#30D158]">
+              <div className="rounded-[14px] bg-[#34C759]/[0.06] dark:bg-[#30D158]/[0.08] border border-[#34C759]/20 dark:border-[#30D158]/22 px-3.5 py-2.5 space-y-1">
+                <h2 className="text-[11.5px] font-semibold text-[#1D7A36] dark:text-[#4DE074]">
                   Full-Mark Model Answer
                 </h2>
                 <p className="text-[12.5px] leading-snug text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -670,7 +721,8 @@ export function MarkSchemeDecoder({
               </div>
             </>
           )}
-        </section>
+          </div>
+        </LiquidGlassCard>
       </div>
 
       {/* WebRTC Camera Capture Modal */}

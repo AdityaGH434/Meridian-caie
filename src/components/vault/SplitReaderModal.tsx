@@ -79,8 +79,8 @@ export function SplitReaderModal({
       aria-label={`Split-screen reader for ${paper.paperCode}`}
     >
       <div className="apple-card w-full h-full sm:rounded-[24px] max-w-[1360px] flex flex-col overflow-hidden shadow-2xl">
-        {/* Frosted Apple Reader Title Bar */}
-        <div className="flex h-13 shrink-0 items-center justify-between gap-4 border-b border-black/[0.06] dark:border-white/[0.1] bg-white/80 dark:bg-[#1C1C1E]/90 backdrop-blur-md px-5">
+        {/* Frosted Apple Liquid Glass Reader Title Bar */}
+        <div className="liquid-glass-bar flex h-13 shrink-0 items-center justify-between gap-4 px-5">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="font-mono text-[14px] font-semibold text-[#1D1D1F] dark:text-white whitespace-nowrap">
               {paper.paperCode}
@@ -243,7 +243,7 @@ export function SplitReaderModal({
           {/* Right Pane: MS / Examiner Report / Scratchpad */}
           <div className="flex flex-col min-h-0 bg-[#F5F5F7] dark:bg-[#141416]">
             <div className="flex items-center px-6 py-3 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
-              <div className="inline-flex items-center p-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.1]">
+              <div className="inline-flex items-center p-0.5 rounded-full liquid-glass-track">
                 {(['ms', 'er', 'scratchpad'] as const).map((tab) => {
                   const active = rightTab === tab;
                   const label =
@@ -257,9 +257,9 @@ export function SplitReaderModal({
                       key={tab}
                       type="button"
                       onClick={() => setRightTab(tab)}
-                      className={`px-3.5 py-1 text-[12px] font-medium rounded-full transition-colors whitespace-nowrap ${
+                      className={`px-3.5 py-1 text-[12px] font-medium rounded-full transition-all whitespace-nowrap cursor-pointer ${
                         active
-                          ? 'bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.08)] dark:bg-[#2C2C2E] dark:text-white'
+                          ? 'liquid-glass-pill text-[#1D1D1F] dark:text-white'
                           : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white'
                       }`}
                     >

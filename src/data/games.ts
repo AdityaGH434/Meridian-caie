@@ -91,7 +91,7 @@ export const TRAP_BLITZ_QUESTIONS: TrapBlitzQuestion[] = [
   {
     id: 'trap-9702-2',
     subject: '9702',
-    topicId: '9702-7',
+    topicId: '9702-8',
     paperCode: '9702/12/M/J/24 Q26',
     correctRatePct: 34,
     question:
@@ -111,7 +111,7 @@ export const TRAP_BLITZ_QUESTIONS: TrapBlitzQuestion[] = [
   {
     id: 'trap-9702-3',
     subject: '9702',
-    topicId: '9702-9',
+    topicId: '9702-10',
     paperCode: '9702/12/F/M/24 Q34',
     correctRatePct: 35,
     question:
@@ -195,7 +195,7 @@ export const TRAP_BLITZ_QUESTIONS: TrapBlitzQuestion[] = [
   {
     id: 'trap-9708-1',
     subject: '9708',
-    topicId: '9708-5',
+    topicId: '9708-4',
     paperCode: '9708/12/O/N/23 Q21',
     correctRatePct: 33,
     question:
@@ -235,7 +235,7 @@ export const TRAP_BLITZ_QUESTIONS: TrapBlitzQuestion[] = [
   {
     id: 'trap-9708-3',
     subject: '9708',
-    topicId: '9708-4',
+    topicId: '9708-3',
     paperCode: '9708/12/O/N/24 Q17',
     correctRatePct: 31,
     question:
@@ -259,7 +259,7 @@ export const KEYWORD_SNIPER_PROMPTS: KeywordSniperPrompt[] = [
   {
     id: 'kw-9701-1',
     subject: '9701',
-    topicId: '9701-25',
+    topicId: '9701-30',
     paperCode: '9701/42/M/J/23',
     questionStem: 'Explain why benzene is more resistant to electrophilic addition than cyclohexene.',
     blankedSentence:
@@ -458,7 +458,7 @@ export const THRESHOLD_PAIRS: ThresholdPair[] = [
     subject: '9709',
     basePaper: {
       paperCode: '9709/12/M/J/24',
-      component: 'Pure 1 (P1)',
+      component: 'Paper 1 (Pure 1)',
       session: 'May/June',
       year: 2024,
       thresholdA: 44,
@@ -466,7 +466,7 @@ export const THRESHOLD_PAIRS: ThresholdPair[] = [
     },
     challengerPaper: {
       paperCode: '9709/13/O/N/24',
-      component: 'Pure 1 (P1)',
+      component: 'Paper 1 (Pure 1)',
       session: 'Oct/Nov',
       year: 2024,
       thresholdA: 56,
@@ -479,7 +479,7 @@ export const THRESHOLD_PAIRS: ThresholdPair[] = [
     subject: '9709',
     basePaper: {
       paperCode: '9709/32/M/J/25',
-      component: 'Pure 3 (P3)',
+      component: 'Paper 3 (Pure 3)',
       session: 'May/June',
       year: 2025,
       thresholdA: 51,
@@ -487,7 +487,7 @@ export const THRESHOLD_PAIRS: ThresholdPair[] = [
     },
     challengerPaper: {
       paperCode: '9709/52/M/J/24',
-      component: 'Prob & Stats 1 (S1)',
+      component: 'Paper 5 (Prob & Stats 1)',
       session: 'May/June',
       year: 2024,
       thresholdA: 37,

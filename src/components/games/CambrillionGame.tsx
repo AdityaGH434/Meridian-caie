@@ -33,6 +33,7 @@ import {
   getMissedCambrillionPull,
   getThreeLearningAnswers,
   getTodaySeed,
+  getVoyageWaypoint,
   isAllowedCambrillionInput,
   mapScoreToTier,
   matchCambrillionEntry,
@@ -43,6 +44,7 @@ import {
   type PartyStanding,
 } from '../../utils/cambrillionLogic';
 import { cambrillionSynth } from '../../utils/cambrillionAudio';
+import { MeridianVoyageTrack } from './MeridianVoyageTrack';
 
 interface CambrillionGameProps {
   activeSubject: SubjectCode;
@@ -90,16 +92,6 @@ const CONFETTI_PIECES = Array.from({ length: 40 }, (_, i) => {
   };
 });
 
-const DEPTH_PARTICLES = [
-  { id: 0, left: '20%', delay: 0, dur: 4.2, size: 'h-1.5 w-1.5' },
-  { id: 1, left: '58%', delay: 1.1, dur: 5.0, size: 'h-2 w-2' },
-  { id: 2, left: '38%', delay: 2.2, dur: 3.8, size: 'h-1.5 w-1.5' },
-  { id: 3, left: '74%', delay: 3.0, dur: 5.4, size: 'h-1.5 w-1.5' },
-  { id: 4, left: '48%', delay: 0.6, dur: 4.6, size: 'h-1 w-1' },
-  { id: 5, left: '28%', delay: 2.9, dur: 4.9, size: 'h-2 w-2' },
-  { id: 6, left: '66%', delay: 1.8, dur: 4.1, size: 'h-1 w-1' },
-];
-
 function getTierStageStyle(score: number): {
   cardClass: string;
   glowStyle: string;
@@ -108,55 +100,55 @@ function getTierStageStyle(score: number): {
   if (score >= 100) {
     return {
       cardClass:
-        'border-[#FFD60A]/60 dark:border-[#FFD60A]/70 bg-gradient-to-br from-[#0071E3]/[0.14] via-[#BF5AF2]/[0.14] to-[#FFD60A]/[0.18] shadow-[0_12px_40px_rgba(191,90,242,0.22)]',
+        'border-[#FFD60A]/65 bg-gradient-to-br from-[#0071E3]/20 via-[#BF5AF2]/20 to-[#FFD60A]/22 shadow-[0_12px_40px_rgba(191,90,242,0.28)]',
       glowStyle:
-        'radial-gradient(circle at 82% 45%, rgba(255,214,10,0.42), rgba(191,90,242,0.28) 38%, rgba(0,113,227,0.16) 64%, transparent 80%)',
+        'radial-gradient(circle at 82% 45%, rgba(255,214,10,0.42), rgba(191,90,242,0.28) 38%, rgba(0,113,227,0.18) 64%, transparent 80%)',
       numberClass:
-        'bg-gradient-to-br from-[#0071E3] via-[#BF5AF2] to-[#F5A623] bg-clip-text text-transparent',
+        'bg-gradient-to-br from-[#64D2FF] via-[#DA8FFF] to-[#FFD60A] bg-clip-text text-transparent',
     };
   }
   if (score >= 90) {
     return {
       cardClass:
-        'border-[#FF9F0A]/55 bg-gradient-to-br from-[#FFD60A]/[0.18] via-[#FF9F0A]/[0.12] to-[#FFFFFF] dark:to-[#1C1C1E] shadow-[0_10px_32px_rgba(255,159,10,0.2)]',
+        'border-[#FFD60A]/50 bg-gradient-to-br from-[#FFD60A]/20 via-[#FF9F0A]/14 to-white/[0.04] shadow-[0_10px_32px_rgba(255,159,10,0.22)]',
       glowStyle:
-        'radial-gradient(circle at 82% 45%, rgba(255,214,10,0.42), rgba(255,159,10,0.18) 50%, transparent 78%)',
-      numberClass: 'text-[#C96B00] dark:text-[#FFD60A]',
+        'radial-gradient(circle at 82% 45%, rgba(255,214,10,0.38), rgba(255,159,10,0.18) 50%, transparent 78%)',
+      numberClass: 'text-[#FFD60A]',
     };
   }
   if (score >= 70) {
     return {
       cardClass:
-        'border-[#BF5AF2]/50 bg-gradient-to-br from-[#BF5AF2]/[0.15] via-[#5E5CE6]/[0.1] to-[#FFFFFF] dark:to-[#1C1C1E] shadow-[0_10px_28px_rgba(191,90,242,0.18)]',
+        'border-[#BF5AF2]/50 bg-gradient-to-br from-[#BF5AF2]/20 via-[#5E5CE6]/14 to-white/[0.04] shadow-[0_10px_28px_rgba(191,90,242,0.2)]',
       glowStyle:
-        'radial-gradient(circle at 82% 45%, rgba(191,90,242,0.36), rgba(94,92,230,0.16) 50%, transparent 78%)',
-      numberClass: 'text-[#8944AB] dark:text-[#BF5AF2]',
+        'radial-gradient(circle at 82% 45%, rgba(191,90,242,0.36), rgba(94,92,230,0.18) 50%, transparent 78%)',
+      numberClass: 'text-[#DA8FFF]',
     };
   }
   if (score >= 50) {
     return {
       cardClass:
-        'border-[#30D158]/45 bg-gradient-to-br from-[#30D158]/[0.14] via-[#34C759]/[0.06] to-[#FFFFFF] dark:to-[#1C1C1E] shadow-[0_8px_24px_rgba(48,209,88,0.16)]',
+        'border-[#30D158]/45 bg-gradient-to-br from-[#30D158]/18 via-[#34C759]/10 to-white/[0.04] shadow-[0_8px_24px_rgba(48,209,88,0.18)]',
       glowStyle:
         'radial-gradient(circle at 82% 45%, rgba(48,209,88,0.32), transparent 72%)',
-      numberClass: 'text-[#248A3D] dark:text-[#30D158]',
+      numberClass: 'text-[#30D158]',
     };
   }
   if (score >= 30) {
     return {
       cardClass:
-        'border-[#0071E3]/40 bg-gradient-to-br from-[#0071E3]/[0.12] via-[#64D2FF]/[0.06] to-[#FFFFFF] dark:to-[#1C1C1E] shadow-[0_8px_24px_rgba(0,113,227,0.15)]',
+        'border-[#64D2FF]/45 bg-gradient-to-br from-[#0A84FF]/20 via-[#64D2FF]/10 to-white/[0.04] shadow-[0_8px_24px_rgba(10,132,255,0.2)]',
       glowStyle:
-        'radial-gradient(circle at 82% 45%, rgba(0,113,227,0.28), transparent 72%)',
-      numberClass: 'text-[#0071E3] dark:text-[#0A84FF]',
+        'radial-gradient(circle at 82% 45%, rgba(100,210,255,0.3), transparent 72%)',
+      numberClass: 'text-[#64D2FF]',
     };
   }
   return {
     cardClass:
-      'border-black/[0.1] dark:border-white/[0.14] bg-gradient-to-br from-slate-200/60 via-slate-100/50 to-white dark:from-white/[0.08] dark:via-white/[0.04] dark:to-[#1C1C1E]',
+      'border-white/[0.14] bg-gradient-to-br from-white/[0.1] via-white/[0.05] to-white/[0.02]',
     glowStyle:
-      'radial-gradient(circle at 82% 45%, rgba(142,142,147,0.22), transparent 72%)',
-    numberClass: 'text-[#48484A] dark:text-[#D1D1D6]',
+      'radial-gradient(circle at 82% 45%, rgba(142,142,147,0.24), transparent 72%)',
+    numberClass: 'text-[#E5E5EA]',
   };
 }
 
@@ -278,11 +270,15 @@ export function CambrillionGame({
       ? (partyResults[playerTurn] ?? []).reduce((sum, r) => sum + r.score, 0)
       : results.reduce((sum, r) => sum + r.score, 0);
 
-  const liveDepthScore =
-    beat === 'result' && currentResult?.valid
-      ? activePlayerScore - currentResult.score + tickerScore
-      : activePlayerScore;
-  const depthPct = Math.min(100, (liveDepthScore / MAX_SCORE) * 100);
+  const liveVoyageScore = Math.max(
+    0,
+    Math.min(
+      MAX_SCORE,
+      beat === 'result' && currentResult?.valid
+        ? activePlayerScore - currentResult.score + tickerScore
+        : activePlayerScore
+    )
+  );
 
   const resetToRun = useCallback(
     (nextMode: GameMode) => {
@@ -703,9 +699,9 @@ export function CambrillionGame({
   };
 
   const modeBar = (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-black/[0.06] dark:border-white/[0.08] mb-5">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 mb-3 xl:pb-3.5 xl:mb-4 border-b border-white/[0.1]">
       <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex items-center rounded-full bg-black/[0.045] dark:bg-white/[0.08] p-0.5 text-[11.5px] font-semibold">
+        <div className="inline-flex items-center rounded-full bg-white/[0.08] border border-white/[0.08] p-0.5 text-[11.5px] font-semibold">
           {(
             [
               { id: 'daily', label: 'Daily', shortLabel: 'Daily', icon: Calendar },
@@ -719,10 +715,10 @@ export function CambrillionGame({
                 key={id}
                 type="button"
                 onClick={() => setMode(id)}
-                className={`inline-flex items-center gap-1.5 h-7 px-2.5 sm:px-3 rounded-full transition-all whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 h-7 px-2.5 sm:px-3 rounded-full transition-all whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
-                    : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
+                    ? 'bg-white/[0.16] text-white shadow-[0_1px_4px_rgba(0,0,0,0.4)]'
+                    : 'text-white/60 hover:text-white'
                 }`}
               >
                 <Icon className="h-3 w-3 shrink-0" />
@@ -735,7 +731,7 @@ export function CambrillionGame({
 
         <div className="flex items-center gap-2 shrink-0">
           {showSoundTested && (
-            <span className="sm:hidden text-[11px] font-semibold text-[#0071E3] dark:text-[#0A84FF] whitespace-nowrap">
+            <span className="sm:hidden text-[11px] font-semibold text-[#64D2FF] whitespace-nowrap">
               Sound on
             </span>
           )}
@@ -744,9 +740,9 @@ export function CambrillionGame({
             onClick={handleToggleMute}
             aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
             title={muted ? 'Enable & test sound effects' : 'Mute sound effects'}
-            className="sm:hidden inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.045] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.14] transition-colors shrink-0"
+            className="sm:hidden inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.08] border border-white/[0.08] text-white hover:bg-white/[0.14] transition-colors shrink-0 cursor-pointer"
           >
-            {muted ? <VolumeX className="h-3.5 w-3.5 text-[#8E8E93]" /> : <Volume2 className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF]" />}
+            {muted ? <VolumeX className="h-3.5 w-3.5 text-white/50" /> : <Volume2 className="h-3.5 w-3.5 text-[#64D2FF]" />}
           </button>
         </div>
       </div>
@@ -757,10 +753,10 @@ export function CambrillionGame({
             aria-label="Select Cambrillion topic pack"
             value={selectedPackId}
             onChange={(e) => setSelectedPackId(e.target.value)}
-            className="w-full sm:w-auto h-8 rounded-full bg-black/[0.045] dark:bg-white/[0.08] border border-black/[0.06] dark:border-white/[0.1] px-3 text-[11.5px] font-medium text-[#1D1D1F] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0071E3]"
+            className="w-full sm:w-auto h-8 rounded-full bg-white/[0.08] border border-white/[0.14] px-3 text-[11.5px] font-medium text-white focus:outline-none focus:ring-2 focus:ring-[#64D2FF] cursor-pointer"
           >
             {topicPacks.map((pack) => (
-              <option key={pack.id} value={pack.id} className="bg-white dark:bg-[#1C1C1E]">
+              <option key={pack.id} value={pack.id} className="bg-[#1C1C1E] text-white">
                 {pack.label}
               </option>
             ))}
@@ -773,7 +769,7 @@ export function CambrillionGame({
               initial={{ opacity: 0, x: 4 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0 }}
-              className="text-[11px] font-semibold text-[#0071E3] dark:text-[#0A84FF] whitespace-nowrap"
+              className="text-[11px] font-semibold text-[#64D2FF] whitespace-nowrap"
             >
               Test Sound ✓
             </motion.span>
@@ -783,9 +779,9 @@ export function CambrillionGame({
             onClick={handleToggleMute}
             aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
             title={muted ? 'Enable & test sound effects' : 'Mute sound effects'}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.045] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.14] transition-colors shrink-0"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.08] border border-white/[0.08] text-white hover:bg-white/[0.14] transition-colors shrink-0 cursor-pointer"
           >
-            {muted ? <VolumeX className="h-3.5 w-3.5 text-[#8E8E93]" /> : <Volume2 className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF]" />}
+            {muted ? <VolumeX className="h-3.5 w-3.5 text-white/50" /> : <Volume2 className="h-3.5 w-3.5 text-[#64D2FF]" />}
           </button>
         </div>
       </div>
@@ -800,24 +796,24 @@ export function CambrillionGame({
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-[20px] font-bold tracking-tight text-[#1D1D1F] dark:text-white">
-                Pass-and-Play Party Mode
+              <h2 className="font-display text-[20px] font-bold tracking-tight text-white">
+                Pass-and-Play Party Voyage
               </h2>
-              <p className="text-[12.5px] text-[#6E6E73] dark:text-[#98989D]">
-                2–6 players take turns answering the same 7 prompts. Highest total depth out of 700m wins.
+              <p className="text-[12.5px] text-white/65">
+                2–6 players take turns answering the same 7 prompts. Furthest point toward The Prime Meridian (700 pts) wins.
               </p>
             </div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-black/[0.045] dark:bg-white/[0.08] px-2 py-1">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/[0.08] border border-white/[0.1] px-2 py-1">
               <button
                 type="button"
                 aria-label="Decrease players"
                 disabled={playerCount <= 2}
                 onClick={() => setPlayerCount((c) => Math.max(2, c - 1))}
-                className="h-7 w-7 rounded-full flex items-center justify-center bg-white dark:bg-[#2C2C2E] disabled:opacity-40 shadow-xs"
+                className="h-7 w-7 rounded-full flex items-center justify-center bg-white/[0.14] text-white disabled:opacity-40 cursor-pointer"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
-              <span className="font-mono text-[13px] font-bold px-2 tabular-nums text-[#1D1D1F] dark:text-white">
+              <span className="font-mono text-[13px] font-bold px-2 tabular-nums text-white">
                 {playerCount} Players
               </span>
               <button
@@ -825,7 +821,7 @@ export function CambrillionGame({
                 aria-label="Increase players"
                 disabled={playerCount >= 6}
                 onClick={() => setPlayerCount((c) => Math.min(6, c + 1))}
-                className="h-7 w-7 rounded-full flex items-center justify-center bg-white dark:bg-[#2C2C2E] disabled:opacity-40 shadow-xs"
+                className="h-7 w-7 rounded-full flex items-center justify-center bg-white/[0.14] text-white disabled:opacity-40 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -835,7 +831,7 @@ export function CambrillionGame({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {Array.from({ length: playerCount }, (_, idx) => (
               <label key={idx} className="block">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#8E8E93] pl-1">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-white/55 pl-1">
                   Player {idx + 1}
                 </span>
                 <input
@@ -847,7 +843,7 @@ export function CambrillionGame({
                       prev.map((name, i) => (i === idx ? e.target.value : name))
                     )
                   }
-                  className="mt-1 w-full h-10 rounded-[12px] bg-black/[0.04] dark:bg-white/[0.08] border border-black/[0.06] dark:border-white/[0.1] px-3 text-[13.5px] font-medium text-[#1D1D1F] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0071E3]"
+                  className="mt-1 w-full h-10 rounded-[12px] bg-white/[0.08] border border-white/[0.14] px-3 text-[13.5px] font-medium text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#64D2FF]"
                 />
               </label>
             ))}
@@ -864,10 +860,10 @@ export function CambrillionGame({
                 completedRef.current = false;
                 setBeat('reveal');
               }}
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-6 text-[13.5px] font-semibold text-white hover:bg-[#0077ED] transition-colors shadow-sm"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0A84FF] px-6 text-[13.5px] font-semibold text-white hover:bg-[#409CFF] transition-colors shadow-[0_0_24px_rgba(10,132,255,0.4)] cursor-pointer"
             >
               <Sparkles className="h-4 w-4" />
-              <span>Start Party Dive</span>
+              <span>Start Party Voyage</span>
             </button>
           </div>
         </div>
@@ -883,6 +879,7 @@ export function CambrillionGame({
       results: partyResults[i] ?? [],
     })).sort((a, b) => b.score - a.score);
     const winner = standings[0];
+    const winnerWaypoint = getVoyageWaypoint(winner.score).current;
 
     return (
       <div>
@@ -890,22 +887,22 @@ export function CambrillionGame({
         <div className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#C96B00] dark:text-[#FFD60A]">
+              <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#FFD60A]">
                 <Trophy className="h-4 w-4" />
                 <span>Party Winner · {scopeLabel}</span>
               </div>
-              <div className="font-display text-[36px] font-bold tracking-tight text-[#1D1D1F] dark:text-white leading-tight">
+              <div className="font-display text-[36px] font-bold tracking-tight text-white leading-tight">
                 {winner.name}
               </div>
-              <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] tabular-nums">
-                {winner.score} / {MAX_SCORE} · Depth reached: {winner.score}m
+              <p className="text-[13px] text-white/70 tabular-nums">
+                {winner.score} / {MAX_SCORE} pts · Waypoint: <strong className="text-white">{winnerWaypoint.name}</strong>
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => handleShareParty(standings)}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-5 text-[13px] font-semibold text-white hover:bg-[#0077ED] transition-colors shadow-sm"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#0A84FF] px-5 text-[13px] font-semibold text-white hover:bg-[#409CFF] transition-colors shadow-sm cursor-pointer"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 <span>Copy #Cambrillion Score</span>
@@ -913,7 +910,7 @@ export function CambrillionGame({
               <button
                 type="button"
                 onClick={handlePlayAgain}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] px-4 text-[13px] font-semibold text-[#1D1D1F] dark:text-white"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/[0.1] border border-white/[0.12] px-4 text-[13px] font-semibold text-white hover:bg-white/[0.16] cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Rematch</span>
@@ -921,7 +918,9 @@ export function CambrillionGame({
             </div>
           </div>
 
-          <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08] border-y border-black/[0.06] dark:border-white/[0.08]">
+          <MeridianVoyageTrack score={winner.score} pulseKey={depthPulseKey} compact />
+
+          <div className="divide-y divide-white/[0.1] border-y border-white/[0.1]">
             {standings.map((p, idx) => (
               <div key={`${p.name}-${idx}`} className="py-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
@@ -929,7 +928,7 @@ export function CambrillionGame({
                     {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`}
                   </span>
                   <div className="min-w-0">
-                    <div className="font-semibold text-[14px] text-[#1D1D1F] dark:text-white truncate">
+                    <div className="font-semibold text-[14px] text-white truncate">
                       {p.name}
                     </div>
                     <div className="text-[12px]">
@@ -937,7 +936,7 @@ export function CambrillionGame({
                     </div>
                   </div>
                 </div>
-                <span className="font-display text-[20px] font-bold text-[#0071E3] dark:text-[#0A84FF] tabular-nums shrink-0">
+                <span className="font-display text-[20px] font-bold text-[#64D2FF] tabular-nums shrink-0">
                   {p.score} / {MAX_SCORE}
                 </span>
               </div>
@@ -951,6 +950,7 @@ export function CambrillionGame({
   // Solo Daily / Topic Pack Summary screen after Question 7
   if (beat === 'summary') {
     const totalScore = results.reduce((sum, r) => sum + r.score, 0);
+    const { current: finalWaypoint } = getVoyageWaypoint(totalScore);
     const validPulls = results.filter((r) => r.valid && r.score > 0);
     const bestPull =
       validPulls.length > 0
@@ -962,23 +962,23 @@ export function CambrillionGame({
     return (
       <div>
         {modeBar}
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#0071E3] dark:text-[#0A84FF]">
+              <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#64D2FF]">
                 <Diamond className="h-3.5 w-3.5" />
                 <span>
-                  Dive Complete · {mode === 'packs' && activePack ? activePack.label : scopeLabel}
+                  Voyage Complete · {mode === 'packs' && activePack ? activePack.label : scopeLabel}
                 </span>
               </div>
-              <div className="font-display text-[44px] leading-none font-bold tracking-tight text-[#1D1D1F] dark:text-white tabular-nums">
+              <div className="font-display text-[40px] sm:text-[44px] leading-none font-bold tracking-tight text-white tabular-nums">
                 {totalScore}
-                <span className="text-[22px] font-medium text-[#8E8E93] ml-1.5">
+                <span className="text-[20px] sm:text-[22px] font-medium text-white/45 ml-1.5">
                   / {MAX_SCORE}
                 </span>
               </div>
-              <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] tabular-nums">
-                Depth reached: <strong className="text-[#1D1D1F] dark:text-white">{totalScore}m</strong>
+              <p className="text-[13px] text-white/70 tabular-nums">
+                Waypoint reached: <strong className="text-white">{finalWaypoint.name}</strong>
                 {isPersonalBest && totalScore > 0 ? ' · New personal best!' : ''}
               </p>
             </div>
@@ -987,7 +987,7 @@ export function CambrillionGame({
               <button
                 type="button"
                 onClick={handleShareSolo}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-5 text-[13px] font-semibold text-white hover:bg-[#0077ED] transition-colors shadow-sm"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#0A84FF] px-5 text-[13px] font-semibold text-white hover:bg-[#409CFF] transition-colors shadow-sm cursor-pointer"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 <span>Copy #Cambrillion Score</span>
@@ -995,57 +995,59 @@ export function CambrillionGame({
               <button
                 type="button"
                 onClick={handlePlayAgain}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] px-4 text-[13px] font-semibold text-[#1D1D1F] dark:text-white hover:bg-black/[0.1] transition-colors"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/[0.1] border border-white/[0.12] px-4 text-[13px] font-semibold text-white hover:bg-white/[0.16] transition-colors cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>Dive Again</span>
+                <span>Sail Again</span>
               </button>
             </div>
           </div>
 
+          <MeridianVoyageTrack score={totalScore} pulseKey={depthPulseKey} compact />
+
           {bestPull && (
-            <div className="rounded-[16px] bg-gradient-to-r from-[#0071E3]/[0.08] via-[#5E5CE6]/[0.08] to-[#30D158]/[0.08] border border-black/[0.06] dark:border-white/[0.1] px-4 py-3 flex items-center justify-between gap-3">
+            <div className="rounded-[16px] bg-gradient-to-r from-[#0A84FF]/15 via-[#5E5CE6]/15 to-[#30D158]/15 border border-white/[0.12] px-4 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#A1A1A6]">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-white/60">
                   Best Pull
                 </div>
-                <div className="text-[14.5px] font-semibold text-[#1D1D1F] dark:text-white truncate">
+                <div className="text-[14.5px] font-semibold text-white truncate">
                   {mapScoreToTier(bestPull.score).emoji} {bestPull.canonical}
                 </div>
               </div>
-              <span className="font-display text-[22px] font-bold text-[#0071E3] dark:text-[#0A84FF] tabular-nums shrink-0">
+              <span className="font-display text-[22px] font-bold text-[#64D2FF] tabular-nums shrink-0">
                 {bestPull.score} pts
               </span>
             </div>
           )}
 
           {/* 7-Row Visual Rarity Breakdown */}
-          <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08] border-y border-black/[0.06] dark:border-white/[0.08]">
+          <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
             {results.map((r, idx) => {
               const tier = mapScoreToTier(r.score);
               return (
-                <div key={`${r.prompt.id}-${idx}`} className="py-2.5 flex items-center gap-3 text-[12.5px]">
-                  <span className="font-mono text-[11px] text-[#8E8E93] w-5 shrink-0 tabular-nums">
+                <div key={`${r.prompt.id}-${idx}`} className="py-2 flex items-center gap-3 text-[12.5px]">
+                  <span className="font-mono text-[11px] text-white/45 w-5 shrink-0 tabular-nums">
                     Q{idx + 1}
                   </span>
                   <span className="text-[14px] shrink-0" aria-hidden="true">
                     {tier.emoji}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="font-medium text-[#1D1D1F] dark:text-white truncate">
+                    <div className="font-medium text-white truncate">
                       {r.valid ? r.canonical : r.reason === 'timeout' ? 'Time Expired' : r.userAnswer}
                     </div>
-                    <div className="text-[11px] text-[#8E8E93] truncate">
+                    <div className="text-[11px] text-white/50 truncate">
                       {r.prompt.subject} · {r.prompt.category}
                     </div>
                   </div>
-                  <div className="hidden sm:block w-28 h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden shrink-0">
+                  <div className="hidden sm:block w-28 h-1.5 rounded-full bg-white/[0.12] overflow-hidden shrink-0">
                     <div
                       className={`h-full rounded-full ${tier.barClass}`}
                       style={{ width: `${Math.max(r.score > 0 ? 10 : 0, r.score)}%` }}
                     />
                   </div>
-                  <span className={`font-mono text-[12.5px] font-bold tabular-nums w-14 text-right shrink-0 ${tier.textClass}`}>
+                  <span className="font-mono text-[12.5px] font-bold tabular-nums w-14 text-right shrink-0 text-white">
                     {r.score} pts
                   </span>
                 </div>
@@ -1053,9 +1055,9 @@ export function CambrillionGame({
             })}
           </div>
 
-          <div className="flex items-center justify-between text-[12px] text-[#6E6E73] dark:text-[#98989D] tabular-nums">
+          <div className="flex items-center justify-between text-[12px] text-white/65 tabular-nums">
             <span>
-              Earned <strong className="text-[#0071E3] dark:text-[#0A84FF]">+{xpEarned} XP</strong> ·{' '}
+              Earned <strong className="text-[#64D2FF]">+{xpEarned} XP</strong> ·{' '}
               {mode === 'daily' ? `Seed ${seedDate}` : 'Unlimited Topic Pack'}
             </span>
             <span>{results.map((r) => mapScoreToTier(r.score).emoji).join('')}</span>
@@ -1083,8 +1085,8 @@ export function CambrillionGame({
 
       {/* Compact live scoreboard strip during Party Mode */}
       {mode === 'party' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4 px-3 py-2 rounded-[14px] bg-[#0071E3]/[0.06] dark:bg-[#0A84FF]/[0.12]">
-          <span className="text-[11.5px] font-bold text-[#0071E3] dark:text-[#64D2FF] uppercase tracking-[0.04em]">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 px-3 py-2 rounded-[14px] bg-[#0A84FF]/15 border border-[#64D2FF]/20">
+          <span className="text-[11.5px] font-bold text-[#64D2FF] uppercase tracking-[0.04em]">
             Turn: {activePlayerName}
           </span>
           <div className="flex flex-wrap items-center gap-3 text-[11.5px] tabular-nums">
@@ -1095,8 +1097,8 @@ export function CambrillionGame({
                   key={idx}
                   className={
                     idx === playerTurn
-                      ? 'font-bold text-[#1D1D1F] dark:text-white'
-                      : 'text-[#6E6E73] dark:text-[#98989D]'
+                      ? 'font-bold text-white'
+                      : 'text-white/55'
                   }
                 >
                   {playerNames[idx]?.trim() || `P${idx + 1}`}: <span className="font-mono">{sc}</span>
@@ -1107,384 +1109,308 @@ export function CambrillionGame({
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-[1fr_82px] gap-5 items-stretch min-h-[228px]">
-        {/* Main Apple Arcade Stage */}
-        <div className="flex flex-col justify-between gap-5 min-w-0">
-          {/* Top Meta Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[12px] tabular-nums">
-              <span className="font-mono font-bold tracking-[0.04em] text-[#1D1D1F] dark:text-white">
-                QUESTION {qIndex + 1} OF {TOTAL_QUESTIONS}
-              </span>
-              <span className="rounded-full bg-[#0071E3]/10 dark:bg-[#0A84FF]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#0071E3] dark:text-[#0A84FF]">
-                {allSubjectsMix ? `${subjectShort} · MIX` : subjectShort}
-              </span>
-              <span className="hidden sm:inline text-[11.5px] text-[#8E8E93]">
-                {currentPrompt.category}
-              </span>
-            </div>
-
-            <div
-              className={`inline-flex items-center gap-1.5 font-mono text-[14px] font-bold tabular-nums transition-colors ${
-                timerUrgent
-                  ? 'text-[#FF3B30] dark:text-[#FF453A] animate-pulse'
-                  : 'text-[#1D1D1F] dark:text-white'
-              }`}
-            >
-              <Clock className="h-3.5 w-3.5" />
-              <span>{secondsLeft.toFixed(1)}s</span>
-            </div>
+      {/* Main Dark-Glass Odyssey Stage (Prompt/Timer/Input pinned top for iPad keyboard ergonomics) */}
+      <div className="flex flex-col gap-3 sm:gap-3.5 xl:gap-4 min-w-0">
+        {/* Top Meta Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-[12px] tabular-nums">
+            <span className="font-mono font-bold tracking-[0.04em] text-white">
+              QUESTION {qIndex + 1} OF {TOTAL_QUESTIONS}
+            </span>
+            <span className="rounded-full bg-[#0A84FF]/20 border border-[#64D2FF]/25 px-2.5 py-0.5 text-[11px] font-bold text-[#64D2FF]">
+              {allSubjectsMix ? `${subjectShort} · MIX` : subjectShort}
+            </span>
+            <span className="hidden sm:inline text-[11.5px] text-white/50">
+              {currentPrompt.category}
+            </span>
           </div>
 
-          {/* 25.0s Live Pressure-Cooker Bar */}
-          <div className="h-1.5 w-full rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden -mt-2">
-            <div
-              className={`h-full rounded-full transition-colors duration-200 ${
-                timerUrgent
-                  ? 'bg-gradient-to-r from-[#FF9F0A] to-[#FF3B30]'
-                  : 'bg-[#0071E3] dark:bg-[#0A84FF]'
-              }`}
-              style={{ width: `${beat === 'reveal' ? 100 : beat === 'result' ? 0 : timerPct}%` }}
-            />
+          <div
+            className={`inline-flex items-center gap-1.5 font-mono text-[14px] font-bold tabular-nums transition-colors ${
+              timerUrgent ? 'text-[#FF453A] animate-pulse' : 'text-white'
+            }`}
+          >
+            <Clock className="h-3.5 w-3.5" />
+            <span>{secondsLeft.toFixed(1)}s</span>
           </div>
-
-          {/* Prompt Headline */}
-          <motion.div
-            key={`${currentPrompt.id}-${playerTurn}`}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="space-y-1.5 py-1"
-          >
-            <h2 className="font-display text-[22px] sm:text-[26px] leading-[1.2] font-bold tracking-tight text-[#1D1D1F] dark:text-white">
-              {currentPrompt.prompt}
-            </h2>
-            {beat === 'reveal' && (
-              <p className="text-[12.5px] font-medium text-[#0071E3] dark:text-[#0A84FF]">
-                {mode === 'party'
-                  ? `Pass device to ${activePlayerName} — input unlocks shortly...`
-                  : 'Read carefully — input unlocks in a moment...'}
-              </p>
-            )}
-          </motion.div>
-
-          {/* Single Input (Beat 1 locked / Beat 2 live / Beat 3 checking) */}
-          <motion.form
-            onSubmit={handleSubmit}
-            animate={isShaking ? { x: [-14, 14, -10, 10, -5, 5, 0] } : { x: 0 }}
-            transition={{ duration: 0.44 }}
-            className="flex flex-col sm:flex-row gap-2.5"
-          >
-            <input
-              ref={inputRef}
-              type="text"
-              aria-label="Enter a valid syllabus answer"
-              value={answerInput}
-              disabled={beat !== 'input'}
-              autoFocus={beat === 'input'}
-              onChange={(e) => {
-                setAnswerInput(e.target.value);
-                if (inputError) setInputError(null);
-              }}
-              placeholder={
-                beat === 'reveal'
-                  ? 'Preparing input...'
-                  : 'Type the rarest valid answer...'
-              }
-              className={`w-full sm:flex-1 h-12 shrink-0 rounded-full bg-black/[0.04] dark:bg-white/[0.08] px-5 text-[15px] text-[#1D1D1F] dark:text-white placeholder:text-[#8E8E93] focus:outline-none disabled:opacity-60 transition-all ${
-                isShaking || timerUrgent
-                  ? 'border-2 border-[#FF3B30] dark:border-[#FF453A] ring-4 ring-[#FF3B30]/25 animate-pulse'
-                  : 'border border-black/[0.08] dark:border-white/[0.12] focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]'
-              }`}
-            />
-
-            {beat === 'checking' ? (
-              <button
-                type="button"
-                disabled
-                className="h-12 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-5 text-[12.5px] font-semibold text-white inline-flex items-center justify-center gap-2 animate-pulse whitespace-nowrap"
-              >
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Checking Syllabus Rarity...</span>
-              </button>
-            ) : beat === 'result' ? (
-              <button
-                type="button"
-                onClick={advanceQuestion}
-                className="h-12 rounded-full bg-[#1D1D1F] dark:bg-white px-6 text-[13.5px] font-semibold text-white dark:text-[#1D1D1F] inline-flex items-center justify-center gap-1.5 hover:opacity-90 whitespace-nowrap"
-              >
-                <span>{isFinalTurnOfRun ? 'Final Score' : 'Next'}</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={beat !== 'input' || !answerInput.trim()}
-                onClick={() => cambrillionSynth.unlock()}
-                className="h-12 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-6 text-[13.5px] font-semibold text-white hover:bg-[#0077ED] disabled:opacity-45 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
-              >
-                <Sparkles className="h-4 w-4" />
-                <span>Lock In</span>
-              </button>
-            )}
-          </motion.form>
-
-          {inputError && beat === 'input' && (
-            <p className="text-[12px] font-medium text-[#FF3B30] dark:text-[#FF453A] -mt-2 pl-2">
-              {inputError}
-            </p>
-          )}
-
-          {/* Beat 3: Dramatic Rarity Roll-Up Explosion OR Invalid Red Shake Card */}
-          <AnimatePresence mode="wait">
-            {beat === 'result' && currentResult && (() => {
-              const stageStyle = getTierStageStyle(currentResult.valid ? tickerScore : 0);
-              return (
-                <motion.div
-                  key={`reveal-${qIndex}-${playerTurn}`}
-                  initial={
-                    currentResult.valid
-                      ? { opacity: 0, scale: 0.6 }
-                      : { opacity: 0, scale: 0.96, x: 0 }
-                  }
-                  animate={
-                    currentResult.valid
-                      ? { opacity: 1, scale: [0.6, 1.07, 1] }
-                      : {
-                          opacity: 1,
-                          scale: 1,
-                          x: [-14, 14, -10, 10, -5, 5, 0],
-                        }
-                  }
-                  exit={{ opacity: 0, scale: 0.97 }}
-                  transition={
-                    currentResult.valid
-                      ? { duration: 0.48, times: [0, 0.58, 1], ease: [0.22, 1, 0.36, 1] }
-                      : { duration: 0.44 }
-                  }
-                  className={`relative rounded-[22px] p-5 border space-y-4 overflow-hidden transition-colors duration-200 ${
-                    currentResult.valid
-                      ? stageStyle.cardClass
-                      : 'border-2 border-[#FF3B30] dark:border-[#FF453A] ring-4 ring-[#FF3B30]/20 bg-[#FF3B30]/[0.06] dark:bg-[#FF453A]/[0.1]'
-                  }`}
-                >
-                  {/* Animated radial glow aura behind rolling score */}
-                  {currentResult.valid && (
-                    <motion.div
-                      aria-hidden="true"
-                      animate={{ opacity: [0.55, 1, 0.72], scale: [0.92, 1.08, 1] }}
-                      transition={{ duration: 0.9, ease: 'easeOut' }}
-                      className="pointer-events-none absolute inset-0"
-                      style={{ background: stageStyle.glowStyle }}
-                    />
-                  )}
-
-                  {currentResult.valid ? (
-                    <>
-                      <div className="flex items-center justify-between gap-4 relative z-10">
-                        <div className="space-y-1.5 min-w-0">
-                          <motion.span
-                            key={badgePopKey}
-                            initial={{ scale: 0.72 }}
-                            animate={{ scale: [0.72, 1.16, 1] }}
-                            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11.5px] font-bold tracking-[0.04em] transition-colors duration-150 ${
-                              tickerScore === currentResult.score ? finalTier.badgeClass : activeTier.badgeClass
-                            }`}
-                          >
-                            <span>{tickerScore === currentResult.score ? finalTier.emoji : activeTier.emoji}</span>
-                            <span>{tickerScore === currentResult.score ? finalTier.label : activeTier.label}</span>
-                          </motion.span>
-                          <div className="font-display text-[18px] font-bold text-[#1D1D1F] dark:text-white truncate">
-                            {currentResult.canonical}
-                          </div>
-                          <p className="text-[12.5px] text-[#6E6E73] dark:text-[#A1A1A6]">
-                            {finalTier.tagline} {currentResult.note ? `— ${currentResult.note}` : ''}
-                          </p>
-                        </div>
-
-                        <motion.div
-                          key={`score-${badgePopKey}`}
-                          initial={{ scale: 0.85 }}
-                          animate={{ scale: tickerScore === currentResult.score ? [0.85, 1.18, 1] : 1 }}
-                          transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-                          className="text-right shrink-0 tabular-nums"
-                        >
-                          <div className={`font-display text-6xl leading-none font-bold tracking-tight ${stageStyle.numberClass}`}>
-                            {tickerScore}
-                          </div>
-                          <div className="text-[11px] font-semibold text-[#6E6E73] dark:text-[#A1A1A6] mt-1">
-                            pts depth
-                          </div>
-                        </motion.div>
-                      </div>
-
-                      {/* 10–100 Rarity Meter */}
-                      <div className="h-3 w-full rounded-full bg-black/[0.08] dark:bg-white/[0.12] overflow-hidden relative z-10">
-                        <div
-                          className={`h-full rounded-full transition-all duration-150 ${activeTier.barClass}`}
-                          style={{ width: `${Math.max(8, tickerScore)}%` }}
-                        />
-                      </div>
-
-                      {/* 100 pt Missed Opportunity or Maximum Depth */}
-                      <div className="pt-2.5 border-t border-black/[0.06] dark:border-white/[0.1] flex items-center justify-between gap-2 text-[12px] relative z-10">
-                        {currentResult.missedPull && currentResult.score < 100 ? (
-                          <span className="text-[#6E6E73] dark:text-[#A1A1A6] truncate">
-                            💎 <strong className="text-[#1D1D1F] dark:text-white">100 pt Missed Opportunity:</strong>{' '}
-                            <span className="font-mono font-semibold text-[#0071E3] dark:text-[#64D2FF]">
-                              {currentResult.missedPull.answer}
-                            </span>
-                          </span>
-                        ) : (
-                          <span className="font-semibold bg-gradient-to-r from-[#0071E3] via-[#BF5AF2] to-[#F5A623] bg-clip-text text-transparent truncate">
-                            💎 Maximum depth reached — 1 in a Cambrillion!
-                          </span>
-                        )}
-                        <span className="text-[11px] text-[#8E8E93] shrink-0 hidden sm:inline">
-                          Space: next
-                        </span>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="space-y-3.5 relative z-10">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-2.5 min-w-0">
-                          <XCircle className="h-5 w-5 text-[#FF3B30] dark:text-[#FF453A] shrink-0 mt-0.5" />
-                          <div className="min-w-0">
-                            <div className="text-[14.5px] font-bold text-[#FF3B30] dark:text-[#FF453A]">
-                              {currentResult.reason === 'timeout'
-                                ? 'Time Expired — 0 pts'
-                                : `Not on the ${currentPrompt.subject} syllabus — 0 pts`}
-                            </div>
-                            <p className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6]">
-                              {currentResult.note}
-                            </p>
-                          </div>
-                        </div>
-                        <span className="font-display text-5xl font-bold text-[#FF3B30] dark:text-[#FF453A] leading-none tabular-nums shrink-0">
-                          0
-                        </span>
-                      </div>
-
-                      {/* 3 Learning Valid Answers: Common -> Rare -> 100 pts */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-                        {currentResult.learningTrio.map((item) => {
-                          const t = mapScoreToTier(item.score);
-                          return (
-                            <div
-                              key={item.answer}
-                              className="rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.1] px-3 py-2"
-                            >
-                              <div className="flex items-center justify-between gap-1 text-[10.5px] font-bold tabular-nums">
-                                <span className={t.textClass}>{t.emoji} {t.label}</span>
-                                <span className="font-mono text-[#1D1D1F] dark:text-white">{item.score}</span>
-                              </div>
-                              <div className="mt-0.5 text-[12px] font-semibold text-[#1D1D1F] dark:text-white truncate">
-                                {item.answer}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Beat 4: 3.5s Auto-Advance Progress Line */}
-                  <div className="absolute inset-x-0 bottom-0 h-1 bg-black/[0.05] dark:bg-white/[0.08]">
-                    <div
-                      className={`h-full transition-all duration-75 ${
-                        currentResult.valid ? 'bg-[#0071E3] dark:bg-[#0A84FF]' : 'bg-[#FF3B30]'
-                      }`}
-                      style={{ width: `${autoAdvancePct}%` }}
-                    />
-                  </div>
-                </motion.div>
-              );
-            })()}
-          </AnimatePresence>
         </div>
 
-        {/* Vertical Syllabus Depth Meter (0m -> 700m) with glowing trail rings & rising bubbles */}
-        <aside
-          aria-label="Syllabus depth meter"
-          className="hidden md:flex relative flex-col items-center justify-between rounded-[18px] bg-[#F5F5F7] dark:bg-white/[0.04] border border-black/[0.05] dark:border-white/[0.08] py-3 px-2 select-none overflow-hidden"
+        {/* 25.0s Live Pressure-Cooker Bar */}
+        <div className="h-1.5 w-full rounded-full bg-white/[0.12] overflow-hidden -mt-1.5">
+          <div
+            className={`h-full rounded-full transition-colors duration-200 ${
+              timerUrgent
+                ? 'bg-gradient-to-r from-[#FF9F0A] to-[#FF453A]'
+                : 'bg-gradient-to-r from-[#0A84FF] to-[#64D2FF]'
+            }`}
+            style={{ width: `${beat === 'reveal' ? 100 : beat === 'result' ? 0 : timerPct}%` }}
+          />
+        </div>
+
+        {/* Prompt Headline */}
+        <motion.div
+          key={`${currentPrompt.id}-${playerTurn}`}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          className="space-y-1 py-0.5"
         >
-          {/* Rising translucent depth bubbles */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            {DEPTH_PARTICLES.map((p) => (
-              <motion.span
-                key={p.id}
-                animate={{ y: ['115%', '-15%'], opacity: [0, 0.7, 0] }}
-                transition={{
-                  repeat: Infinity,
-                  duration: p.dur,
-                  delay: p.delay,
-                  ease: 'linear',
-                }}
-                style={{ left: p.left }}
-                className={`absolute bottom-0 rounded-full bg-[#0071E3]/35 dark:bg-[#64D2FF]/45 ${p.size}`}
-              />
-            ))}
-          </div>
+          <h2 className="font-display text-[19px] sm:text-[22px] xl:text-[26px] leading-[1.2] font-bold tracking-tight text-white">
+            {currentPrompt.prompt}
+          </h2>
+          {beat === 'reveal' && (
+            <p className="text-[12px] sm:text-[12.5px] font-medium text-[#64D2FF]">
+              {mode === 'party'
+                ? `Pass device to ${activePlayerName} — input unlocks shortly...`
+                : 'Read carefully — input unlocks in a moment...'}
+            </p>
+          )}
+        </motion.div>
 
-          <div className="relative z-10 text-center">
-            <div className="text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#8E8E93]">
-              Depth
-            </div>
-            <div className="font-mono text-[13px] font-bold text-[#1D1D1F] dark:text-white tabular-nums mt-0.5">
-              {liveDepthScore}m
-            </div>
-          </div>
+        {/* Single Input (Beat 1 locked / Beat 2 live / Beat 3 checking) */}
+        <motion.form
+          onSubmit={handleSubmit}
+          animate={isShaking ? { x: [-14, 14, -10, 10, -5, 5, 0] } : { x: 0 }}
+          transition={{ duration: 0.44 }}
+          className="flex flex-col sm:flex-row gap-2.5"
+        >
+          <input
+            ref={inputRef}
+            type="text"
+            aria-label="Enter a valid syllabus answer"
+            value={answerInput}
+            disabled={beat !== 'input'}
+            autoFocus={beat === 'input'}
+            onFocus={(e) => {
+              e.currentTarget.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }}
+            onChange={(e) => {
+              setAnswerInput(e.target.value);
+              if (inputError) setInputError(null);
+            }}
+            placeholder={
+              beat === 'reveal'
+                ? 'Preparing input...'
+                : 'Type the rarest valid answer...'
+            }
+            className={`w-full sm:flex-1 h-11 xl:h-12 shrink-0 rounded-full bg-white/[0.08] px-5 text-[15px] text-white placeholder:text-white/40 focus:outline-none disabled:opacity-55 transition-all ${
+              isShaking || timerUrgent
+                ? 'border-2 border-[#FF453A] ring-4 ring-[#FF453A]/25 animate-pulse'
+                : 'border border-white/[0.16] focus:border-[#64D2FF] focus:ring-2 focus:ring-[#64D2FF]/50'
+            }`}
+          />
 
-          <div className="relative z-10 flex-1 w-3.5 my-3 rounded-full bg-black/[0.08] dark:bg-white/[0.1]">
-            <div className="absolute inset-0 rounded-full overflow-hidden">
-              <motion.div
-                animate={{ height: `${depthPct}%` }}
-                transition={{ type: 'spring', stiffness: 110, damping: 18 }}
-                className="absolute inset-x-0 top-0 rounded-full bg-gradient-to-b from-[#64D2FF] via-[#0071E3] to-[#BF5AF2]"
-              />
-              {[25, 50, 75].map((pct) => (
-                <div
-                  key={pct}
-                  className="absolute inset-x-0 h-[1px] bg-white/60 dark:bg-black/40"
-                  style={{ top: `${pct}%` }}
-                />
-              ))}
-            </div>
-
-            {/* Glowing depth marker gliding downward with expanding trail rings */}
-            <motion.div
-              animate={{ top: `${depthPct}%` }}
-              transition={{ type: 'spring', stiffness: 120, damping: 16 }}
-              className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 h-4 w-4"
+          {beat === 'checking' ? (
+            <button
+              type="button"
+              disabled
+              className="h-11 xl:h-12 rounded-full bg-[#0A84FF] px-5 text-[12.5px] font-semibold text-white inline-flex items-center justify-center gap-2 animate-pulse whitespace-nowrap"
             >
-              {depthPulseKey > 0 && (
-                <>
-                  <motion.span
-                    key={`ring-a-${depthPulseKey}`}
-                    initial={{ scale: 1, opacity: 0.9 }}
-                    animate={{ scale: 3.6, opacity: 0 }}
-                    transition={{ duration: 0.85, ease: 'easeOut' }}
-                    className="pointer-events-none absolute inset-0 rounded-full border-2 border-[#0071E3] dark:border-[#64D2FF]"
-                  />
-                  <motion.span
-                    key={`ring-b-${depthPulseKey}`}
-                    initial={{ scale: 1, opacity: 0.7 }}
-                    animate={{ scale: 4.8, opacity: 0 }}
-                    transition={{ duration: 1.05, delay: 0.08, ease: 'easeOut' }}
-                    className="pointer-events-none absolute inset-0 rounded-full border border-[#BF5AF2] dark:border-[#FFD60A]"
-                  />
-                </>
-              )}
-              <span className="relative block h-4 w-4 rounded-full bg-white dark:bg-[#0A84FF] border-2 border-[#0071E3] dark:border-white shadow-[0_0_16px_rgba(0,113,227,0.85)]" />
-            </motion.div>
-          </div>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Checking Syllabus Rarity...</span>
+            </button>
+          ) : beat === 'result' ? (
+            <button
+              type="button"
+              onClick={advanceQuestion}
+              className="h-11 xl:h-12 rounded-full bg-white px-6 text-[13.5px] font-semibold text-[#0B0B0F] inline-flex items-center justify-center gap-1.5 hover:bg-white/90 whitespace-nowrap cursor-pointer"
+            >
+              <span>{isFinalTurnOfRun ? 'Final Score' : 'Next'}</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={beat !== 'input' || !answerInput.trim()}
+              onClick={() => cambrillionSynth.unlock()}
+              className="h-11 xl:h-12 rounded-full bg-[#0A84FF] px-6 text-[13.5px] font-semibold text-white hover:bg-[#409CFF] disabled:opacity-45 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shadow-[0_0_20px_rgba(10,132,255,0.35)] cursor-pointer"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>Lock In</span>
+            </button>
+          )}
+        </motion.form>
 
-          <div className="relative z-10 font-mono text-[10px] font-semibold text-[#8E8E93] tabular-nums">
-            700m
-          </div>
-        </aside>
+        {inputError && beat === 'input' && (
+          <p className="text-[12px] font-medium text-[#FF6961] -mt-1.5 pl-2">
+            {inputError}
+          </p>
+        )}
+
+        {/* Beat 3: Dramatic Rarity Roll-Up Explosion OR Invalid Red Shake Card */}
+        <AnimatePresence mode="wait">
+          {beat === 'result' && currentResult && (() => {
+            const stageStyle = getTierStageStyle(currentResult.valid ? tickerScore : 0);
+            const reachedWaypoint = getVoyageWaypoint(liveVoyageScore);
+            return (
+              <motion.div
+                key={`reveal-${qIndex}-${playerTurn}`}
+                initial={
+                  currentResult.valid
+                    ? { opacity: 0, scale: 0.68 }
+                    : { opacity: 0, scale: 0.96, x: 0 }
+                }
+                animate={
+                  currentResult.valid
+                    ? { opacity: 1, scale: [0.68, 1.05, 1] }
+                    : {
+                        opacity: 1,
+                        scale: 1,
+                        x: [-14, 14, -10, 10, -5, 5, 0],
+                      }
+                }
+                exit={{ opacity: 0, scale: 0.97 }}
+                transition={
+                  currentResult.valid
+                    ? { duration: 0.45, times: [0, 0.58, 1], ease: [0.22, 1, 0.36, 1] }
+                    : { duration: 0.44 }
+                }
+                className={`relative rounded-[20px] p-4 sm:p-5 border space-y-3 overflow-hidden transition-colors duration-200 ${
+                  currentResult.valid
+                    ? stageStyle.cardClass
+                    : 'border-2 border-[#FF453A] ring-4 ring-[#FF453A]/20 bg-[#FF453A]/10'
+                }`}
+              >
+                {/* Animated radial glow aura behind rolling score */}
+                {currentResult.valid && (
+                  <motion.div
+                    aria-hidden="true"
+                    animate={{ opacity: [0.55, 1, 0.72], scale: [0.92, 1.08, 1] }}
+                    transition={{ duration: 0.9, ease: 'easeOut' }}
+                    className="pointer-events-none absolute inset-0"
+                    style={{ background: stageStyle.glowStyle }}
+                  />
+                )}
+
+                {currentResult.valid ? (
+                  <>
+                    <div className="flex items-center justify-between gap-4 relative z-10">
+                      <div className="space-y-1.5 min-w-0">
+                        <motion.span
+                          key={badgePopKey}
+                          initial={{ scale: 0.72 }}
+                          animate={{ scale: [0.72, 1.16, 1] }}
+                          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11.5px] font-bold tracking-[0.04em] transition-colors duration-150 ${
+                            tickerScore === currentResult.score ? finalTier.badgeClass : activeTier.badgeClass
+                          }`}
+                        >
+                          <span>{tickerScore === currentResult.score ? finalTier.emoji : activeTier.emoji}</span>
+                          <span>{tickerScore === currentResult.score ? finalTier.label : activeTier.label}</span>
+                        </motion.span>
+                        <div className="font-display text-[17px] sm:text-[18px] font-bold text-white truncate">
+                          {currentResult.canonical}
+                        </div>
+                        <p className="text-[12px] sm:text-[12.5px] text-white/70">
+                          {finalTier.tagline} {currentResult.note ? `— ${currentResult.note}` : ''}
+                        </p>
+                      </div>
+
+                      <motion.div
+                        key={`score-${badgePopKey}`}
+                        initial={{ scale: 0.85 }}
+                        animate={{ scale: tickerScore === currentResult.score ? [0.85, 1.18, 1] : 1 }}
+                        transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+                        className="text-right shrink-0 tabular-nums"
+                      >
+                        <div className={`font-display text-5xl sm:text-6xl leading-none font-bold tracking-tight ${stageStyle.numberClass}`}>
+                          {tickerScore}
+                        </div>
+                        <div className="text-[11px] font-semibold text-white/60 mt-1">
+                          pts · {reachedWaypoint.current.shortName}
+                        </div>
+                      </motion.div>
+                    </div>
+
+                    {/* 10–100 Rarity Meter */}
+                    <div className="h-2.5 w-full rounded-full bg-white/[0.12] overflow-hidden relative z-10">
+                      <div
+                        className={`h-full rounded-full transition-all duration-150 ${activeTier.barClass}`}
+                        style={{ width: `${Math.max(8, tickerScore)}%` }}
+                      />
+                    </div>
+
+                    {/* 100 pt Missed Opportunity or Maximum Rarity */}
+                    <div className="pt-2 border-t border-white/[0.1] flex items-center justify-between gap-2 text-[12px] relative z-10">
+                      {currentResult.missedPull && currentResult.score < 100 ? (
+                        <span className="text-white/70 truncate">
+                          💎 <strong className="text-white">100 pt Missed Opportunity:</strong>{' '}
+                          <span className="font-mono font-semibold text-[#64D2FF]">
+                            {currentResult.missedPull.answer}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="font-semibold bg-gradient-to-r from-[#64D2FF] via-[#DA8FFF] to-[#FFD60A] bg-clip-text text-transparent truncate">
+                          💎 Peak rarity pull — 1 in a Cambrillion!
+                        </span>
+                      )}
+                      <span className="text-[11px] text-white/45 shrink-0 hidden sm:inline">
+                        Space: next
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-3 relative z-10">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <XCircle className="h-5 w-5 text-[#FF453A] shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <div className="text-[14.5px] font-bold text-[#FF6961]">
+                            {currentResult.reason === 'timeout'
+                              ? 'Time Expired — 0 pts'
+                              : `Not on the ${currentPrompt.subject} syllabus — 0 pts`}
+                          </div>
+                          <p className="text-[12px] text-white/70">
+                            {currentResult.note}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="font-display text-4xl sm:text-5xl font-bold text-[#FF453A] leading-none tabular-nums shrink-0">
+                        0
+                      </span>
+                    </div>
+
+                    {/* 3 Learning Valid Answers: Common -> Rare -> 100 pts */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                      {currentResult.learningTrio.map((item) => {
+                        const t = mapScoreToTier(item.score);
+                        return (
+                          <div
+                            key={item.answer}
+                            className="rounded-[12px] bg-white/[0.06] border border-white/[0.1] px-3 py-2"
+                          >
+                            <div className="flex items-center justify-between gap-1 text-[10.5px] font-bold tabular-nums">
+                              <span className={t.textClass}>{t.emoji} {t.label}</span>
+                              <span className="font-mono text-white">{item.score}</span>
+                            </div>
+                            <div className="mt-0.5 text-[12px] font-semibold text-white truncate">
+                              {item.answer}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Beat 4: 3.5s Auto-Advance Progress Line */}
+                <div className="absolute inset-x-0 bottom-0 h-1 bg-white/[0.1]">
+                  <div
+                    className={`h-full transition-all duration-75 ${
+                      currentResult.valid ? 'bg-[#64D2FF]' : 'bg-[#FF453A]'
+                    }`}
+                    style={{ width: `${autoAdvancePct}%` }}
+                  />
+                </div>
+              </motion.div>
+            );
+          })()}
+        </AnimatePresence>
+
+        {/* Horizontal Odyssey Meridian Navigation Track (0 -> 700 pts) */}
+        <div className="pt-0.5 xl:pt-1">
+          <MeridianVoyageTrack score={liveVoyageScore} pulseKey={depthPulseKey} compact />
+        </div>
       </div>
 
       {/* Viewport-Wide 40-Particle Confetti Explosion Overlay (triggers on 80+ and 100 pts!) */}

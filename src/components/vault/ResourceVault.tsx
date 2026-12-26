@@ -7,8 +7,11 @@ import {
   RotateCcw,
   ScanText,
   ChevronDown,
+  AlertTriangle,
+  BookOpen,
   FileUp,
 } from 'lucide-react';
+import { FULL_PAPER_BANK, PAPER_BANK_BY_SUBJECT } from '../../lib/paper-bank';
 import { PAST_PAPERS } from '../../data/papers';
 import { SUBJECTS } from '../../data/subjects';
 import type {
@@ -17,6 +20,7 @@ import type {
   PastPaper,
   RecentLocalPdf,
   SubjectCode,
+  SyllabusTopic,
   VaultFilters,
 } from '../../types/caie';
 import {
@@ -25,8 +29,10 @@ import {
   filterPapers,
 } from '../../utils/caieLogic';
 import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
+import { SyllabusTopicDrawer } from '../syllabus/SyllabusTopicDrawer';
 import { SplitReaderModal } from './SplitReaderModal';
 import { LocalPdfWorkspace } from './LocalPdfWorkspace';
+import { PaperBankView } from './PaperBankView';
 
 interface ResourceVaultProps {
   activeSubject: SubjectCode;
@@ -48,6 +54,7 @@ interface ResourceVaultProps {
     marksEarned: number,
     marksAvailable: number
   ) => void;
+  onLaunchCambrillionPack: (packId: string, subject: SubjectCode) => void;
 }
 
 const SESSIONS: Array<'ALL' | ExamSession> = [
@@ -76,11 +83,21 @@ export function ResourceVault({
   onClearRecentPdfs,
   onSaveLocalPdfScratchpad,
   onRecordWeakTopic,
+  onLaunchCambrillionPack,
 }: ResourceVaultProps) {
   const subjectMeta = SUBJECTS[activeSubject];
-  const [viewMode, setViewMode] = useState<'yearly' | 'topical'>(
-    initialTopicId ? 'topical' : 'yearly'
+  const [vaultSection, setVaultSection] = useState<'paperbank' | 'syllabus_topicals' | 'local_pdf'>(
+    initialLocalPdfFiles && initialLocalPdfFiles.length > 0
+      ? 'local_pdf'
+      : initialTopicId
+        ? 'syllabus_topicals'
+        : 'paperbank'
   );
+  const [viewMode, setViewMode] = useState<'yearly' | 'topical' | 'syllabus'>(
+    initialTopicId ? 'topical' : 'syllabus'
+  );
+  const [levelFilter, setLevelFilter] = useState<'ALL' | 'AS' | 'A2'>('ALL');
+  const [selectedSyllabusTopic, setSelectedSyllabusTopic] = useState<SyllabusTopic | null>(null);
   const [componentFilter, setComponentFilter] = useState('ALL');
   const [sessionFilter, setSessionFilter] = useState<'ALL' | ExamSession>('ALL');
   const [yearFilter, setYearFilter] = useState('ALL');
@@ -145,12 +162,38 @@ export function ResourceVault({
     return items;
   }, [activeSubject, topicFilter, searchQuery]);
 
+  const filteredSyllabusTopics = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return subjectMeta.topics.filter((topic) => {
+      if (levelFilter !== 'ALL' && topic.level !== levelFilter) return false;
+      if (componentFilter !== 'ALL' && !topic.paperComponents.includes(componentFilter)) {
+        return false;
+      }
+      if (q) {
+        const hay = [
+          topic.code,
+          topic.title,
+          topic.level,
+          ...topic.paperComponents,
+          ...topic.keySubtopics,
+          ...topic.requiredKeywords,
+          ...topic.examinerTraps,
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [subjectMeta.topics, levelFilter, componentFilter, searchQuery]);
+
   const resetFilters = () => {
     setComponentFilter('ALL');
     setSessionFilter('ALL');
     setYearFilter('ALL');
     setVariantFilter('ALL');
     setTopicFilter('ALL');
+    setLevelFilter('ALL');
     setBookmarkedOnly(false);
     setSearchQuery('');
   };
@@ -161,87 +204,173 @@ export function ResourceVault({
     yearFilter !== 'ALL' ||
     variantFilter !== 'ALL' ||
     topicFilter !== 'ALL' ||
+    levelFilter !== 'ALL' ||
     bookmarkedOnly ||
     searchQuery.trim().length > 0;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3.5">
       {/* Compact Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 shrink-0">
         <div className="flex items-baseline gap-2.5 min-w-0">
           <h1 className="font-display text-[24px] font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
             {subjectMeta.code} {subjectMeta.name}
           </h1>
           <span className="text-[13px] text-[#6E6E73] dark:text-[#98989D] tabular-nums whitespace-nowrap">
-            {viewMode === 'yearly'
-              ? `${filteredPapers.length} ${filteredPapers.length === 1 ? 'paper' : 'papers'}`
-              : `${topicalQuestions.length} ${topicalQuestions.length === 1 ? 'question' : 'questions'}`}
+            {vaultSection === 'paperbank'
+              ? `${PAPER_BANK_BY_SUBJECT[activeSubject].length} papers · ${FULL_PAPER_BANK.length.toLocaleString()} indexed`
+              : vaultSection === 'local_pdf'
+                ? `${recentLocalPdfs.length} recent ${recentLocalPdfs.length === 1 ? 'PDF' : 'PDFs'}`
+                : viewMode === 'yearly'
+                  ? `${filteredPapers.length} featured`
+                  : viewMode === 'topical'
+                    ? `${topicalQuestions.length} ${topicalQuestions.length === 1 ? 'question' : 'questions'}`
+                    : `${filteredSyllabusTopics.length} syllabus ${filteredSyllabusTopics.length === 1 ? 'chapter' : 'chapters'}`}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+        <div
+          className="inline-flex items-center p-0.5 rounded-full liquid-glass-track overflow-x-auto no-scrollbar self-start md:self-auto shrink-0"
+          role="tablist"
+          aria-label="Vault sections"
+        >
+          {(
+            [
+              { id: 'paperbank', label: 'Paper Bank (2016–2026)' },
+              { id: 'syllabus_topicals', label: 'Syllabus & Topicals' },
+              { id: 'local_pdf', label: 'Local PDF Workspace' },
+            ] as const
+          ).map((tab) => {
+            const active = vaultSection === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setVaultSection(tab.id)}
+                className={`relative px-3.5 py-1.5 text-[12px] font-medium rounded-full transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'text-[#1D1D1F] dark:text-white'
+                    : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="vault-section-pill"
+                    transition={SPRING}
+                    className="absolute inset-0 rounded-full liquid-glass-pill"
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {vaultSection === 'paperbank' ? (
+        <PaperBankView
+          activeSubject={activeSubject}
+          onOpenLocalPdf={() => setLocalPdfOpen(true)}
+          onOpenDecoderPrefill={onOpenDecoderPrefill}
+        />
+      ) : vaultSection === 'local_pdf' ? (
+        <div className="apple-card flex-1 min-h-0 rounded-[20px] p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-5 overflow-y-auto">
+          <div className="h-14 w-14 rounded-[18px] bg-[#0071E3]/10 dark:bg-[#0A84FF]/18 border border-[#0071E3]/20 dark:border-[#64D2FF]/25 flex items-center justify-center">
+            <FileUp className="h-7 w-7 text-[#0071E3] dark:text-[#64D2FF]" />
+          </div>
+          <div className="space-y-1.5 max-w-md">
+            <h2 className="font-display text-[22px] font-bold tracking-tight text-[#1D1D1F] dark:text-white">
+              Local Split-Screen PDF Workspace
+            </h2>
+            <p className="text-[13.5px] leading-relaxed text-[#6E6E73] dark:text-[#98989D]">
+              Drop any Cambridge Question Paper and Mark Scheme PDF from your computer for side-by-side viewing, scratchpad notes, and instant grading — 100% local in your browser.
+            </p>
+          </div>
           <button
             type="button"
             onClick={() => setLocalPdfOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-3.5 text-[12px] font-semibold text-white shadow-[0_1px_4px_rgba(0,113,227,0.28)] hover:bg-[#0077ED] dark:hover:bg-[#409CFF] transition-colors whitespace-nowrap"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] px-6 text-[13.5px] font-semibold text-white shadow-[0_4px_16px_rgba(0,113,227,0.3)] transition-colors cursor-pointer"
           >
-            <FileUp className="h-3.5 w-3.5" />
-            <span>Open Local PDF</span>
-            {recentLocalPdfs.length > 0 && (
-              <span className="ml-0.5 rounded-full bg-white/20 px-1.5 py-0.2 text-[10.5px] font-bold tabular-nums">
-                {recentLocalPdfs.length}
-              </span>
-            )}
+            <FileUp className="h-4 w-4" />
+            <span>Open Local PDF Workspace</span>
           </button>
 
-          <div
-            className="inline-flex items-center p-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.1] border border-black/[0.04] dark:border-white/[0.06] shrink-0"
-            role="tablist"
-            aria-label="Resource view mode"
-          >
+          {recentLocalPdfs.length > 0 && (
+            <div className="w-full max-w-xl pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2 text-left">
+              <div className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
+                Recent Local PDFs
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {recentLocalPdfs.slice(0, 6).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setLocalPdfOpen(true)}
+                    className="rounded-[14px] bg-black/[0.03] dark:bg-white/[0.06] hover:bg-black/[0.06] dark:hover:bg-white/[0.1] px-3.5 py-2.5 text-left transition-colors cursor-pointer"
+                  >
+                    <div className="font-mono text-[12px] font-semibold text-[#1D1D1F] dark:text-white truncate">
+                      {item.paperCode ?? item.fileName}
+                    </div>
+                    <div className="text-[11px] text-[#6E6E73] dark:text-[#98989D] truncate">
+                      {item.fileName}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* Sub-toggle inside Syllabus & Topicals */}
+          <div className="flex items-center justify-between gap-2 shrink-0">
+            <div
+              className="inline-flex items-center p-0.5 rounded-full liquid-glass-track shrink-0"
+              role="tablist"
+              aria-label="Syllabus and topical view mode"
+            >
+              {(
+                [
+                  { id: 'syllabus', label: 'Syllabus' },
+                  { id: 'topical', label: 'Topicals' },
+                  { id: 'yearly', label: 'Featured Annotated' },
+                ] as const
+              ).map((sub) => (
+                <button
+                  key={sub.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === sub.id}
+                  onClick={() => setViewMode(sub.id)}
+                  className={`relative px-3.5 py-1 text-[12px] font-medium rounded-full transition-colors whitespace-nowrap cursor-pointer ${
+                    viewMode === sub.id
+                      ? 'text-[#1D1D1F] dark:text-white'
+                      : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white'
+                  }`}
+                >
+                  {viewMode === sub.id && (
+                    <motion.span
+                      layoutId="vault-view-pill"
+                      transition={SPRING}
+                      className="absolute inset-0 rounded-full liquid-glass-pill"
+                    />
+                  )}
+                  <span className="relative z-10">{sub.label}</span>
+                </button>
+              ))}
+            </div>
+
             <button
               type="button"
-              role="tab"
-              aria-selected={viewMode === 'yearly'}
-              onClick={() => setViewMode('yearly')}
-              className={`relative px-3.5 py-1 text-[12px] font-medium rounded-full transition-colors whitespace-nowrap ${
-                viewMode === 'yearly'
-                  ? 'text-[#1D1D1F] dark:text-white'
-                  : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white'
-              }`}
+              onClick={() => setLocalPdfOpen(true)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] px-3 text-[12px] font-medium text-[#1D1D1F] dark:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.14] transition-colors cursor-pointer whitespace-nowrap"
             >
-              {viewMode === 'yearly' && (
-                <motion.span
-                  layoutId="vault-view-pill"
-                  transition={SPRING}
-                  className="absolute inset-0 rounded-full bg-white dark:bg-[#2C2C2E] shadow-[0_1px_4px_rgba(0,0,0,0.08)]"
-                />
-              )}
-              <span className="relative z-10">Yearly Papers</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'topical'}
-              onClick={() => setViewMode('topical')}
-              className={`relative px-3.5 py-1 text-[12px] font-medium rounded-full transition-colors whitespace-nowrap ${
-                viewMode === 'topical'
-                  ? 'text-[#1D1D1F] dark:text-white'
-                  : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white'
-              }`}
-            >
-              {viewMode === 'topical' && (
-                <motion.span
-                  layoutId="vault-view-pill"
-                  transition={SPRING}
-                  className="absolute inset-0 rounded-full bg-white dark:bg-[#2C2C2E] shadow-[0_1px_4px_rgba(0,0,0,0.08)]"
-                />
-              )}
-              <span className="relative z-10">Topicals</span>
+              <FileUp className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#64D2FF]" />
+              <span>Open PDF</span>
             </button>
           </div>
-        </div>
-      </div>
 
       {/* Compact Apple Filter Pill Bar */}
       <div className="apple-card rounded-[16px] px-3 py-2.5 shrink-0 space-y-2">
@@ -255,24 +384,30 @@ export function ResourceVault({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label="Search papers or questions"
-                placeholder="Search paper code or keyword..."
+                placeholder={
+                  viewMode === 'syllabus'
+                    ? 'Search chapter code, sub-topic, keyword, or trap...'
+                    : 'Search paper code or keyword...'
+                }
                 className="w-full h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-8 pr-3 text-[12.5px] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF] transition-shadow"
               />
             </div>
-            <button
-              type="button"
-              onClick={() => setBookmarkedOnly((prev) => !prev)}
-              aria-pressed={bookmarkedOnly}
-              aria-label="Show bookmarked papers only"
-              title="Bookmarked only"
-              className={`md:hidden inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
-                bookmarkedOnly
-                  ? 'bg-[#0071E3] text-white dark:bg-[#0A84FF]'
-                  : 'bg-black/[0.04] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#A1A1A6]'
-              }`}
-            >
-              <Bookmark className="h-3.5 w-3.5" />
-            </button>
+            {viewMode !== 'syllabus' && (
+              <button
+                type="button"
+                onClick={() => setBookmarkedOnly((prev) => !prev)}
+                aria-pressed={bookmarkedOnly}
+                aria-label="Show bookmarked papers only"
+                title="Bookmarked only"
+                className={`md:hidden inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
+                  bookmarkedOnly
+                    ? 'bg-[#0071E3] text-white dark:bg-[#0A84FF]'
+                    : 'bg-black/[0.04] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#A1A1A6]'
+                }`}
+              >
+                <Bookmark className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
           {/* Pill Selectors */}
@@ -296,75 +431,79 @@ export function ResourceVault({
               <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8E8E93]" />
             </div>
 
-            <div className="relative min-w-0">
-              <select
-                aria-label="Filter by exam session"
-                value={sessionFilter}
-                onChange={(e) => setSessionFilter(e.target.value as 'ALL' | ExamSession)}
-                className="appearance-none w-full md:w-auto h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-3 pr-7 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3] cursor-pointer"
-              >
-                {SESSIONS.map((s) => (
-                  <option key={s} value={s} className="bg-white dark:bg-[#1C1C1E]">
-                    {s === 'ALL' ? 'Session' : s}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8E8E93]" />
-            </div>
+            {viewMode !== 'syllabus' && (
+              <>
+                <div className="relative min-w-0">
+                  <select
+                    aria-label="Filter by exam session"
+                    value={sessionFilter}
+                    onChange={(e) => setSessionFilter(e.target.value as 'ALL' | ExamSession)}
+                    className="appearance-none w-full md:w-auto h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-3 pr-7 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3] cursor-pointer"
+                  >
+                    {SESSIONS.map((s) => (
+                      <option key={s} value={s} className="bg-white dark:bg-[#1C1C1E]">
+                        {s === 'ALL' ? 'Session' : s}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8E8E93]" />
+                </div>
 
-            <div className="relative min-w-0">
-              <select
-                aria-label="Filter by year"
-                value={yearFilter}
-                onChange={(e) => setYearFilter(e.target.value)}
-                className="appearance-none w-full md:w-auto h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-3 pr-7 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0071E3] cursor-pointer"
-              >
-                {YEARS.map((y) => (
-                  <option key={y} value={y} className="bg-white dark:bg-[#1C1C1E]">
-                    {y === 'ALL' ? 'Year' : y}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8E8E93]" />
-            </div>
+                <div className="relative min-w-0">
+                  <select
+                    aria-label="Filter by year"
+                    value={yearFilter}
+                    onChange={(e) => setYearFilter(e.target.value)}
+                    className="appearance-none w-full md:w-auto h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-3 pr-7 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0071E3] cursor-pointer"
+                  >
+                    {YEARS.map((y) => (
+                      <option key={y} value={y} className="bg-white dark:bg-[#1C1C1E]">
+                        {y === 'ALL' ? 'Year' : y}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8E8E93]" />
+                </div>
 
-            <div className="relative hidden md:block">
-              <select
-                aria-label="Filter by variant"
-                value={variantFilter}
-                onChange={(e) => setVariantFilter(e.target.value)}
-                className="appearance-none h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-3 pr-7 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0071E3] cursor-pointer"
-              >
-                <option value="ALL" className="bg-white dark:bg-[#1C1C1E]">
-                  Variant
-                </option>
-                <option value="1" className="bg-white dark:bg-[#1C1C1E]">
-                  Var 1
-                </option>
-                <option value="2" className="bg-white dark:bg-[#1C1C1E]">
-                  Var 2
-                </option>
-                <option value="3" className="bg-white dark:bg-[#1C1C1E]">
-                  Var 3
-                </option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8E8E93]" />
-            </div>
+                <div className="relative hidden md:block">
+                  <select
+                    aria-label="Filter by variant"
+                    value={variantFilter}
+                    onChange={(e) => setVariantFilter(e.target.value)}
+                    className="appearance-none h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-3 pr-7 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0071E3] cursor-pointer"
+                  >
+                    <option value="ALL" className="bg-white dark:bg-[#1C1C1E]">
+                      Variant
+                    </option>
+                    <option value="1" className="bg-white dark:bg-[#1C1C1E]">
+                      Var 1
+                    </option>
+                    <option value="2" className="bg-white dark:bg-[#1C1C1E]">
+                      Var 2
+                    </option>
+                    <option value="3" className="bg-white dark:bg-[#1C1C1E]">
+                      Var 3
+                    </option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8E8E93]" />
+                </div>
 
-            <button
-              type="button"
-              onClick={() => setBookmarkedOnly((prev) => !prev)}
-              aria-pressed={bookmarkedOnly}
-              aria-label="Show bookmarked papers only"
-              title="Bookmarked only"
-              className={`hidden md:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
-                bookmarkedOnly
-                  ? 'bg-[#0071E3] text-white dark:bg-[#0A84FF]'
-                  : 'bg-black/[0.04] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white'
-              }`}
-            >
-              <Bookmark className="h-3.5 w-3.5" />
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setBookmarkedOnly((prev) => !prev)}
+                  aria-pressed={bookmarkedOnly}
+                  aria-label="Show bookmarked papers only"
+                  title="Bookmarked only"
+                  className={`hidden md:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
+                    bookmarkedOnly
+                      ? 'bg-[#0071E3] text-white dark:bg-[#0A84FF]'
+                      : 'bg-black/[0.04] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white'
+                  }`}
+                >
+                  <Bookmark className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
 
             {hasActiveFilters && (
               <button
@@ -379,6 +518,33 @@ export function ResourceVault({
             )}
           </div>
         </div>
+
+        {/* Single-line scrollable AS/A2 filter strip for Syllabus */}
+        {viewMode === 'syllabus' && (
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-black/[0.05] dark:border-white/[0.07]"
+            role="group"
+            aria-label="Filter syllabus by level"
+          >
+            {(['ALL', 'AS', 'A2'] as const).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setLevelFilter(lvl)}
+                className={`px-3 py-1 text-[11.5px] font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 ${
+                  levelFilter === lvl
+                    ? 'bg-[#1D1D1F] text-white dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
+                    : 'bg-black/[0.04] text-[#6E6E73] hover:text-[#1D1D1F] dark:bg-white/[0.08] dark:text-[#A1A1A6] dark:hover:text-white'
+                }`}
+              >
+                {lvl === 'ALL' ? `All (${subjectMeta.topics.length})` : `${lvl} (${subjectMeta.topics.filter((t) => t.level === lvl).length})`}
+              </button>
+            ))}
+            <span className="text-[11.5px] text-[#8E8E93] pl-2 whitespace-nowrap">
+              Click any chapter to inspect sub-topics, keywords &amp; examiner report traps
+            </span>
+          </div>
+        )}
 
         {/* Single-line scrollable syllabus chapter pills for Topicals */}
         {viewMode === 'topical' && (
@@ -402,7 +568,10 @@ export function ResourceVault({
               <button
                 key={topic.id}
                 type="button"
-                onClick={() => setTopicFilter(topic.id)}
+                onClick={() => {
+                  setTopicFilter(topic.id);
+                  setSelectedSyllabusTopic(topic);
+                }}
                 className={`px-3 py-1 text-[11.5px] font-medium rounded-full transition-colors whitespace-nowrap shrink-0 ${
                   topicFilter === topic.id
                     ? 'bg-[#1D1D1F] text-white dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
@@ -410,7 +579,7 @@ export function ResourceVault({
                 }`}
               >
                 <span className="font-mono opacity-75 mr-1">{topic.code}</span>
-                {topic.title.split('&')[0].trim()}
+                {topic.title.split('(')[0].split('&')[0].trim()}
               </button>
             ))}
           </div>
@@ -446,16 +615,22 @@ export function ResourceVault({
                   const saved = bookmarkedPaperIds.includes(paper.id);
                   const tierClass =
                     tier === 'Brutal Paper'
-                      ? 'text-[#FF3B30] dark:text-[#FF453A]'
+                      ? 'text-[#C62828] dark:text-[#FF6961]'
                       : tier === 'High Difficulty'
-                        ? 'text-[#C93400] dark:text-[#FF9F0A]'
-                        : 'text-[#248A3D] dark:text-[#30D158]';
+                        ? 'text-[#B25E00] dark:text-[#FFD60A]'
+                        : 'text-[#1D7A36] dark:text-[#4DE074]';
+                  const thresholdPillClass =
+                    tier === 'Brutal Paper'
+                      ? 'bg-rose-500/12 border-rose-500/28 text-rose-700 dark:bg-rose-500/18 dark:border-rose-400/30 dark:text-rose-300'
+                      : tier === 'High Difficulty'
+                        ? 'bg-amber-500/12 border-amber-500/28 text-amber-800 dark:bg-amber-500/18 dark:border-amber-400/30 dark:text-amber-300'
+                        : 'bg-emerald-500/12 border-emerald-500/28 text-emerald-800 dark:bg-emerald-500/18 dark:border-emerald-400/30 dark:text-emerald-300';
 
                   return (
                     <div
                       key={paper.id}
                       onClick={() => setReaderState({ paper, tab: 'ms' })}
-                      className="p-4 space-y-2.5 active:bg-black/[0.03] dark:active:bg-white/[0.05] cursor-pointer"
+                      className="p-4 space-y-2.5 even:bg-white/[0.28] dark:even:bg-white/[0.015] hover:bg-white/60 dark:hover:bg-white/[0.05] active:bg-white/75 dark:active:bg-white/[0.07] transition-colors cursor-pointer"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -483,11 +658,12 @@ export function ResourceVault({
                         </button>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <div className="text-[12px] tabular-nums">
-                          <span className="font-mono font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        <div className="flex items-center gap-1.5 text-[11.5px] tabular-nums">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono font-semibold ${thresholdPillClass}`}
+                          >
                             A: {paper.thresholdA}/{paper.maxMarks} ({pct}%)
                           </span>
-                          <span className="mx-1.5 text-black/20 dark:text-white/20">·</span>
                           <span className={`font-medium ${tierClass}`}>{tier}</span>
                         </div>
                         <div className="inline-flex items-center gap-1 shrink-0">
@@ -499,7 +675,7 @@ export function ResourceVault({
                                 e.stopPropagation();
                                 setReaderState({ paper, tab: t });
                               }}
-                              className="rounded-full bg-black/[0.05] dark:bg-white/[0.1] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
+                              className="rounded-full bg-white/60 dark:bg-white/[0.1] border border-white/75 dark:border-white/[0.1] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
                             >
                               {t === 'scratchpad' ? 'QP' : t.toUpperCase()}
                             </button>
@@ -511,35 +687,41 @@ export function ResourceVault({
                 })}
               </div>
 
-              {/* Desktop high-density Apple table */}
+              {/* Desktop high-density Apple Liquid Glass table */}
               <table className="hidden md:table w-full text-left border-collapse">
-                <thead className="sticky top-0 z-10 bg-[#FAFAFC]/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08]">
-                  <tr className="text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D]">
-                    <th className="py-3 pl-5 pr-3 font-medium">Paper</th>
-                    <th className="py-3 px-3 font-medium">Component</th>
-                    <th className="py-3 px-3 font-medium">Session &amp; Variant</th>
-                    <th className="py-3 px-3 font-medium">Grade A Threshold</th>
-                    <th className="py-3 px-3 font-medium">Difficulty</th>
-                    <th className="py-3 pl-3 pr-5 font-medium text-right">Reader</th>
+                <thead className="sticky top-0 z-10 bg-white/75 dark:bg-[#1C1C1E]/82 backdrop-blur-xl backdrop-saturate-[180%] border-b border-black/[0.06] dark:border-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-none">
+                  <tr className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
+                    <th className="py-3 pl-5 pr-3">Paper</th>
+                    <th className="py-3 px-3">Component</th>
+                    <th className="py-3 px-3">Session &amp; Variant</th>
+                    <th className="py-3 px-3">Grade A Threshold</th>
+                    <th className="py-3 px-3">Difficulty</th>
+                    <th className="py-3 pl-3 pr-5 text-right">Reader</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
+                <tbody className="divide-y divide-black/[0.045] dark:divide-white/[0.06]">
                   {filteredPapers.map((paper) => {
                     const pct = computeThresholdPct(paper.thresholdA, paper.maxMarks);
                     const tier = computeDifficultyTier(paper.thresholdA, paper.maxMarks);
                     const saved = bookmarkedPaperIds.includes(paper.id);
                     const tierClass =
                       tier === 'Brutal Paper'
-                        ? 'text-[#FF3B30] dark:text-[#FF453A]'
+                        ? 'text-rose-700 dark:text-rose-400'
                         : tier === 'High Difficulty'
-                          ? 'text-[#C93400] dark:text-[#FF9F0A]'
-                          : 'text-[#248A3D] dark:text-[#30D158]';
+                          ? 'text-amber-700 dark:text-amber-400'
+                          : 'text-emerald-700 dark:text-emerald-400';
+                    const thresholdPillClass =
+                      tier === 'Brutal Paper'
+                        ? 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:bg-rose-500/16 dark:border-rose-400/30 dark:text-rose-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]'
+                        : tier === 'High Difficulty'
+                          ? 'bg-amber-500/11 border-amber-500/25 text-amber-800 dark:bg-amber-500/16 dark:border-amber-400/30 dark:text-amber-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]'
+                          : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-800 dark:bg-emerald-500/16 dark:border-emerald-400/30 dark:text-emerald-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]';
 
                     return (
                       <tr
                         key={paper.id}
                         onClick={() => setReaderState({ paper, tab: 'ms' })}
-                        className="group cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.045] transition-colors"
+                        className="group cursor-pointer even:bg-white/[0.3] dark:even:bg-white/[0.015] hover:bg-white/75 dark:hover:bg-white/[0.06] transition-colors"
                       >
                         <td className="py-3 pl-5 pr-3 align-middle whitespace-nowrap">
                           <div className="flex items-center gap-3">
@@ -554,7 +736,7 @@ export function ResourceVault({
                                   ? `Remove bookmark for ${paper.paperCode}`
                                   : `Bookmark ${paper.paperCode}`
                               }
-                              className="p-1 rounded-full text-[#AEAEB2] hover:text-[#0071E3] dark:hover:text-[#0A84FF] transition-colors"
+                              className="p-1 rounded-full text-[#AEAEB2] hover:text-[#0071E3] dark:hover:text-[#64D2FF] transition-colors cursor-pointer"
                             >
                               {saved ? (
                                 <BookmarkCheck className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF]" />
@@ -568,7 +750,7 @@ export function ResourceVault({
                                 e.stopPropagation();
                                 setReaderState({ paper, tab: 'ms' });
                               }}
-                              className="font-mono text-[13.5px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] group-hover:text-[#0071E3] dark:group-hover:text-[#0A84FF] transition-colors focus:outline-none focus-visible:underline"
+                              className="font-mono text-[13.5px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] group-hover:text-[#0071E3] dark:group-hover:text-[#64D2FF] transition-colors focus:outline-none focus-visible:underline cursor-pointer"
                             >
                               {paper.paperCode}
                             </button>
@@ -583,10 +765,14 @@ export function ResourceVault({
                           {paper.session} {paper.year} · Var {paper.variant}
                         </td>
 
-                        <td className="py-3 px-3 align-middle font-mono text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums whitespace-nowrap">
-                          {paper.thresholdA}/{paper.maxMarks}{' '}
-                          <span className="text-[#6E6E73] dark:text-[#98989D] font-normal">
-                            ({pct}%)
+                        <td className="py-3 px-3 align-middle whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[12px] font-semibold tabular-nums backdrop-blur-sm ${thresholdPillClass}`}
+                          >
+                            {paper.thresholdA}/{paper.maxMarks}
+                            <span className="ml-1.5 opacity-80 font-medium">
+                              ({pct}%)
+                            </span>
                           </span>
                         </td>
 
@@ -635,6 +821,80 @@ export function ResourceVault({
               </table>
             </div>
           )
+        ) : viewMode === 'syllabus' ? (
+          filteredSyllabusTopics.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-10 text-center space-y-2">
+              <div className="text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                No syllabus chapters match your filter
+              </div>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="rounded-full bg-[#0071E3] px-4 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#0077ED] dark:bg-[#0A84FF]"
+              >
+                Reset filters
+              </button>
+            </div>
+          ) : (
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                {filteredSyllabusTopics.map((topic) => (
+                  <button
+                    key={topic.id}
+                    type="button"
+                    onClick={() => setSelectedSyllabusTopic(topic)}
+                    className="group text-left rounded-[18px] bg-white/60 dark:bg-white/[0.045] backdrop-blur-xl border border-white/75 dark:border-white/[0.1] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.85),0_6px_18px_-8px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:-translate-y-0.5 hover:border-[#0071E3]/45 dark:hover:border-[#0A84FF]/50 hover:shadow-[0_12px_28px_-10px_rgba(0,0,0,0.12)] dark:hover:shadow-[0_12px_28px_rgba(0,0,0,0.4)] p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono font-bold text-[#1D1D1F] dark:text-white bg-black/[0.05] dark:bg-white/[0.1] px-2 py-0.5 rounded-full">
+                            {topic.code}
+                          </span>
+                          <span
+                            className={`font-semibold px-2 py-0.5 rounded-full ${
+                              topic.level === 'A2'
+                                ? 'bg-[#BF5AF2]/15 text-[#8944AB] dark:text-[#BF5AF2]'
+                                : 'bg-[#0071E3]/12 text-[#0071E3] dark:text-[#0A84FF]'
+                            }`}
+                          >
+                            {topic.level}
+                          </span>
+                        </div>
+                        <span className="inline-flex items-center gap-1 text-[#9A5B00] dark:text-[#FFD60A] font-medium tabular-nums">
+                          <AlertTriangle className="h-3 w-3" />
+                          {topic.examinerTraps.length}
+                        </span>
+                      </div>
+
+                      <h3 className="font-display text-[14.5px] font-semibold leading-snug text-[#1D1D1F] dark:text-white group-hover:text-[#0071E3] dark:group-hover:text-[#0A84FF] transition-colors">
+                        {topic.title}
+                      </h3>
+
+                      <p className="text-[12px] leading-relaxed text-[#6E6E73] dark:text-[#98989D] line-clamp-2">
+                        {topic.examinerTraps[0]}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.05] dark:border-white/[0.07] text-[11px] text-[#6E6E73] dark:text-[#98989D]">
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <BookOpen className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{topic.paperComponents[0]}</span>
+                        {topic.paperComponents.length > 1 && (
+                          <span className="shrink-0 font-semibold text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
+                            +{topic.paperComponents.length - 1}
+                          </span>
+                        )}
+                      </span>
+                      <span className="font-mono font-medium shrink-0 tabular-nums">
+                        {topic.keySubtopics.length} sub · {topic.requiredKeywords.length} kw
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
         ) : topicalQuestions.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-10 text-center space-y-2">
             <div className="text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -651,7 +911,7 @@ export function ResourceVault({
               return (
                 <div
                   key={question.id}
-                  className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-black/[0.02] dark:hover:bg-white/[0.035] transition-colors"
+                  className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 even:bg-white/[0.26] dark:even:bg-white/[0.015] hover:bg-white/65 dark:hover:bg-white/[0.05] transition-colors"
                 >
                   <div className="space-y-1.5 max-w-2xl min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2 text-[12px] text-[#6E6E73] dark:text-[#98989D] tabular-nums">
@@ -665,9 +925,13 @@ export function ResourceVault({
                       {topic && (
                         <>
                           <span>·</span>
-                          <span className="text-[#0071E3] dark:text-[#0A84FF] font-medium">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedSyllabusTopic(topic)}
+                            className="text-[#0071E3] dark:text-[#0A84FF] font-medium hover:underline cursor-pointer"
+                          >
                             {topic.code} {topic.title}
-                          </span>
+                          </button>
                         </>
                       )}
                     </div>
@@ -699,6 +963,8 @@ export function ResourceVault({
           </div>
         )}
       </div>
+        </>
+      )}
 
       {readerState && (
         <SplitReaderModal
@@ -735,6 +1001,17 @@ export function ResourceVault({
           }}
         />
       )}
+
+      <SyllabusTopicDrawer
+        topic={selectedSyllabusTopic}
+        onClose={() => setSelectedSyllabusTopic(null)}
+        onSendToDecoder={onOpenDecoderPrefill}
+        onLaunchCambrillionPack={onLaunchCambrillionPack}
+        onFilterTopicals={(tid) => {
+          setViewMode('topical');
+          setTopicFilter(tid);
+        }}
+      />
     </div>
   );
 }

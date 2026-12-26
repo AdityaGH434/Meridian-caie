@@ -7,6 +7,44 @@ export const QUESTION_TIME_LIMIT_SEC = 25;
 export const REVEAL_DURATION_MS = 1200;
 export const AUTO_ADVANCE_MS = 3500;
 
+export interface OdysseyWaypoint {
+  points: number;
+  name: string;
+  shortName: string;
+}
+
+export const ODYSSEY_WAYPOINTS: readonly OdysseyWaypoint[] = [
+  { points: 0, name: 'Home Port', shortName: 'Home Port' },
+  { points: 140, name: 'Strait of Fundamentals', shortName: 'Strait' },
+  { points: 280, name: 'Mark-Scheme Reef', shortName: 'Reef' },
+  { points: 420, name: 'Uncharted Waters', shortName: 'Uncharted' },
+  { points: 560, name: "Examiner's Horizon", shortName: 'Horizon' },
+  { points: 700, name: 'The Prime Meridian', shortName: 'Prime Meridian' },
+] as const;
+
+export function getVoyageWaypoint(score: number): {
+  current: OdysseyWaypoint;
+  currentIndex: number;
+  next: OdysseyWaypoint | null;
+  progressPct: number;
+  isPrimeMeridian: boolean;
+} {
+  const clamped = Math.max(0, Math.min(MAX_SCORE, Math.round(score)));
+  let currentIndex = 0;
+  for (let i = 0; i < ODYSSEY_WAYPOINTS.length; i += 1) {
+    if (clamped >= ODYSSEY_WAYPOINTS[i].points) {
+      currentIndex = i;
+    }
+  }
+  return {
+    current: ODYSSEY_WAYPOINTS[currentIndex],
+    currentIndex,
+    next: ODYSSEY_WAYPOINTS[currentIndex + 1] ?? null,
+    progressPct: (clamped / MAX_SCORE) * 100,
+    isPrimeMeridian: clamped >= MAX_SCORE,
+  };
+}
+
 export type CambrillionTierId =
   | 'cambrillion'
   | 'mythic'
@@ -79,20 +117,58 @@ export function isAllowedCambrillionInput(raw: string): {
   return { ok: true };
 }
 
+interface PromptMatchIndex {
+  exact: Map<string, CambrillionEntry>;
+  compact: Map<string, CambrillionEntry>;
+}
+
+const promptMatchIndexCache = new WeakMap<CambrillionPrompt, PromptMatchIndex>();
+const sortedEntriesAscCache = new WeakMap<CambrillionPrompt, CambrillionEntry[]>();
+
+function getPromptMatchIndex(prompt: CambrillionPrompt): PromptMatchIndex {
+  const cached = promptMatchIndexCache.get(prompt);
+  if (cached) return cached;
+
+  const exact = new Map<string, CambrillionEntry>();
+  const compact = new Map<string, CambrillionEntry>();
+
+  for (const entry of prompt.entries) {
+    const candidates = [entry.answer, ...(entry.aliases ?? [])];
+    for (const c of candidates) {
+      const norm = normalizeCambrillion(c);
+      if (norm && !exact.has(norm)) exact.set(norm, entry);
+      const comp = compactKey(c);
+      if (comp.length >= 2 && !compact.has(comp)) compact.set(comp, entry);
+    }
+  }
+
+  const index: PromptMatchIndex = { exact, compact };
+  promptMatchIndexCache.set(prompt, index);
+  return index;
+}
+
+function getSortedEntriesAsc(prompt: CambrillionPrompt): CambrillionEntry[] {
+  const cached = sortedEntriesAscCache.get(prompt);
+  if (cached) return cached;
+  const sorted = [...prompt.entries].sort((a, b) => a.score - b.score);
+  sortedEntriesAscCache.set(prompt, sorted);
+  return sorted;
+}
+
 export function matchCambrillionEntry(
   prompt: CambrillionPrompt,
   rawInput: string
 ): CambrillionEntry | null {
   const norm = normalizeCambrillion(rawInput);
-  const compact = compactKey(rawInput);
   if (!norm) return null;
 
-  for (const entry of prompt.entries) {
-    const candidates = [entry.answer, ...(entry.aliases ?? [])];
-    for (const c of candidates) {
-      if (normalizeCambrillion(c) === norm) return entry;
-      if (compact.length >= 2 && compactKey(c) === compact) return entry;
-    }
+  const index = getPromptMatchIndex(prompt);
+  const exactHit = index.exact.get(norm);
+  if (exactHit) return exactHit;
+
+  const compact = compactKey(rawInput);
+  if (compact.length >= 2) {
+    return index.compact.get(compact) ?? null;
   }
   return null;
 }
@@ -252,7 +328,7 @@ export function pickDailyCambrillionRun(
  * Common (10–20 pts), Rare/Mid (50–70 pts), and 1 in a Cambrillion (100 pts).
  */
 export function getThreeLearningAnswers(prompt: CambrillionPrompt): CambrillionEntry[] {
-  const sorted = [...prompt.entries].sort((a, b) => a.score - b.score);
+  const sorted = getSortedEntriesAsc(prompt);
   if (sorted.length <= 3) return sorted;
 
   const common = sorted.find((e) => e.score <= 20) ?? sorted[0];
@@ -274,21 +350,35 @@ export function getMissedCambrillionPull(
   avoidAnswer?: string
 ): CambrillionEntry | null {
   const avoidNorm = avoidAnswer ? normalizeCambrillion(avoidAnswer) : '';
-  const perfects = prompt.entries.filter(
-    (e) => e.score === 100 && normalizeCambrillion(e.answer) !== avoidNorm
-  );
-  if (perfects.length > 0) return perfects[0];
-
-  const sorted = [...prompt.entries].sort((a, b) => b.score - a.score);
-  return sorted.find((e) => normalizeCambrillion(e.answer) !== avoidNorm) ?? null;
+  const sortedAsc = getSortedEntriesAsc(prompt);
+  for (let i = sortedAsc.length - 1; i >= 0; i -= 1) {
+    const entry = sortedAsc[i];
+    if (entry.score === 100 && normalizeCambrillion(entry.answer) !== avoidNorm) {
+      return entry;
+    }
+  }
+  for (let i = sortedAsc.length - 1; i >= 0; i -= 1) {
+    const entry = sortedAsc[i];
+    if (normalizeCambrillion(entry.answer) !== avoidNorm) {
+      return entry;
+    }
+  }
+  return null;
 }
 
 export function buildCambrillionShareCard(params: {
   scopeLabel: string;
   dateLabel: string;
   results: CambrillionRoundResult[];
-}): { text: string; totalScore: number; grid: string; bestPull: CambrillionRoundResult | null } {
+}): {
+  text: string;
+  totalScore: number;
+  grid: string;
+  bestPull: CambrillionRoundResult | null;
+  waypoint: OdysseyWaypoint;
+} {
   const totalScore = params.results.reduce((sum, r) => sum + r.score, 0);
+  const { current: waypoint } = getVoyageWaypoint(totalScore);
   const grid = params.results.map((r) => mapScoreToTier(r.score).emoji).join('');
 
   const validResults = params.results.filter((r) => r.valid && r.score > 0);
@@ -299,17 +389,17 @@ export function buildCambrillionShareCard(params: {
 
   const bestLine = bestPull
     ? `Best Pull: ${mapScoreToTier(bestPull.score).emoji} ${bestPull.score} pts — ${bestPull.canonical}`
-    : 'Best Pull: None this dive';
+    : 'Best Pull: None this voyage';
 
   const text = [
-    `Cambrillion — Daily CAIE Rarity Challenge (${params.scopeLabel} · ${params.dateLabel})`,
-    `Score: ${totalScore} / ${MAX_SCORE} · Depth: ${totalScore}m`,
+    `Cambrillion — The Odyssey Meridian Voyage (${params.scopeLabel} · ${params.dateLabel})`,
+    `⛵ Waypoint: ${waypoint.name} • ${totalScore}/${MAX_SCORE} pts`,
     bestLine,
     grid,
     `#Cambrillion`,
   ].join('\n');
 
-  return { text, totalScore, grid, bestPull };
+  return { text, totalScore, grid, bestPull, waypoint };
 }
 
 export interface CachedAiVerdict {
@@ -401,14 +491,91 @@ export function buildPartyShareCard(params: {
 }): string {
   const sorted = [...params.standings].sort((a, b) => b.score - a.score);
   const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣'];
+  const leader = sorted[0];
+  const leaderWaypoint = leader ? getVoyageWaypoint(leader.score).current.name : 'Home Port';
   const lines = sorted.map((p, i) => {
     const grid = p.results.map((r) => mapScoreToTier(r.score).emoji).join('');
     return `${medals[i] ?? `${i + 1}.`} ${p.name}: ${p.score}/${MAX_SCORE} ${grid}`;
   });
   return [
-    `Cambrillion Party Mode (${params.scopeLabel})`,
+    `Cambrillion Party Voyage (${params.scopeLabel})`,
+    ...(leader ? [`⛵ Lead Waypoint: ${leaderWaypoint} • ${leader.score}/${MAX_SCORE} pts`] : []),
     ...lines,
     `#Cambrillion`,
   ].join('\n');
 }
 
+const DAILY_EPOCH_UTC = Date.UTC(2026, 10, 12); // #1 anchored so 2026-12-26 = #45
+
+export function getDailySeedNumber(seedDate: string = getTodaySeed()): number {
+  const [y, m, d] = seedDate.split('-').map(Number);
+  if (!y || !m || !d) return 1;
+  const targetUtc = Date.UTC(y, m - 1, d);
+  const diffDays = Math.floor((targetUtc - DAILY_EPOCH_UTC) / 86_400_000);
+  return Math.max(1, diffDays + 1);
+}
+
+const SEEN_PROMPTS_KEY = 'meridian.cambrillion.seenPrompts.v1';
+const SEEN_MAX_IDS = 120;
+
+export function getSeenPromptIds(): string[] {
+  try {
+    if (typeof window === 'undefined') return [];
+    const raw = window.localStorage.getItem(SEEN_PROMPTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function markPromptSeen(promptId: string): string[] {
+  const current = getSeenPromptIds();
+  const next = [promptId, ...current.filter((id) => id !== promptId)].slice(0, SEEN_MAX_IDS);
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(SEEN_PROMPTS_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // ignore quota errors
+  }
+  return next;
+}
+
+export function pickNextUnseenPrompt(
+  pool: CambrillionPrompt[],
+  seenIds: string[]
+): CambrillionPrompt | null {
+  if (pool.length === 0) return null;
+  const seenSet = new Set(seenIds);
+  const unseen = pool.filter((p) => !seenSet.has(p.id));
+  if (unseen.length === 0) return null;
+  const idx = Math.floor(Math.random() * unseen.length);
+  return unseen[idx];
+}
+
+export function buildEndlessShareCard(params: {
+  scopeLabel: string;
+  results: CambrillionRoundResult[];
+}): string {
+  const totalScore = params.results.reduce((sum, r) => sum + r.score, 0);
+  const streak = params.results.filter((r) => r.valid && r.score > 0).length;
+  const { current: waypoint } = getVoyageWaypoint(Math.min(MAX_SCORE, totalScore));
+  const grid = params.results.slice(-14).map((r) => mapScoreToTier(r.score).emoji).join('');
+  const validResults = params.results.filter((r) => r.valid && r.score > 0);
+  const bestPull =
+    validResults.length > 0
+      ? [...validResults].sort((a, b) => b.score - a.score)[0]
+      : null;
+
+  return [
+    `Cambrillion Endless (${params.scopeLabel})`,
+    `⛵ Waypoint: ${waypoint.name} • ${totalScore} pts · ${params.results.length} rounds (${streak} valid)`,
+    bestPull
+      ? `Best Pull: ${mapScoreToTier(bestPull.score).emoji} ${bestPull.score} pts — ${bestPull.canonical}`
+      : 'Best Pull: None yet',
+    grid,
+    `#Cambrillion`,
+  ].join('\n');
+}

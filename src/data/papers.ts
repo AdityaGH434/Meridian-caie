@@ -204,12 +204,12 @@ export const PAST_PAPERS: PastPaper[] = [
     thresholdB: 53,
     thresholdC: 44,
     durationMinutes: 120,
-    topicsCovered: ['9701-23', '9701-25'],
+    topicsCovered: ['9701-23', '9701-30'],
     questions: [
       {
         id: '9701-42-fm-25-q1',
         number: 'Question 6(a)',
-        topicId: '9701-25',
+        topicId: '9701-30',
         marks: 3,
         prompt:
           'Explain why benzene undergoes electrophilic substitution rather than electrophilic addition with bromine.',
@@ -325,7 +325,7 @@ export const PAST_PAPERS: PastPaper[] = [
     thresholdB: 29,
     thresholdC: 23,
     durationMinutes: 75,
-    topicsCovered: ['9702-1', '9702-7', '9702-9'],
+    topicsCovered: ['9702-1', '9702-8', '9702-10'],
     questions: [
       {
         id: '9702-22-mj-24-q1',
@@ -359,7 +359,7 @@ export const PAST_PAPERS: PastPaper[] = [
       {
         id: '9702-22-mj-24-q2',
         number: 'Question 5(b)',
-        topicId: '9702-7',
+        topicId: '9702-8',
         marks: 3,
         prompt:
           'Explain why a sharp bright fringe is produced at the second-order maximum when coherent monochromatic light illuminates a diffraction grating.',
@@ -436,7 +436,7 @@ export const PAST_PAPERS: PastPaper[] = [
     thresholdB: 36,
     thresholdC: 30,
     durationMinutes: 75,
-    topicsCovered: ['9702-2', '9702-9'],
+    topicsCovered: ['9702-2', '9702-10'],
     questions: [],
   },
   {
@@ -452,7 +452,7 @@ export const PAST_PAPERS: PastPaper[] = [
     thresholdB: 49,
     thresholdC: 40,
     durationMinutes: 120,
-    topicsCovered: ['9702-14', '9702-20', '9702-22'],
+    topicsCovered: ['9702-17', '9702-20', '9702-22'],
     questions: [
       {
         id: '9702-42-mj-24-q1',
@@ -514,7 +514,7 @@ export const PAST_PAPERS: PastPaper[] = [
     thresholdB: 31,
     thresholdC: 25,
     durationMinutes: 75,
-    topicsCovered: ['9702-7', '9702-9'],
+    topicsCovered: ['9702-8', '9702-10'],
     questions: [],
   },
 
@@ -523,7 +523,7 @@ export const PAST_PAPERS: PastPaper[] = [
     id: 'paper-9709-12-mj-24',
     subject: '9709',
     paperCode: '9709/12/M/J/24',
-    component: 'Pure 1 (P1)',
+    component: 'Paper 1 (Pure 1)',
     session: 'May/June',
     year: 2024,
     variant: 2,
@@ -603,7 +603,7 @@ export const PAST_PAPERS: PastPaper[] = [
     id: 'paper-9709-13-on-24',
     subject: '9709',
     paperCode: '9709/13/O/N/24',
-    component: 'Pure 1 (P1)',
+    component: 'Paper 1 (Pure 1)',
     session: 'Oct/Nov',
     year: 2024,
     variant: 3,
@@ -649,7 +649,7 @@ export const PAST_PAPERS: PastPaper[] = [
     id: 'paper-9709-32-mj-25',
     subject: '9709',
     paperCode: '9709/32/M/J/25',
-    component: 'Pure 3 (P3)',
+    component: 'Paper 3 (Pure 3)',
     session: 'May/June',
     year: 2025,
     variant: 2,
@@ -658,14 +658,14 @@ export const PAST_PAPERS: PastPaper[] = [
     thresholdB: 43,
     thresholdC: 35,
     durationMinutes: 110,
-    topicsCovered: ['9709-3.4', '9709-1.5'],
+    topicsCovered: ['9709-3.2', '9709-3.3'],
     questions: [],
   },
   {
     id: 'paper-9709-52-mj-24',
     subject: '9709',
     paperCode: '9709/52/M/J/24',
-    component: 'Prob & Stats 1 (S1)',
+    component: 'Paper 5 (Prob & Stats 1)',
     session: 'May/June',
     year: 2024,
     variant: 2,
@@ -674,14 +674,14 @@ export const PAST_PAPERS: PastPaper[] = [
     thresholdB: 32,
     thresholdC: 27,
     durationMinutes: 75,
-    topicsCovered: ['9709-5.3'],
+    topicsCovered: ['9709-5.5'],
     questions: [],
   },
   {
     id: 'paper-9709-42-on-23',
     subject: '9709',
     paperCode: '9709/42/O/N/23',
-    component: 'Mechanics (M1)',
+    component: 'Paper 4 (Mechanics)',
     session: 'Oct/Nov',
     year: 2023,
     variant: 2,
@@ -690,7 +690,7 @@ export const PAST_PAPERS: PastPaper[] = [
     thresholdB: 29,
     thresholdC: 24,
     durationMinutes: 75,
-    topicsCovered: ['9709-4.2'],
+    topicsCovered: ['9709-4.4'],
     questions: [],
   },
 

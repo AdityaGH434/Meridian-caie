@@ -37,6 +37,7 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [packJump, setPackJump] = useState<{ id: string; req: number } | null>(null);
   const [drillJump, setDrillJump] = useState<{ id: QuickDrillId; req: number } | null>(null);
+  const [lastStudyWorkspace, setLastStudyWorkspace] = useState<Exclude<WorkspaceId, 'blitz'>>('vault');
 
   // Global Cmd+K / Ctrl+K Spotlight shortcut
   useEffect(() => {
@@ -81,6 +82,9 @@ export default function App() {
     setShowHero(false);
     if (ws !== 'vault') {
       setVaultTopicPreset(undefined);
+    }
+    if (ws !== 'blitz') {
+      setLastStudyWorkspace(ws);
     }
     setState((prev) => ({ ...prev, activeWorkspace: ws }));
   }, []);
@@ -287,108 +291,164 @@ export default function App() {
     }));
   }, []);
 
+  const handleLaunchCambrillionPack = useCallback((packId: string, subject: SubjectCode) => {
+    setPackJump({ id: packId, req: Date.now() });
+    setState((prev) => ({
+      ...prev,
+      activeSubject: subject,
+      activeWorkspace: 'blitz',
+    }));
+  }, []);
+
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] transition-colors duration-200">
-      <TopNav
-        activeSubject={state.activeSubject}
-        activeWorkspace={state.activeWorkspace}
-        theme={state.theme}
-        streakDays={state.streakDays}
-        heroMode={showHero}
-        onGoHome={handleGoHome}
-        onLaunchApp={() => handleLaunchFromHero('blitz')}
-        onOpenCommandPalette={() => setPaletteOpen(true)}
-        onSelectSubject={handleSelectSubject}
-        onSelectWorkspace={handleSelectWorkspace}
-        onToggleTheme={handleToggleTheme}
-      />
+    <div className="relative min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden overflow-x-hidden flex flex-col bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] transition-colors duration-200">
+      {/* Subtle luminous ambient depth mesh so Liquid Glass surfaces refract real color (skipped under opaque Cambrillion portal) */}
+      {!(!showHero && state.activeWorkspace === 'blitz') && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          <div
+            className="absolute -top-32 left-[14%] h-[520px] w-[620px] rounded-full opacity-[0.42] dark:opacity-[0.18]"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(0,113,227,0.28) 0%, rgba(100,210,255,0.14) 38%, transparent 70%)',
+            }}
+          />
+          <div
+            className="absolute top-[28%] right-[6%] h-[460px] w-[520px] rounded-full opacity-[0.28] dark:opacity-[0.14]"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(191,90,242,0.24) 0%, rgba(94,92,230,0.13) 40%, transparent 72%)',
+            }}
+          />
+          <div
+            className="absolute -bottom-36 left-[28%] h-[420px] w-[580px] rounded-full opacity-[0.26] dark:opacity-[0.12]"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(52,199,89,0.2) 0%, rgba(100,210,255,0.13) 42%, transparent 72%)',
+            }}
+          />
+        </div>
+      )}
 
-      <main className="flex-1 min-h-0 w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={
-              showHero
-                ? 'hero-landing'
-                : `${state.activeWorkspace}-${state.activeWorkspace === 'vault' ? vaultTopicPreset ?? 'all' : 'view'}`
+      {!(!showHero && state.activeWorkspace === 'blitz') && (
+        <TopNav
+          activeSubject={state.activeSubject}
+          activeWorkspace={state.activeWorkspace}
+          theme={state.theme}
+          streakDays={state.streakDays}
+          heroMode={showHero}
+          onGoHome={handleGoHome}
+          onLaunchApp={() => handleLaunchFromHero('blitz')}
+          onOpenCommandPalette={() => setPaletteOpen(true)}
+          onSelectSubject={handleSelectSubject}
+          onSelectWorkspace={handleSelectWorkspace}
+          onToggleTheme={handleToggleTheme}
+        />
+      )}
+
+      <main
+        className={`relative flex-1 min-h-0 w-full max-w-[1400px] mx-auto px-4 sm:px-6 flex flex-col ${
+          !showHero && state.activeWorkspace === 'blitz'
+            ? 'z-50 pt-2 pb-3 xl:py-5 max-[1024px]:pt-2 max-[1024px]:pb-2'
+            : 'z-10 py-4 sm:py-5'
+        }`}
+      >
+        {!showHero && state.activeWorkspace === 'blitz' ? (
+          <DailyBlitz
+            activeSubject={state.activeSubject}
+            streakDays={state.streakDays}
+            totalXp={state.totalXp}
+            krillionBestScore={state.cambrillionBestScore ?? null}
+            initialPackId={packJump?.id}
+            packRequestId={packJump?.req}
+            exitLabel={
+              lastStudyWorkspace === 'decoder'
+                ? 'Decoder'
+                : lastStudyWorkspace === 'studio'
+                  ? 'Studio'
+                  : 'Vault'
             }
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -3 }}
-            transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-            className="flex-1 min-h-0 flex flex-col"
-          >
-            {showHero ? (
-              <HeroLandingView
-                onOpenWorkspace={() => handleLaunchFromHero('vault')}
-                onOpenDecoder={() => handleLaunchFromHero('decoder')}
-                onPlayCambrillion={() => handleLaunchFromHero('blitz')}
-                onDropPdfFiles={(files) => handleLaunchFromHero('vault', files)}
-                onOpenCommandPalette={() => setPaletteOpen(true)}
-              />
-            ) : (
-              <>
-                {state.activeWorkspace === 'vault' && (
-                  <ResourceVault
-                    key={`${state.activeSubject}-${vaultTopicPreset ?? 'default'}`}
-                    activeSubject={state.activeSubject}
-                    bookmarkedPaperIds={state.bookmarkedPaperIds}
-                    recentLocalPdfs={state.recentLocalPdfs ?? []}
-                    localPdfScratchpads={state.localPdfScratchpads ?? {}}
-                    initialTopicId={vaultTopicPreset}
-                    initialLocalPdfFiles={pendingPdfFiles}
-                    onClearInitialLocalPdfFiles={handleClearPendingPdfFiles}
-                    onToggleBookmark={handleToggleBookmark}
-                    onSendToDecoder={handleSendToDecoder}
-                    onOpenDecoderPrefill={handleOpenDecoderPrefill}
-                    onLogRecentPdf={handleLogRecentPdf}
-                    onClearRecentPdfs={handleClearRecentPdfs}
-                    onSaveLocalPdfScratchpad={handleSaveLocalPdfScratchpad}
-                    onRecordWeakTopic={handleRecordDecoderResult}
-                  />
-                )}
+            onSelectSubject={handleSelectSubject}
+            onExitPortal={() => handleSelectWorkspace(lastStudyWorkspace)}
+            onCompleteCambrillion={handleCompleteCambrillion}
+          />
+        ) : (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={
+                showHero
+                  ? 'hero-landing'
+                  : `${state.activeWorkspace}-${state.activeWorkspace === 'vault' ? vaultTopicPreset ?? 'all' : 'view'}`
+              }
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+              className="flex-1 min-h-0 flex flex-col"
+            >
+              {showHero ? (
+                <HeroLandingView
+                  onOpenWorkspace={() => handleLaunchFromHero('vault')}
+                  onOpenDecoder={() => handleLaunchFromHero('decoder')}
+                  onPlayCambrillion={() => handleLaunchFromHero('blitz')}
+                  onDropPdfFiles={(files) => handleLaunchFromHero('vault', files)}
+                  onOpenCommandPalette={() => setPaletteOpen(true)}
+                />
+              ) : (
+                <>
+                  {state.activeWorkspace === 'vault' && (
+                    <ResourceVault
+                      key={`${state.activeSubject}-${vaultTopicPreset ?? 'default'}`}
+                      activeSubject={state.activeSubject}
+                      bookmarkedPaperIds={state.bookmarkedPaperIds}
+                      recentLocalPdfs={state.recentLocalPdfs ?? []}
+                      localPdfScratchpads={state.localPdfScratchpads ?? {}}
+                      initialTopicId={vaultTopicPreset}
+                      initialLocalPdfFiles={pendingPdfFiles}
+                      onClearInitialLocalPdfFiles={handleClearPendingPdfFiles}
+                      onToggleBookmark={handleToggleBookmark}
+                      onSendToDecoder={handleSendToDecoder}
+                      onOpenDecoderPrefill={handleOpenDecoderPrefill}
+                      onLogRecentPdf={handleLogRecentPdf}
+                      onClearRecentPdfs={handleClearRecentPdfs}
+                      onSaveLocalPdfScratchpad={handleSaveLocalPdfScratchpad}
+                      onRecordWeakTopic={handleRecordDecoderResult}
+                      onLaunchCambrillionPack={handleLaunchCambrillionPack}
+                    />
+                  )}
 
-                {state.activeWorkspace === 'decoder' && (
-                  <MarkSchemeDecoder
-                    activeSubject={state.activeSubject}
-                    prefill={decoderPrefill}
-                    onClearPrefill={() => setDecoderPrefill(null)}
-                    onRecordResult={handleRecordDecoderResult}
-                  />
-                )}
+                  {state.activeWorkspace === 'decoder' && (
+                    <MarkSchemeDecoder
+                      activeSubject={state.activeSubject}
+                      prefill={decoderPrefill}
+                      onClearPrefill={() => setDecoderPrefill(null)}
+                      onRecordResult={handleRecordDecoderResult}
+                    />
+                  )}
 
-                {state.activeWorkspace === 'blitz' && (
-                  <DailyBlitz
-                    activeSubject={state.activeSubject}
-                    streakDays={state.streakDays}
-                    totalXp={state.totalXp}
-                    krillionBestScore={state.cambrillionBestScore ?? null}
-                    initialPackId={packJump?.id}
-                    packRequestId={packJump?.req}
-                    onCompleteCambrillion={handleCompleteCambrillion}
-                  />
-                )}
-
-                {state.activeWorkspace === 'studio' && (
-                  <ToolStudio
-                    activeSubject={state.activeSubject}
-                    customTools={state.customTools}
-                    weakTopics={state.weakTopics}
-                    streakDays={state.streakDays}
-                    thresholdBestStreak={state.thresholdBestStreak}
-                    initialDrill={drillJump?.id ?? null}
-                    drillRequestId={drillJump?.req}
-                    onClearInitialDrill={() => setDrillJump(null)}
-                    onAddCustomTool={handleAddCustomTool}
-                    onDeleteCustomTool={handleDeleteCustomTool}
-                    onOpenTopicalInVault={handleOpenTopicalInVault}
-                    onRecordSingleAttempt={handleRecordSingleAttempt}
-                    onUpdateThresholdBest={handleUpdateThresholdBest}
-                  />
-                )}
-              </>
-            )}
-          </motion.div>
-        </AnimatePresence>
+                  {state.activeWorkspace === 'studio' && (
+                    <ToolStudio
+                      activeSubject={state.activeSubject}
+                      customTools={state.customTools}
+                      weakTopics={state.weakTopics}
+                      streakDays={state.streakDays}
+                      thresholdBestStreak={state.thresholdBestStreak}
+                      initialDrill={drillJump?.id ?? null}
+                      drillRequestId={drillJump?.req}
+                      onClearInitialDrill={() => setDrillJump(null)}
+                      onAddCustomTool={handleAddCustomTool}
+                      onDeleteCustomTool={handleDeleteCustomTool}
+                      onOpenTopicalInVault={handleOpenTopicalInVault}
+                      onOpenDecoderPrefill={handleOpenDecoderPrefill}
+                      onLaunchCambrillionPack={handleLaunchCambrillionPack}
+                      onRecordSingleAttempt={handleRecordSingleAttempt}
+                      onUpdateThresholdBest={handleUpdateThresholdBest}
+                    />
+                  )}
+                </>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        )}
       </main>
 
       <CommandPalette

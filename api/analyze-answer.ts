@@ -26,6 +26,12 @@ export default async function handler(
     const marksAvailable = body.marksAvailable;
     const imageBase64 = typeof body.imageBase64 === 'string' ? body.imageBase64 : '';
     const imageMimeType = typeof body.imageMimeType === 'string' ? body.imageMimeType : '';
+    const examinerTraps = Array.isArray(body.examinerTraps)
+      ? body.examinerTraps.map(String).slice(0, 6)
+      : [];
+    const requiredKeywords = Array.isArray(body.requiredKeywords)
+      ? body.requiredKeywords.map(String).slice(0, 10)
+      : [];
 
     if (!questionText.trim() || (!studentAnswer.trim() && !imageBase64)) {
       return res.status(400).json({
@@ -53,6 +59,17 @@ export default async function handler(
       '',
       `Question:\n${questionText}`,
       '',
+      requiredKeywords.length
+        ? `Mandatory Syllabus Keywords:\n- ${requiredKeywords.join('\n- ')}`
+        : '',
+      examinerTraps.length
+        ? `Known Examiner Report Traps to Audit Strictly:\n- ${examinerTraps.join('\n- ')}`
+        : '',
+      subjectCode === '9708' && maxMarks === 8
+        ? 'CAIE 9708 Paper 2 Section B allocation: 6 KAA + 2 Eval.'
+        : subjectCode === '9708' && maxMarks === 12
+          ? 'CAIE 9708 Paper 2 Section B allocation: 8 KAA + 4 Eval.'
+          : '',
       markSchemeText
         ? `Official Mark Scheme Snippet:\n${markSchemeText}`
         : 'No mark scheme snippet provided. Apply strict Cambridge International AS & A Level examiner marking criteria.',
