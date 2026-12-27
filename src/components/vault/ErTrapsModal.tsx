@@ -6,24 +6,27 @@ import { FormattedSciText } from '../ui/FormattedSciText';
 
 interface ErTrapsModalProps {
   entry: PaperBankEntry;
+  isActive?: boolean;
   onClose: () => void;
   onPracticeInDecoder: (prefill: DecoderPrefill) => void;
 }
 
 export function ErTrapsModal({
   entry,
+  isActive = true,
   onClose,
   onPracticeInDecoder,
 }: ErTrapsModalProps) {
   const { summary, traps } = useMemo(() => getErTrapsForPaper(entry), [entry]);
 
   useEffect(() => {
+    if (!isActive) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [isActive, onClose]);
 
   return (
     <div

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Camera,
   Upload,
@@ -37,7 +37,9 @@ export interface DecoderPrefill {
 
 interface MarkSchemeDecoderProps {
   activeSubject: SubjectCode;
+  isActive?: boolean;
   prefill: DecoderPrefill | null;
+  prefillRequestId?: number;
   onClearPrefill: () => void;
   onRecordResult: (
     topicId: string,
@@ -50,7 +52,9 @@ interface MarkSchemeDecoderProps {
 
 export function MarkSchemeDecoder({
   activeSubject,
+  isActive = true,
   prefill,
+  prefillRequestId = 0,
   onClearPrefill,
   onRecordResult,
   onOpenLocalPdf,
@@ -89,6 +93,7 @@ export function MarkSchemeDecoder({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const lastAppliedPrefillReqIdRef = useRef<number>(0);
 
   // Analysis & Load menu state
   const [loading, setLoading] = useState(false);
@@ -97,32 +102,51 @@ export function MarkSchemeDecoder({
   const [analysis, setAnalysis] = useState<DecoderAnalysis | null>(null);
   const loadMenuRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (prefill) {
-      setPaperCode(prefill.paperCode || '');
-      setTopicId(prefill.topicId || '');
-      setPrefillSubject(prefill.subject || '');
-      setMarksAvailable(
-        prefill.marksAvailable && prefill.marksAvailable > 0 ? prefill.marksAvailable : null
-      );
-      setQuestionText(prefill.questionText);
-      setMarkSchemeText(prefill.markSchemeText);
-      setShowCustomMs(Boolean(prefill.markSchemeText));
-      setStudentAnswer(prefill.studentAnswer || '');
-      setCapturedImage(
-        prefill.imageDataUrl
-          ? {
-              dataUrl: prefill.imageDataUrl,
-              mimeType: prefill.imageMimeType || 'image/png',
-              sourceLabel: prefill.imageSourceLabel || 'PDF question crop',
-            }
-          : null
-      );
-      setAnalysis(null);
-      setErrorMsg(null);
-      onClearPrefill();
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
     }
-  }, [prefill, onClearPrefill]);
+    setCameraOpen(false);
+  }, []);
+
+  // Apply incoming prefill once per monotonic request ID (supports resending the exact same page twice without overwriting later edits on tab switches)
+  useEffect(() => {
+    if (!prefill || prefillRequestId <= 0) return;
+    if (prefillRequestId === lastAppliedPrefillReqIdRef.current) return;
+    lastAppliedPrefillReqIdRef.current = prefillRequestId;
+
+    setPaperCode(prefill.paperCode || '');
+    setTopicId(prefill.topicId || '');
+    setPrefillSubject(prefill.subject || '');
+    setMarksAvailable(
+      prefill.marksAvailable && prefill.marksAvailable > 0 ? prefill.marksAvailable : null
+    );
+    setQuestionText(prefill.questionText);
+    setMarkSchemeText(prefill.markSchemeText);
+    setShowCustomMs(Boolean(prefill.markSchemeText));
+    setStudentAnswer(prefill.studentAnswer || '');
+    setCapturedImage(
+      prefill.imageDataUrl
+        ? {
+            dataUrl: prefill.imageDataUrl,
+            mimeType: prefill.imageMimeType || 'image/png',
+            sourceLabel: prefill.imageSourceLabel || 'PDF question crop',
+          }
+        : null
+    );
+    setAnalysis(null);
+    setErrorMsg(null);
+    onClearPrefill();
+  }, [prefill, prefillRequestId, onClearPrefill]);
+
+  // Stop live camera & dismiss menus whenever the Decoder tab becomes hidden
+  useEffect(() => {
+    if (!isActive) {
+      stopCamera();
+      setLoadMenuOpen(false);
+    }
+  }, [isActive, stopCamera]);
 
   useEffect(() => {
     return () => {
@@ -133,7 +157,7 @@ export function MarkSchemeDecoder({
   }, []);
 
   useEffect(() => {
-    if (!loadMenuOpen) return;
+    if (!isActive || !loadMenuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
       if (loadMenuRef.current && !loadMenuRef.current.contains(e.target as Node)) {
         setLoadMenuOpen(false);
@@ -148,15 +172,7 @@ export function MarkSchemeDecoder({
       document.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [loadMenuOpen]);
-
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
-    setCameraOpen(false);
-  };
+  }, [isActive, loadMenuOpen]);
 
   const openCamera = async () => {
     setCameraError(null);
@@ -265,9 +281,9 @@ export function MarkSchemeDecoder({
 
       const result = payload.analysis as DecoderAnalysis;
       setAnalysis(result);
-      const resolvedTopicId = result.detectedTopicId || topicId;
+      const resolvedTopicId = result.detectedTopicId || topicId || '';
       const resolvedSubject = result.detectedSubjectCode || prefillSubject || activeSubject;
-      if (resolvedTopicId) {
+      if (!result.isSample) {
         onRecordResult(
           resolvedTopicId,
           resolvedSubject,

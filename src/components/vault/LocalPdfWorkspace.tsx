@@ -42,6 +42,7 @@ import type { ExtractedPdfQuestion } from '../../utils/pdfQuestionExtractor';
 
 interface LocalPdfWorkspaceProps {
   activeSubject: SubjectCode;
+  isActive?: boolean;
   recentLocalPdfs: RecentLocalPdf[];
   scratchpads: Record<string, string>;
   initialFiles?: File[] | null;
@@ -69,6 +70,7 @@ type RightPaneTab = 'ms' | 'decoder' | 'scratchpad';
 
 export function LocalPdfWorkspace({
   activeSubject,
+  isActive = true,
   recentLocalPdfs,
   scratchpads,
   initialFiles,
@@ -190,6 +192,14 @@ export function LocalPdfWorkspace({
     return () => URL.revokeObjectURL(url);
   }, [msFile]);
 
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCameraOpen(false);
+  }, []);
+
   // Clean up camera & toast timer on unmount
   useEffect(() => {
     return () => {
@@ -202,8 +212,22 @@ export function LocalPdfWorkspace({
     };
   }, []);
 
-  // Escape key closes modal/popovers
+  // Pause camera, transient menus, and toast timer when Vault tab is hidden
   useEffect(() => {
+    if (!isActive) {
+      stopCamera();
+      setCaptureMenuOpen(false);
+      setMistakeMenuOpen(false);
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
+    }
+  }, [isActive, stopCamera]);
+
+  // Escape key closes modal/popovers (only when parent tab is active)
+  useEffect(() => {
+    if (!isActive) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (captureMenuOpen || mistakeMenuOpen) {
@@ -218,11 +242,11 @@ export function LocalPdfWorkspace({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [captureMenuOpen, mistakeMenuOpen, cameraOpen, onClose]);
+  }, [isActive, captureMenuOpen, mistakeMenuOpen, cameraOpen, onClose, stopCamera]);
 
   // Clipboard paste listener for instant Ctrl+V / Cmd+V screenshot to Decoder
   useEffect(() => {
-    if (!qpFile && !msFile) return;
+    if (!isActive || (!qpFile && !msFile)) return;
     const handlePaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
       if (!items) return;
@@ -251,15 +275,7 @@ export function LocalPdfWorkspace({
     };
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [qpFile, msFile, showToast]);
-
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
-    setCameraOpen(false);
-  };
+  }, [isActive, qpFile, msFile, showToast]);
 
   const openCamera = async () => {
     setCaptureMenuOpen(false);
@@ -583,7 +599,12 @@ export function LocalPdfWorkspace({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 dark:bg-black/75 backdrop-blur-md p-0 sm:p-3 lg:p-5"
+      aria-hidden={!isActive || undefined}
+      className={
+        isActive
+          ? 'fixed inset-0 z-[60] flex items-center justify-center bg-black/45 dark:bg-black/75 backdrop-blur-md p-0 sm:p-3 lg:p-5'
+          : 'hidden'
+      }
       role="dialog"
       aria-modal="true"
       aria-label="Local PDF Split-Screen Workspace"

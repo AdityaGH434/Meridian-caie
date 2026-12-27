@@ -22,6 +22,7 @@ import { LiquidGlassCard } from '../ui/LiquidGlassCard';
 
 interface ToolStudioProps {
   activeSubject: SubjectCode;
+  isActive?: boolean;
   customTools: MicroTool[];
   weakTopics: Record<string, WeakTopicStat>;
   streakDays: number;
@@ -50,6 +51,7 @@ const SPRING = { type: 'spring' as const, stiffness: 480, damping: 36, mass: 0.7
 
 export function ToolStudio({
   activeSubject,
+  isActive = true,
   customTools,
   weakTopics,
   streakDays,
@@ -771,6 +773,7 @@ export function ToolStudio({
 
       <SyllabusTopicDrawer
         topic={selectedSyllabusTopic}
+        isActive={isActive}
         onClose={() => setSelectedSyllabusTopic(null)}
         onSendToDecoder={onOpenDecoderPrefill}
         onLaunchCambrillionPack={onLaunchCambrillionPack}

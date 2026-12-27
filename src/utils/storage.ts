@@ -1,5 +1,10 @@
 import type { WorkspaceState } from '../types/caie';
-import { buildDefaultWorkspaceState } from './caieLogic';
+import { loadCompletedPaperIds } from '../lib/paper-bank';
+import {
+  buildDefaultWorkspaceState,
+  getLocalDateKey,
+  normalizeStreakForToday,
+} from './caieLogic';
 
 const STORAGE_KEY = 'meridian_caie_workspace_v1';
 
@@ -29,9 +34,36 @@ export const storageAdapter = {
       if (!raw) return buildDefaultWorkspaceState();
       const parsed = JSON.parse(raw) as Partial<WorkspaceState>;
       const fallback = buildDefaultWorkspaceState();
-      return {
+      const needsOneTimeReset = parsed.progressResetV1 !== true;
+      const lastActiveDate = needsOneTimeReset
+        ? ''
+        : typeof parsed.lastActiveDate === 'string'
+          ? parsed.lastActiveDate
+          : '';
+      const rawStreak = needsOneTimeReset
+        ? 0
+        : Math.max(0, Math.floor(Number(parsed.streakDays) || 0));
+      const normalizedStreak = needsOneTimeReset
+        ? 0
+        : normalizeStreakForToday(rawStreak, lastActiveDate, getLocalDateKey());
+      const resolvedXp = needsOneTimeReset
+        ? 0
+        : Math.max(0, Math.round(Number(parsed.totalXp) || 0));
+      const seededCompletedPapers = Array.isArray(parsed.rewardedPaperIds)
+        ? parsed.rewardedPaperIds
+        : needsOneTimeReset
+          ? loadCompletedPaperIds()
+          : [];
+
+      const merged: WorkspaceState = {
         ...fallback,
         ...parsed,
+        streakDays: normalizedStreak,
+        totalXp: resolvedXp,
+        lastActiveDate,
+        progressResetV1: true,
+        rewardedPaperIds: seededCompletedPapers,
+        rewardedRunIds: Array.isArray(parsed.rewardedRunIds) ? parsed.rewardedRunIds : [],
         weakTopics: {
           ...fallback.weakTopics,
           ...(parsed.weakTopics ?? {}),
@@ -48,6 +80,16 @@ export const storageAdapter = {
             ? parsed.localPdfScratchpads
             : {},
       };
+
+      if (needsOneTimeReset || normalizedStreak !== rawStreak) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        } catch {
+          // Ignore storage write errors in restricted contexts
+        }
+      }
+
+      return merged;
     } catch {
       return buildDefaultWorkspaceState();
     }

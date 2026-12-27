@@ -1,16 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  PAPER_COMPLETE_XP,
+  applyDailyStreakActivity,
   auditKeywords,
+  buildDefaultWorkspaceState,
   buildDiscordShareText,
   buildPriorityRevisionList,
   calculateBlitzScore,
   checkKeywordSniperAnswer,
   computeDifficultyTier,
   computeThresholdPct,
+  diffLocalCalendarDays,
   evaluateThresholdGuess,
   filterBySubjectScope,
   filterPapers,
+  normalizeStreakForToday,
+  recordCambrillionCompletion,
+  recordDecoderResult,
+  recordPaperCompletion,
   updateWeakTopicStats,
 } from './caieLogic';
 import type { PastPaper } from '../types/caie';
@@ -178,4 +186,131 @@ test('filterBySubjectScope filters by active subject or returns all subjects mix
   assert.equal(filterBySubjectScope(deck, '9701', false).length, 2);
   assert.equal(filterBySubjectScope(deck, '9702', false).length, 1);
   assert.equal(filterBySubjectScope(deck, '9701', true).length, 5);
+});
+
+test('buildDefaultWorkspaceState starts new users at 0 streakDays and 0 totalXp', () => {
+  const initial = buildDefaultWorkspaceState();
+  assert.equal(initial.streakDays, 0);
+  assert.equal(initial.totalXp, 0);
+  assert.equal(initial.lastActiveDate, '');
+  assert.equal(initial.progressResetV1, true);
+  assert.deepEqual(initial.rewardedPaperIds, []);
+  assert.deepEqual(initial.rewardedRunIds, []);
+});
+
+test('applyDailyStreakActivity and normalizeStreakForToday enforce local calendar day rules', () => {
+  assert.equal(diffLocalCalendarDays('2026-12-26', '2026-12-27'), 1);
+  assert.equal(diffLocalCalendarDays('2026-12-25', '2026-12-27'), 2);
+
+  // First qualifying activity -> 1d streak
+  const day1 = applyDailyStreakActivity(buildDefaultWorkspaceState(), '2026-12-25');
+  assert.equal(day1.streakDays, 1);
+  assert.equal(day1.lastActiveDate, '2026-12-25');
+
+  // Multiple activities on the same calendar day never increment twice
+  const day1Again = applyDailyStreakActivity(day1, '2026-12-25');
+  assert.equal(day1Again.streakDays, 1);
+
+  // Next consecutive calendar day -> 2d streak
+  const day2 = applyDailyStreakActivity(day1Again, '2026-12-26');
+  assert.equal(day2.streakDays, 2);
+
+  // Normalize on same day or yesterday preserves streak; missed day (>=2 days gap) resets to 0
+  assert.equal(normalizeStreakForToday(2, '2026-12-26', '2026-12-26'), 2);
+  assert.equal(normalizeStreakForToday(2, '2026-12-26', '2026-12-27'), 2);
+  assert.equal(normalizeStreakForToday(2, '2026-12-26', '2026-12-28'), 0);
+
+  // New activity after a missed day restarts streak at 1
+  const restarted = applyDailyStreakActivity(day2, '2026-12-28');
+  assert.equal(restarted.streakDays, 1);
+  assert.equal(restarted.lastActiveDate, '2026-12-28');
+});
+
+test('recordPaperCompletion awards XP once per paper and never double-credits on recheck', () => {
+  let state = buildDefaultWorkspaceState();
+  state = recordPaperCompletion(state, '9701_s24_22', '2026-12-27');
+  assert.equal(state.totalXp, PAPER_COMPLETE_XP);
+  assert.equal(state.streakDays, 1);
+
+  // Re-checking the same paper must not add XP or change streak
+  const rechecked = recordPaperCompletion(state, '9701_s24_22', '2026-12-27');
+  assert.equal(rechecked.totalXp, PAPER_COMPLETE_XP);
+  assert.equal(rechecked.streakDays, 1);
+
+  // Second distinct paper same day adds XP once, keeps streak capped at 1 for the day
+  const secondPaper = recordPaperCompletion(rechecked, '9701_s24_12', '2026-12-27');
+  assert.equal(secondPaper.totalXp, PAPER_COMPLETE_XP * 2);
+  assert.equal(secondPaper.streakDays, 1);
+});
+
+test('recordDecoderResult credits XP and advances streak once per calendar day', () => {
+  let state = buildDefaultWorkspaceState();
+  state = recordDecoderResult(state, {
+    topicId: '9701-14',
+    subject: '9701',
+    marksEarned: 3,
+    marksAvailable: 4,
+    todayKey: '2026-12-27',
+    nowIso: '2026-12-27T10:00:00Z',
+  });
+  assert.equal(state.totalXp, 45);
+  assert.equal(state.streakDays, 1);
+
+  // Even without a detected topicId, a non-sample Decoder result still credits XP & streak
+  state = recordDecoderResult(state, {
+    topicId: '',
+    subject: '9701',
+    marksEarned: 2,
+    marksAvailable: 3,
+    todayKey: '2026-12-27',
+    nowIso: '2026-12-27T10:05:00Z',
+  });
+  assert.equal(state.totalXp, 75);
+  assert.equal(state.streakDays, 1);
+});
+
+test('recordCambrillionCompletion awards XP once per runId and updates streak only on Daily 7', () => {
+  let state = buildDefaultWorkspaceState();
+
+  // Practice Topic Pack run adds XP once per runId, updates best score, does not increment daily streak
+  state = recordCambrillionCompletion(state, 420, 168, {
+    isDaily: false,
+    updateBestScore: true,
+    runId: 'packs-1',
+    todayKey: '2026-12-27',
+  });
+  assert.equal(state.totalXp, 168);
+  assert.equal(state.cambrillionBestScore, 420);
+  assert.equal(state.streakDays, 0);
+
+  // Duplicate completion with same runId is ignored
+  state = recordCambrillionCompletion(state, 420, 168, {
+    isDaily: false,
+    updateBestScore: true,
+    runId: 'packs-1',
+    todayKey: '2026-12-27',
+  });
+  assert.equal(state.totalXp, 168);
+
+  // Daily 7 completion awards XP once and advances streak
+  state = recordCambrillionCompletion(state, 510, 204, {
+    isDaily: true,
+    updateBestScore: true,
+    runId: 'daily:2026-12-27',
+    todayKey: '2026-12-27',
+  });
+  assert.equal(state.totalXp, 168 + 204);
+  assert.equal(state.cambrillionBestScore, 510);
+  assert.equal(state.streakDays, 1);
+
+  // Practice Random Run awards XP once without touching best score or streak
+  state = recordCambrillionCompletion(state, 650, 260, {
+    isDaily: false,
+    updateBestScore: false,
+    runId: 'random-1',
+    todayKey: '2026-12-27',
+  });
+  assert.equal(state.totalXp, 168 + 204 + 260);
+  assert.equal(state.cambrillionBestScore, 510);
+  assert.equal(state.streakDays, 1);
 });

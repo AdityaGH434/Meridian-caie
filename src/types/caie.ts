@@ -218,6 +218,9 @@ export interface WorkspaceState {
   streakDays: number;
   totalXp: number;
   lastActiveDate: string;
+  progressResetV1?: boolean;
+  rewardedPaperIds?: string[];
+  rewardedRunIds?: string[];
   blitzBestScore: number;
   thresholdBestStreak: number;
   krillionBestScore?: number | null;

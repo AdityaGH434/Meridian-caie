@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Search,
@@ -37,14 +37,21 @@ import { FormattedSciText } from '../ui/FormattedSciText';
 
 export type VaultSection = 'paperbank' | 'topicals' | 'syllabus' | 'local_pdf';
 
+export interface VaultJumpRequest {
+  section?: VaultSection;
+  topicId?: string;
+  openLocalPdfModal?: boolean;
+  reqId: number;
+}
+
 interface ResourceVaultProps {
   activeSubject: SubjectCode;
+  isActive?: boolean;
   onSelectSubject: (code: SubjectCode) => void;
   bookmarkedPaperIds: string[];
   recentLocalPdfs: RecentLocalPdf[];
   localPdfScratchpads: Record<string, string>;
-  initialSection?: VaultSection;
-  initialTopicId?: string;
+  jumpRequest?: VaultJumpRequest | null;
   initialLocalPdfFiles?: File[] | null;
   onClearInitialLocalPdfFiles?: () => void;
   onToggleBookmark: (paperId: string) => void;
@@ -59,6 +66,7 @@ interface ResourceVaultProps {
     marksEarned: number,
     marksAvailable: number
   ) => void;
+  onPaperCompleted?: (paperId: string) => void;
   onLaunchCambrillionPack: (packId: string, subject: SubjectCode) => void;
 }
 
@@ -73,16 +81,16 @@ const SESSIONS: Array<'ALL' | ExamSession> = [
 
 const YEARS = ['ALL', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019'];
 
-const SPRING = { type: 'spring' as const, stiffness: 480, damping: 36, mass: 0.7 };
+const SPRING = { type: 'spring' as const, stiffness: 450, damping: 35 };
 
 export function ResourceVault({
   activeSubject,
+  isActive = true,
   onSelectSubject,
   bookmarkedPaperIds,
   recentLocalPdfs,
   localPdfScratchpads,
-  initialSection,
-  initialTopicId,
+  jumpRequest,
   initialLocalPdfFiles,
   onClearInitialLocalPdfFiles,
   onToggleBookmark,
@@ -92,15 +100,16 @@ export function ResourceVault({
   onClearRecentPdfs,
   onSaveLocalPdfScratchpad,
   onRecordWeakTopic,
+  onPaperCompleted,
   onLaunchCambrillionPack,
 }: ResourceVaultProps) {
   const subjectMeta = SUBJECTS[activeSubject];
   const [vaultSection, setVaultSection] = useState<VaultSection>(
     initialLocalPdfFiles && initialLocalPdfFiles.length > 0
       ? 'local_pdf'
-      : initialTopicId
+      : jumpRequest?.topicId
         ? 'topicals'
-        : initialSection ?? 'paperbank'
+        : jumpRequest?.section ?? 'paperbank'
   );
   const [topicalMode, setTopicalMode] = useState<'questions' | 'annotated'>('questions');
   const [levelFilter, setLevelFilter] = useState<'ALL' | 'AS' | 'A2'>('ALL');
@@ -109,17 +118,60 @@ export function ResourceVault({
   const [sessionFilter, setSessionFilter] = useState<'ALL' | ExamSession>('ALL');
   const [yearFilter, setYearFilter] = useState('ALL');
   const [variantFilter, setVariantFilter] = useState('ALL');
-  const [topicFilter, setTopicFilter] = useState(initialTopicId || 'ALL');
+  const [topicFilter, setTopicFilter] = useState(jumpRequest?.topicId || 'ALL');
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [localPdfOpen, setLocalPdfOpen] = useState(
-    Boolean(initialLocalPdfFiles && initialLocalPdfFiles.length > 0)
+    Boolean(
+      (initialLocalPdfFiles && initialLocalPdfFiles.length > 0) ||
+        jumpRequest?.openLocalPdfModal
+    )
   );
 
   const [readerState, setReaderState] = useState<{
     paper: PastPaper;
     tab: 'ms' | 'er' | 'scratchpad';
   } | null>(null);
+
+  const prevSubjectRef = useRef<SubjectCode>(activeSubject);
+  const lastJumpReqIdRef = useRef<number>(jumpRequest?.reqId ?? 0);
+
+  // Sync subject-bound filters smoothly without remounting the entire Vault DOM
+  useEffect(() => {
+    if (prevSubjectRef.current === activeSubject) return;
+    prevSubjectRef.current = activeSubject;
+    setComponentFilter('ALL');
+    setTopicFilter('ALL');
+    setLevelFilter('ALL');
+    setSelectedSyllabusTopic(null);
+    setReaderState(null);
+  }, [activeSubject]);
+
+  // Apply explicit navigation jumps (Topicals topic jump, Hero section link, Decoder -> Local PDF)
+  useEffect(() => {
+    if (!jumpRequest || jumpRequest.reqId === lastJumpReqIdRef.current) return;
+    lastJumpReqIdRef.current = jumpRequest.reqId;
+    if (jumpRequest.topicId) {
+      setTopicalMode('questions');
+      setTopicFilter(jumpRequest.topicId);
+      setVaultSection('topicals');
+    } else if (jumpRequest.section) {
+      setTopicFilter('ALL');
+      setVaultSection(jumpRequest.section);
+    }
+    if (jumpRequest.openLocalPdfModal) {
+      setLocalPdfOpen(true);
+    }
+    setSelectedSyllabusTopic(null);
+  }, [jumpRequest]);
+
+  // Open Local PDF modal immediately if files were handed off while Vault is already mounted
+  useEffect(() => {
+    if (initialLocalPdfFiles && initialLocalPdfFiles.length > 0) {
+      setVaultSection('local_pdf');
+      setLocalPdfOpen(true);
+    }
+  }, [initialLocalPdfFiles]);
 
   const filters: VaultFilters = useMemo(
     () => ({
@@ -218,32 +270,43 @@ export function ResourceVault({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3.5">
-      {/* 4-Subject Inline Pill Bar (1-click switcher, wraps cleanly on mobile without sideways scrolling) */}
-      <div
-        role="group"
-        aria-label="Select CAIE subject"
-        className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0"
-      >
-        {SUBJECT_ORDER.map((code) => {
-          const meta = SUBJECTS[code];
-          const active = activeSubject === code;
-          return (
-            <button
-              key={code}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onSelectSubject(code)}
-              className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] sm:text-[12.5px] font-semibold rounded-full transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] ${
-                active
-                  ? 'bg-[#0071E3] text-white shadow-[0_2px_8px_rgba(0,113,227,0.32)] dark:bg-[#0A84FF]'
-                  : 'liquid-glass-track text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10'
-              }`}
-            >
-              <span className="font-mono text-[11px] sm:text-[11.5px] opacity-80">{code}</span>
-              <span>{meta.name}</span>
-            </button>
-          );
-        })}
+      {/* 4-Subject Optical Liquid Glass Dock (1-click switcher, wraps cleanly on narrow screens) */}
+      <div className="shrink-0">
+        <div
+          role="group"
+          aria-label="Select CAIE subject"
+          className="inline-flex flex-wrap items-center gap-0.5 p-1 rounded-2xl sm:rounded-full optical-glass-dock max-w-full"
+        >
+          {SUBJECT_ORDER.map((code) => {
+            const meta = SUBJECTS[code];
+            const active = activeSubject === code;
+            return (
+              <button
+                key={code}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onSelectSubject(code)}
+                className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] sm:text-[12.5px] rounded-full transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] ${
+                  active
+                    ? 'font-semibold text-[#1D1D1F] dark:text-white'
+                    : 'font-medium text-[#48484A] hover:text-[#1D1D1F] dark:text-[#C7C7CC] dark:hover:text-white'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="vault-subject-pill"
+                    transition={SPRING}
+                    className="absolute inset-0 rounded-full optical-glass-pill"
+                  />
+                )}
+                <span className="relative z-10 font-mono text-[11px] sm:text-[11.5px] opacity-80">
+                  {code}
+                </span>
+                <span className="relative z-10">{meta.name}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Compact Header Row */}
@@ -266,7 +329,7 @@ export function ResourceVault({
         </div>
 
         <div
-          className="inline-flex items-center p-0.5 rounded-full liquid-glass-track overflow-x-auto no-scrollbar max-w-full self-start md:self-auto shrink-0"
+          className="inline-flex items-center p-1 rounded-full optical-glass-dock overflow-x-auto no-scrollbar max-w-full self-start md:self-auto shrink-0"
           role="tablist"
           aria-label="Vault sections"
         >
@@ -286,17 +349,17 @@ export function ResourceVault({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setVaultSection(tab.id)}
-                className={`relative px-3.5 py-1.5 text-[12px] font-medium rounded-full transition-colors whitespace-nowrap cursor-pointer ${
+                className={`relative px-3.5 py-1.5 text-[12px] rounded-full transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'text-[#1D1D1F] dark:text-white'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white'
+                    ? 'font-semibold text-[#1D1D1F] dark:text-white'
+                    : 'font-medium text-[#48484A] hover:text-[#1D1D1F] dark:text-[#C7C7CC] dark:hover:text-white'
                 }`}
               >
                 {active && (
                   <motion.span
-                    layoutId="vault-section-pill"
+                    layoutId="vault-subtab-pill"
                     transition={SPRING}
-                    className="absolute inset-0 rounded-full liquid-glass-pill"
+                    className="absolute inset-0 rounded-full optical-glass-pill"
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>
@@ -309,8 +372,10 @@ export function ResourceVault({
       {vaultSection === 'paperbank' ? (
         <PaperBankView
           activeSubject={activeSubject}
+          isActive={isActive}
           onOpenLocalPdf={() => setLocalPdfOpen(true)}
           onOpenDecoderPrefill={onOpenDecoderPrefill}
+          onPaperCompleted={onPaperCompleted}
         />
       ) : vaultSection === 'local_pdf' ? (
         <div className="apple-card flex-1 min-h-0 rounded-[20px] p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-5 overflow-y-auto">
@@ -1047,6 +1112,7 @@ export function ResourceVault({
         <SplitReaderModal
           paper={readerState.paper}
           initialTab={readerState.tab}
+          isActive={isActive}
           isBookmarked={bookmarkedPaperIds.includes(readerState.paper.id)}
           onToggleBookmark={onToggleBookmark}
           onClose={() => setReaderState(null)}
@@ -1060,6 +1126,7 @@ export function ResourceVault({
       {localPdfOpen && (
         <LocalPdfWorkspace
           activeSubject={activeSubject}
+          isActive={isActive}
           recentLocalPdfs={recentLocalPdfs}
           scratchpads={localPdfScratchpads}
           initialFiles={initialLocalPdfFiles}
@@ -1081,6 +1148,7 @@ export function ResourceVault({
 
       <SyllabusTopicDrawer
         topic={selectedSyllabusTopic}
+        isActive={isActive}
         onClose={() => setSelectedSyllabusTopic(null)}
         onSendToDecoder={onOpenDecoderPrefill}
         onLaunchCambrillionPack={onLaunchCambrillionPack}

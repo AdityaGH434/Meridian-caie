@@ -16,6 +16,7 @@ import { FormattedSciText } from '../ui/FormattedSciText';
 
 interface SyllabusTopicDrawerProps {
   topic: SyllabusTopic | null;
+  isActive?: boolean;
   onClose: () => void;
   onSendToDecoder: (prefill: DecoderPrefill) => void;
   onLaunchCambrillionPack: (packId: string, subject: SubjectCode) => void;
@@ -24,13 +25,14 @@ interface SyllabusTopicDrawerProps {
 
 export function SyllabusTopicDrawer({
   topic,
+  isActive = true,
   onClose,
   onSendToDecoder,
   onLaunchCambrillionPack,
   onFilterTopicals,
 }: SyllabusTopicDrawerProps) {
   useEffect(() => {
-    if (!topic) return;
+    if (!isActive || !topic) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -39,7 +41,7 @@ export function SyllabusTopicDrawer({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [topic, onClose]);
+  }, [isActive, topic, onClose]);
 
   const handleGradeInDecoder = () => {
     if (!topic) return;

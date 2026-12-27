@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { SubjectCode } from '../../types/caie';
+import type { CambrillionCompletionMeta } from '../../utils/caieLogic';
 import { CambrillionPortal } from './CambrillionPortal';
 import { ShareCardModal } from './ShareCardModal';
 
@@ -13,7 +14,11 @@ interface DailyBlitzProps {
   exitLabel?: string;
   onSelectSubject: (code: SubjectCode) => void;
   onExitPortal: () => void;
-  onCompleteCambrillion: (totalScore: number, xpEarned: number) => void;
+  onCompleteCambrillion: (
+    totalScore: number,
+    xpEarned: number,
+    meta?: CambrillionCompletionMeta
+  ) => void;
 }
 
 export function DailyBlitz({

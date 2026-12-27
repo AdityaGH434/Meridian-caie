@@ -24,9 +24,8 @@ const WORKSPACES: Array<{ id: WorkspaceId; label: string }> = [
 
 const SPRING = {
   type: 'spring' as const,
-  stiffness: 480,
-  damping: 36,
-  mass: 0.7,
+  stiffness: 450,
+  damping: 35,
 };
 
 export function TopNav({
@@ -59,10 +58,10 @@ export function TopNav({
           <span>Meridian CAIE</span>
         </button>
 
-        {/* Zone 2: Center Apple Liquid Glass Segmented Pill Switcher (Desktop md+) */}
+        {/* Zone 2: Center Optical Liquid Glass Segmented Pill Switcher (Desktop md+) */}
         <nav
           aria-label="Workspaces"
-          className="hidden md:inline-flex items-center p-0.5 rounded-full liquid-glass-track shrink-0"
+          className="hidden md:inline-flex items-center p-1 rounded-full optical-glass-dock shrink-0"
         >
           {WORKSPACES.map((ws) => {
             const active = !heroMode && activeWorkspace === ws.id;
@@ -72,17 +71,17 @@ export function TopNav({
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => onSelectWorkspace(ws.id)}
-                className={`relative px-3.5 py-1 text-[12px] font-medium rounded-full whitespace-nowrap shrink-0 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] ${
+                className={`relative px-3.5 py-1 text-[12px] rounded-full whitespace-nowrap shrink-0 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] ${
                   active
-                    ? 'text-[#1D1D1F] dark:text-white'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white'
+                    ? 'font-semibold text-[#1D1D1F] dark:text-white'
+                    : 'font-medium text-[#48484A] hover:text-[#1D1D1F] dark:text-[#C7C7CC] dark:hover:text-white'
                 }`}
               >
                 {active && (
                   <motion.span
-                    layoutId="apple-nav-pill"
+                    layoutId="topnav-active-pill"
                     transition={SPRING}
-                    className="absolute inset-0 rounded-full liquid-glass-pill"
+                    className="absolute inset-0 rounded-full optical-glass-pill"
                   />
                 )}
                 <span className="relative z-10">{ws.label}</span>
@@ -98,12 +97,11 @@ export function TopNav({
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            aria-label="Open quick switcher (Command K)"
-            title="Quick Jump (⌘K)"
-            className={`${heroMode ? 'hidden sm:inline-flex' : 'inline-flex'} h-7 items-center gap-1.5 rounded-full liquid-glass-track px-2.5 text-[11.5px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.14] transition-all whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]`}
+            aria-label="Search"
+            title="Search"
+            className={`${heroMode ? 'hidden sm:inline-flex' : 'inline-flex'} h-7 w-7 items-center justify-center rounded-full liquid-glass-track text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.14] transition-all shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]`}
           >
             <Search className="h-3.5 w-3.5" />
-            <span className="hidden lg:inline font-mono text-[10.5px] font-semibold">⌘K</span>
           </button>
 
           {/* Hero Mode: Launch App / Skip to Workspace CTA */}
@@ -150,7 +148,7 @@ export function TopNav({
       <div className="md:hidden px-4 pb-2 pt-0.5 flex justify-center">
         <nav
           aria-label="Mobile workspaces"
-          className="inline-flex w-full max-w-sm items-center p-0.5 rounded-full liquid-glass-track"
+          className="inline-flex w-full max-w-sm items-center p-1 rounded-full optical-glass-dock"
         >
           {WORKSPACES.map((ws) => {
             const active = !heroMode && activeWorkspace === ws.id;
@@ -160,17 +158,17 @@ export function TopNav({
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => onSelectWorkspace(ws.id)}
-                className={`relative flex-1 py-1 text-[11.5px] font-medium rounded-full whitespace-nowrap transition-colors ${
+                className={`relative flex-1 py-1 text-[11.5px] rounded-full whitespace-nowrap transition-colors ${
                   active
-                    ? 'text-[#1D1D1F] dark:text-white'
-                    : 'text-[#6E6E73] dark:text-[#A1A1A6]'
+                    ? 'font-semibold text-[#1D1D1F] dark:text-white'
+                    : 'font-medium text-[#48484A] dark:text-[#C7C7CC]'
                 }`}
               >
                 {active && (
                   <motion.span
-                    layoutId="apple-mobile-nav-pill"
+                    layoutId="topnav-mobile-active-pill"
                     transition={SPRING}
-                    className="absolute inset-0 rounded-full liquid-glass-pill"
+                    className="absolute inset-0 rounded-full optical-glass-pill"
                   />
                 )}
                 <span className="relative z-10">{ws.label}</span>

@@ -240,17 +240,175 @@ export function buildPriorityRevisionList(
     .sort((a, b) => a.masteryPct - b.masteryPct || b.marksAvailable - a.marksAvailable);
 }
 
+export const PAPER_COMPLETE_XP = 25;
+
+export function getLocalDateKey(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function diffLocalCalendarDays(fromKey: string, toKey: string): number | null {
+  const matchFrom = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fromKey);
+  const matchTo = /^(\d{4})-(\d{2})-(\d{2})$/.exec(toKey);
+  if (!matchFrom || !matchTo) return null;
+  const fromUtc = Date.UTC(Number(matchFrom[1]), Number(matchFrom[2]) - 1, Number(matchFrom[3]));
+  const toUtc = Date.UTC(Number(matchTo[1]), Number(matchTo[2]) - 1, Number(matchTo[3]));
+  return Math.round((toUtc - fromUtc) / 86_400_000);
+}
+
+export function normalizeStreakForToday(
+  streakDays: number,
+  lastActiveDate: string,
+  todayKey: string = getLocalDateKey()
+): number {
+  const cleanStreak = Math.max(0, Math.floor(Number(streakDays) || 0));
+  if (cleanStreak === 0 || !lastActiveDate) return 0;
+  const diff = diffLocalCalendarDays(lastActiveDate, todayKey);
+  if (diff === 0 || diff === 1) {
+    return cleanStreak;
+  }
+  return 0;
+}
+
+export function applyDailyStreakActivity(
+  state: WorkspaceState,
+  todayKey: string = getLocalDateKey()
+): WorkspaceState {
+  const cleanStreak = Math.max(0, Math.floor(Number(state.streakDays) || 0));
+  const diff = state.lastActiveDate
+    ? diffLocalCalendarDays(state.lastActiveDate, todayKey)
+    : null;
+
+  if (diff === 0) {
+    return {
+      ...state,
+      streakDays: Math.max(1, cleanStreak),
+      lastActiveDate: todayKey,
+    };
+  }
+  if (diff === 1 && cleanStreak > 0) {
+    return {
+      ...state,
+      streakDays: cleanStreak + 1,
+      lastActiveDate: todayKey,
+    };
+  }
+  return {
+    ...state,
+    streakDays: 1,
+    lastActiveDate: todayKey,
+  };
+}
+
+export interface CambrillionCompletionMeta {
+  isDaily?: boolean;
+  updateBestScore?: boolean;
+  runId?: string;
+  todayKey?: string;
+}
+
+export function recordCambrillionCompletion(
+  state: WorkspaceState,
+  totalScore: number,
+  xpEarned: number,
+  meta: CambrillionCompletionMeta = {}
+): WorkspaceState {
+  const runId = meta.runId?.trim();
+  const awardedRuns = state.rewardedRunIds ?? [];
+  if (runId && awardedRuns.includes(runId)) {
+    return state;
+  }
+
+  const safeXp = Math.max(0, Math.round(xpEarned));
+  const nextRewardedRuns = runId ? [...awardedRuns, runId].slice(-80) : awardedRuns;
+  const nextBestScore =
+    meta.updateBestScore === false
+      ? state.cambrillionBestScore
+      : state.cambrillionBestScore == null
+        ? totalScore
+        : Math.max(state.cambrillionBestScore, totalScore);
+
+  const updated: WorkspaceState = {
+    ...state,
+    totalXp: Math.max(0, state.totalXp) + safeXp,
+    rewardedRunIds: nextRewardedRuns,
+    cambrillionBestScore: nextBestScore,
+  };
+
+  if (meta.isDaily) {
+    return applyDailyStreakActivity(updated, meta.todayKey ?? getLocalDateKey());
+  }
+  return updated;
+}
+
+export function recordPaperCompletion(
+  state: WorkspaceState,
+  paperId: string,
+  todayKey: string = getLocalDateKey()
+): WorkspaceState {
+  if (!paperId) return state;
+  const rewardedPapers = state.rewardedPaperIds ?? [];
+  if (rewardedPapers.includes(paperId)) {
+    return state;
+  }
+
+  const updated: WorkspaceState = {
+    ...state,
+    totalXp: Math.max(0, state.totalXp) + PAPER_COMPLETE_XP,
+    rewardedPaperIds: [...rewardedPapers, paperId],
+  };
+
+  return applyDailyStreakActivity(updated, todayKey);
+}
+
+export function recordDecoderResult(
+  state: WorkspaceState,
+  params: {
+    topicId: string;
+    subject: SubjectCode;
+    marksEarned: number;
+    marksAvailable: number;
+    todayKey?: string;
+    nowIso?: string;
+  }
+): WorkspaceState {
+  const safeEarned = Math.max(0, params.marksEarned);
+  const nextWeakTopics = params.topicId
+    ? updateWeakTopicStats(
+        state.weakTopics,
+        params.topicId,
+        params.subject,
+        safeEarned,
+        params.marksAvailable,
+        params.nowIso
+      )
+    : state.weakTopics;
+
+  const updated: WorkspaceState = {
+    ...state,
+    totalXp: Math.max(0, state.totalXp) + safeEarned * 15,
+    weakTopics: nextWeakTopics,
+  };
+
+  return applyDailyStreakActivity(updated, params.todayKey ?? getLocalDateKey());
+}
+
 export function buildDefaultWorkspaceState(): WorkspaceState {
   return {
     activeSubject: '9701',
     activeWorkspace: 'blitz',
     theme: 'light',
     bookmarkedPaperIds: ['paper-9701-22-mj-24', 'paper-9709-12-mj-24'],
-    streakDays: 6,
-    totalXp: 1240,
-    lastActiveDate: new Date().toISOString().slice(0, 10),
-    blitzBestScore: 4,
-    thresholdBestStreak: 5,
+    streakDays: 0,
+    totalXp: 0,
+    lastActiveDate: '',
+    progressResetV1: true,
+    rewardedPaperIds: [],
+    rewardedRunIds: [],
+    blitzBestScore: 0,
+    thresholdBestStreak: 0,
     weakTopics: {
       '9701-15': {
         topicId: '9701-15',

@@ -31,8 +31,10 @@ import { ErTrapsModal } from './ErTrapsModal';
 
 interface PaperBankViewProps {
   activeSubject: SubjectCode;
+  isActive?: boolean;
   onOpenLocalPdf: () => void;
   onOpenDecoderPrefill: (prefill: DecoderPrefill) => void;
+  onPaperCompleted?: (paperId: string) => void;
 }
 
 const SESSIONS: Array<'ALL' | ExamSession> = [
@@ -44,8 +46,10 @@ const SESSIONS: Array<'ALL' | ExamSession> = [
 
 export function PaperBankView({
   activeSubject,
+  isActive = true,
   onOpenLocalPdf,
   onOpenDecoderPrefill,
+  onPaperCompleted,
 }: PaperBankViewProps) {
   const [selectedComponents, setSelectedComponents] = useState<string[]>([]);
   const [selectedSessions, setSelectedSessions] = useState<ExamSession[]>([]);
@@ -60,10 +64,12 @@ export function PaperBankView({
   const [completedIds, setCompletedIds] = useState<string[]>(() => loadCompletedPaperIds());
   const [openMoreMenuId, setOpenMoreMenuId] = useState<string | null>(null);
   const [openThresholdId, setOpenThresholdId] = useState<string | null>(null);
+  const [hoveredThresholdId, setHoveredThresholdId] = useState<string | null>(null);
   const [copiedFileNameId, setCopiedFileNameId] = useState<string | null>(null);
   const [erTrapEntry, setErTrapEntry] = useState<PaperBankEntry | null>(null);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setSelectedComponents([]);
@@ -73,13 +79,22 @@ export function PaperBankView({
     setOpenDropdown(null);
     setOpenMoreMenuId(null);
     setOpenThresholdId(null);
+    setHoveredThresholdId(null);
   }, [activeSubject]);
 
   useEffect(() => {
+    if (!isActive) {
+      setOpenDropdown(null);
+      setOpenMoreMenuId(null);
+      setOpenThresholdId(null);
+      setHoveredThresholdId(null);
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpenMoreMenuId(null);
         setOpenThresholdId(null);
+        setHoveredThresholdId(null);
         setOpenDropdown(null);
       }
     };
@@ -93,6 +108,14 @@ export function PaperBankView({
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('click', onClick);
+    };
+  }, [isActive]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
     };
   }, []);
 
@@ -221,20 +244,23 @@ export function PaperBankView({
     searchQuery.trim().length > 0;
 
   const toggleCompleted = (paperId: string) => {
-    setCompletedIds((prev) => {
-      const next = prev.includes(paperId)
-        ? prev.filter((id) => id !== paperId)
-        : [...prev, paperId];
-      saveCompletedPaperIds(next);
-      return next;
-    });
+    const alreadyCompleted = completedIds.includes(paperId);
+    const next = alreadyCompleted
+      ? completedIds.filter((id) => id !== paperId)
+      : [...completedIds, paperId];
+    setCompletedIds(next);
+    saveCompletedPaperIds(next);
+    if (!alreadyCompleted) {
+      onPaperCompleted?.(paperId);
+    }
   };
 
   const handleCopyFileName = async (entry: PaperBankEntry) => {
     try {
       await navigator.clipboard.writeText(entry.files.qp);
       setCopiedFileNameId(entry.id);
-      setTimeout(() => setCopiedFileNameId(null), 1800);
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedFileNameId(null), 1800);
     } catch {
       // ignore
     }
@@ -810,7 +836,7 @@ export function PaperBankView({
           ).map(([sectionTitle, entries, showSessionInMeta]) => (
             <div
               key={sectionTitle}
-              className="rounded-[22px] bg-white/75 dark:bg-zinc-900/65 backdrop-blur-2xl border border-black/[0.06] dark:border-white/[0.1] shadow-[0_12px_36px_-10px_rgba(0,0,0,0.06)]"
+              className="rounded-[22px] bg-white/90 dark:bg-zinc-900/88 border border-black/[0.06] dark:border-white/[0.1] shadow-[0_12px_36px_-10px_rgba(0,0,0,0.06)]"
             >
               {/* Section / Session Card Header */}
               <div className="px-5 py-3 rounded-t-[22px] border-b border-black/[0.05] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] flex items-center justify-between gap-2">
@@ -828,6 +854,7 @@ export function PaperBankView({
                   const solved = completedSet.has(entry.id);
                   const moreMenuOpen = openMoreMenuId === entry.id;
                   const thresholdOpen = openThresholdId === entry.id;
+                  const thresholdVisible = thresholdOpen || hoveredThresholdId === entry.id;
                   const isCopied = copiedFileNameId === entry.id;
 
                   const thresholdPillClass =
@@ -848,7 +875,7 @@ export function PaperBankView({
                     <div
                       key={entry.id}
                       className={`relative py-3.5 px-5 last:rounded-b-[22px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-black/[0.015] dark:hover:bg-white/[0.03] hover:z-20 focus-within:z-20 transition-colors ${
-                        moreMenuOpen || thresholdOpen ? 'z-30' : ''
+                        moreMenuOpen || thresholdVisible ? 'z-30' : ''
                       }`}
                     >
                       {/* Left: Checkbox + Code + Filename + Component Label */}
@@ -898,7 +925,19 @@ export function PaperBankView({
                         {entry.hasVerifiedThreshold &&
                         entry.verifiedThresholdA != null &&
                         entry.verifiedThresholds ? (
-                          <div className="relative group/gt">
+                          <div
+                            className="relative"
+                            onMouseEnter={() => setHoveredThresholdId(entry.id)}
+                            onMouseLeave={() =>
+                              setHoveredThresholdId((prev) => (prev === entry.id ? null : prev))
+                            }
+                            onFocus={() => setHoveredThresholdId(entry.id)}
+                            onBlur={(e) => {
+                              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                                setHoveredThresholdId((prev) => (prev === entry.id ? null : prev));
+                              }
+                            }}
+                          >
                             <button
                               type="button"
                               onClick={(e) => {
@@ -923,74 +962,72 @@ export function PaperBankView({
                               )}
                             </button>
 
-                            <div
-                              role="region"
-                              aria-label={`Threshold breakdown for ${entry.paperCode}`}
-                              onClick={(e) => e.stopPropagation()}
-                              className={`absolute left-0 top-full mt-1.5 z-40 w-[252px] rounded-[14px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border border-black/10 dark:border-white/15 shadow-xl p-2.5 transition-opacity duration-150 ${
-                                thresholdOpen
-                                  ? 'opacity-100 pointer-events-auto'
-                                  : 'opacity-0 pointer-events-none group-hover/gt:opacity-100 group-hover/gt:pointer-events-auto group-focus-within/gt:opacity-100'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between text-[10.5px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1.5">
-                                <span className="font-mono">{entry.paperCode}</span>
-                                <span className="font-mono tabular-nums">
-                                  Max {entry.verifiedThresholds.max}
-                                </span>
-                              </div>
-                              <div className="grid grid-cols-5 gap-1 text-center font-mono">
-                                {(
-                                  [
-                                    ['A', entry.verifiedThresholds.a],
-                                    ['B', entry.verifiedThresholds.b],
-                                    ['C', entry.verifiedThresholds.c],
-                                    ['D', entry.verifiedThresholds.d],
-                                    ['E', entry.verifiedThresholds.e],
-                                  ] as const
-                                ).map(([grade, mark]) => (
-                                  <div
-                                    key={grade}
-                                    className="rounded-lg bg-black/[0.04] dark:bg-white/[0.07] py-1 px-1"
-                                  >
-                                    <div className="text-[10px] font-bold text-[#6E6E73] dark:text-[#98989D]">
-                                      {grade}
-                                    </div>
-                                    <div className="text-[12px] font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
-                                      {mark}
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                              {entry.thresholdComponentAvgPct != null &&
-                                entry.thresholdDeltaPct != null &&
-                                entry.thresholdTier != null && (
-                                  <div className="mt-2 pt-1.5 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[10.5px] font-mono tabular-nums text-[#6E6E73] dark:text-[#98989D]">
-                                    <span>
-                                      {entry.shortComponent} avg: {entry.thresholdComponentAvgPct}%
-                                    </span>
-                                    <span
-                                      className={
-                                        entry.thresholdTier === 'lower'
-                                          ? 'text-rose-600 dark:text-rose-400 font-semibold'
-                                          : entry.thresholdTier === 'higher'
-                                            ? 'text-sky-600 dark:text-sky-400 font-semibold'
-                                            : 'font-semibold'
-                                      }
+                            {thresholdVisible && (
+                              <div
+                                role="region"
+                                aria-label={`Threshold breakdown for ${entry.paperCode}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="absolute left-0 top-full mt-1.5 z-40 w-[252px] rounded-[14px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border border-black/10 dark:border-white/15 shadow-xl p-2.5"
+                              >
+                                <div className="flex items-center justify-between text-[10.5px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1.5">
+                                  <span className="font-mono">{entry.paperCode}</span>
+                                  <span className="font-mono tabular-nums">
+                                    Max {entry.verifiedThresholds.max}
+                                  </span>
+                                </div>
+                                <div className="grid grid-cols-5 gap-1 text-center font-mono">
+                                  {(
+                                    [
+                                      ['A', entry.verifiedThresholds.a],
+                                      ['B', entry.verifiedThresholds.b],
+                                      ['C', entry.verifiedThresholds.c],
+                                      ['D', entry.verifiedThresholds.d],
+                                      ['E', entry.verifiedThresholds.e],
+                                    ] as const
+                                  ).map(([grade, mark]) => (
+                                    <div
+                                      key={grade}
+                                      className="rounded-lg bg-black/[0.04] dark:bg-white/[0.07] py-1 px-1"
                                     >
-                                      {entry.thresholdDeltaPct > 0
-                                        ? `+${entry.thresholdDeltaPct}%`
-                                        : `${entry.thresholdDeltaPct}%`}{' '}
-                                      ·{' '}
-                                      {entry.thresholdTier === 'lower'
-                                        ? 'Tougher'
-                                        : entry.thresholdTier === 'higher'
-                                          ? 'Higher'
-                                          : 'Standard'}
-                                    </span>
-                                  </div>
-                                )}
-                            </div>
+                                      <div className="text-[10px] font-bold text-[#6E6E73] dark:text-[#98989D]">
+                                        {grade}
+                                      </div>
+                                      <div className="text-[12px] font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                        {mark}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                                {entry.thresholdComponentAvgPct != null &&
+                                  entry.thresholdDeltaPct != null &&
+                                  entry.thresholdTier != null && (
+                                    <div className="mt-2 pt-1.5 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[10.5px] font-mono tabular-nums text-[#6E6E73] dark:text-[#98989D]">
+                                      <span>
+                                        {entry.shortComponent} avg: {entry.thresholdComponentAvgPct}%
+                                      </span>
+                                      <span
+                                        className={
+                                          entry.thresholdTier === 'lower'
+                                            ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                                            : entry.thresholdTier === 'higher'
+                                              ? 'text-sky-600 dark:text-sky-400 font-semibold'
+                                              : 'font-semibold'
+                                        }
+                                      >
+                                        {entry.thresholdDeltaPct > 0
+                                          ? `+${entry.thresholdDeltaPct}%`
+                                          : `${entry.thresholdDeltaPct}%`}{' '}
+                                        ·{' '}
+                                        {entry.thresholdTier === 'lower'
+                                          ? 'Tougher'
+                                          : entry.thresholdTier === 'higher'
+                                            ? 'Higher'
+                                            : 'Standard'}
+                                      </span>
+                                    </div>
+                                  )}
+                              </div>
+                            )}
                           </div>
                         ) : (
                           <a
@@ -1104,6 +1141,7 @@ export function PaperBankView({
       {erTrapEntry && (
         <ErTrapsModal
           entry={erTrapEntry}
+          isActive={isActive}
           onClose={() => setErTrapEntry(null)}
           onPracticeInDecoder={onOpenDecoderPrefill}
         />

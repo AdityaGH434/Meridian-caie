@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { TopNav } from './components/layout/TopNav';
 import {
@@ -6,7 +6,11 @@ import {
   type PaletteAction,
 } from './components/layout/CommandPalette';
 import { HeroLandingView } from './components/home/HeroLandingView';
-import { ResourceVault, type VaultSection } from './components/vault/ResourceVault';
+import {
+  ResourceVault,
+  type VaultJumpRequest,
+  type VaultSection,
+} from './components/vault/ResourceVault';
 import {
   MarkSchemeDecoder,
   type DecoderPrefill,
@@ -24,7 +28,13 @@ import type {
   WorkspaceId,
   WorkspaceState,
 } from './types/caie';
-import { updateWeakTopicStats } from './utils/caieLogic';
+import {
+  recordCambrillionCompletion,
+  recordDecoderResult,
+  recordPaperCompletion,
+  updateWeakTopicStats,
+  type CambrillionCompletionMeta,
+} from './utils/caieLogic';
 import { upsertRecentLocalPdf } from './utils/pdfParser';
 import { storageAdapter } from './utils/storage';
 
@@ -32,17 +42,38 @@ export default function App() {
   const [state, setState] = useState<WorkspaceState>(() => storageAdapter.load());
   const [showHero, setShowHero] = useState<boolean>(true);
   const [pendingPdfFiles, setPendingPdfFiles] = useState<File[] | null>(null);
-  const [decoderPrefill, setDecoderPrefill] = useState<DecoderPrefill | null>(null);
-  const [vaultTopicPreset, setVaultTopicPreset] = useState<string | undefined>(undefined);
-  const [vaultSectionPreset, setVaultSectionPreset] = useState<VaultSection | undefined>(undefined);
+  const [decoderPrefillReq, setDecoderPrefillReq] = useState<{
+    prefill: DecoderPrefill;
+    reqId: number;
+  } | null>(null);
+  const [vaultJumpReq, setVaultJumpReq] = useState<VaultJumpRequest | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [packJump, setPackJump] = useState<{ id: string; req: number } | null>(null);
   const [drillJump, setDrillJump] = useState<{ id: QuickDrillId; req: number } | null>(null);
   const [lastStudyWorkspace, setLastStudyWorkspace] = useState<Exclude<WorkspaceId, 'blitz'>>('vault');
+  const [visitedWorkspaces, setVisitedWorkspaces] = useState<
+    Record<Exclude<WorkspaceId, 'blitz'>, boolean>
+  >({
+    vault: false,
+    decoder: false,
+    studio: false,
+  });
+  const prefillSeqRef = useRef(0);
+  const vaultJumpSeqRef = useRef(0);
   const prefersReducedMotion = useReducedMotion();
   const cambrillionActive = !showHero && state.activeWorkspace === 'blitz';
   const underlyingWorkspace: Exclude<WorkspaceId, 'blitz'> =
     state.activeWorkspace === 'blitz' ? lastStudyWorkspace : state.activeWorkspace;
+  const isVaultActive = !showHero && !cambrillionActive && underlyingWorkspace === 'vault';
+  const isDecoderActive = !showHero && !cambrillionActive && underlyingWorkspace === 'decoder';
+  const isStudioActive = !showHero && !cambrillionActive && underlyingWorkspace === 'studio';
+
+  useEffect(() => {
+    if (showHero) return;
+    setVisitedWorkspaces((prev) =>
+      prev[underlyingWorkspace] ? prev : { ...prev, [underlyingWorkspace]: true }
+    );
+  }, [showHero, underlyingWorkspace]);
 
   // Global Cmd+K / Ctrl+K Spotlight shortcut
   useEffect(() => {
@@ -74,8 +105,25 @@ export default function App() {
     }
   }, [state, showHero]);
 
+  const triggerDecoderPrefill = useCallback((prefill: DecoderPrefill) => {
+    prefillSeqRef.current += 1;
+    setDecoderPrefillReq({ prefill, reqId: prefillSeqRef.current });
+  }, []);
+
+  const triggerVaultJump = useCallback(
+    (opts: { section?: VaultSection; topicId?: string; openLocalPdfModal?: boolean }) => {
+      vaultJumpSeqRef.current += 1;
+      setVaultJumpReq({
+        section: opts.section,
+        topicId: opts.topicId,
+        openLocalPdfModal: opts.openLocalPdfModal,
+        reqId: vaultJumpSeqRef.current,
+      });
+    },
+    []
+  );
+
   const handleSelectSubject = useCallback((code: SubjectCode) => {
-    setVaultTopicPreset(undefined);
     setState((prev) => ({ ...prev, activeSubject: code }));
   }, []);
 
@@ -85,10 +133,6 @@ export default function App() {
 
   const handleSelectWorkspace = useCallback((ws: WorkspaceId) => {
     setShowHero(false);
-    if (ws !== 'vault') {
-      setVaultTopicPreset(undefined);
-      setVaultSectionPreset(undefined);
-    }
     if (ws !== 'blitz') {
       setLastStudyWorkspace(ws);
     }
@@ -100,64 +144,71 @@ export default function App() {
     if (files && files.length > 0) {
       setPendingPdfFiles(files);
     }
+    if (ws !== 'blitz') {
+      setLastStudyWorkspace(ws);
+    }
     setState((prev) => ({ ...prev, activeWorkspace: ws }));
   }, []);
 
-  const handlePaletteExecute = useCallback((action: PaletteAction) => {
-    if (action.type === 'home') {
-      setShowHero(true);
-      return;
-    }
-    setShowHero(false);
-    if (action.type === 'workspace') {
-      if (action.workspace !== 'vault') {
-        setVaultTopicPreset(undefined);
-        setVaultSectionPreset(undefined);
+  const handlePaletteExecute = useCallback(
+    (action: PaletteAction) => {
+      if (action.type === 'home') {
+        setShowHero(true);
+        return;
       }
-      setState((prev) => ({ ...prev, activeWorkspace: action.workspace }));
-      return;
-    }
-    if (action.type === 'topic') {
-      setVaultTopicPreset(action.topicId);
-      setVaultSectionPreset('topicals');
-      setState((prev) => ({
-        ...prev,
-        activeSubject: action.subject,
-        activeWorkspace: 'vault',
-      }));
-      return;
-    }
-    if (action.type === 'pack') {
-      setPackJump({ id: action.packId, req: Date.now() });
-      setState((prev) => ({
-        ...prev,
-        activeSubject: action.subject,
-        activeWorkspace: 'blitz',
-      }));
-      return;
-    }
-    if (action.type === 'studio_drill') {
-      setDrillJump({ id: action.drill, req: Date.now() });
-      setState((prev) => ({ ...prev, activeWorkspace: 'studio' }));
-      return;
-    }
-    if (action.type === 'decoder_query') {
-      setDecoderPrefill({
-        subject: action.subject || state.activeSubject,
-        paperCode: 'Spotlight Query',
-        topicId: '',
-        marksAvailable: 4,
-        questionText: action.queryText,
-        markSchemeText: '',
-      });
-      setState((prev) => ({
-        ...prev,
-        activeSubject: action.subject || prev.activeSubject,
-        activeWorkspace: 'decoder',
-      }));
-      return;
-    }
-  }, []);
+      setShowHero(false);
+      if (action.type === 'workspace') {
+        if (action.workspace !== 'blitz') {
+          setLastStudyWorkspace(action.workspace);
+        }
+        setState((prev) => ({ ...prev, activeWorkspace: action.workspace }));
+        return;
+      }
+      if (action.type === 'topic') {
+        setLastStudyWorkspace('vault');
+        triggerVaultJump({ section: 'topicals', topicId: action.topicId });
+        setState((prev) => ({
+          ...prev,
+          activeSubject: action.subject,
+          activeWorkspace: 'vault',
+        }));
+        return;
+      }
+      if (action.type === 'pack') {
+        setPackJump({ id: action.packId, req: Date.now() });
+        setState((prev) => ({
+          ...prev,
+          activeSubject: action.subject,
+          activeWorkspace: 'blitz',
+        }));
+        return;
+      }
+      if (action.type === 'studio_drill') {
+        setLastStudyWorkspace('studio');
+        setDrillJump({ id: action.drill, req: Date.now() });
+        setState((prev) => ({ ...prev, activeWorkspace: 'studio' }));
+        return;
+      }
+      if (action.type === 'decoder_query') {
+        setLastStudyWorkspace('decoder');
+        triggerDecoderPrefill({
+          subject: action.subject || state.activeSubject,
+          paperCode: 'Spotlight Query',
+          topicId: '',
+          marksAvailable: 4,
+          questionText: action.queryText,
+          markSchemeText: '',
+        });
+        setState((prev) => ({
+          ...prev,
+          activeSubject: action.subject || prev.activeSubject,
+          activeWorkspace: 'decoder',
+        }));
+        return;
+      }
+    },
+    [state.activeSubject, triggerDecoderPrefill, triggerVaultJump]
+  );
 
   const handleClearPendingPdfFiles = useCallback(() => {
     setPendingPdfFiles(null);
@@ -182,33 +233,41 @@ export default function App() {
     });
   }, []);
 
-  const handleSendToDecoder = useCallback((question: PaperQuestion, paper: PastPaper) => {
-    const msSummary = question.markScheme
-      .map((m) => `${m.code}: ${m.criterion}`)
-      .join(' ');
-    setDecoderPrefill({
-      subject: paper.subject,
-      paperCode: `${paper.paperCode} ${question.number}`,
-      topicId: question.topicId,
-      marksAvailable: question.marks,
-      questionText: question.prompt,
-      markSchemeText: msSummary,
-    });
-    setState((prev) => ({
-      ...prev,
-      activeSubject: paper.subject,
-      activeWorkspace: 'decoder',
-    }));
-  }, []);
+  const handleSendToDecoder = useCallback(
+    (question: PaperQuestion, paper: PastPaper) => {
+      const msSummary = question.markScheme
+        .map((m) => `${m.code}: ${m.criterion}`)
+        .join(' ');
+      setLastStudyWorkspace('decoder');
+      triggerDecoderPrefill({
+        subject: paper.subject,
+        paperCode: `${paper.paperCode} ${question.number}`,
+        topicId: question.topicId,
+        marksAvailable: question.marks,
+        questionText: question.prompt,
+        markSchemeText: msSummary,
+      });
+      setState((prev) => ({
+        ...prev,
+        activeSubject: paper.subject,
+        activeWorkspace: 'decoder',
+      }));
+    },
+    [triggerDecoderPrefill]
+  );
 
-  const handleOpenDecoderPrefill = useCallback((prefill: DecoderPrefill) => {
-    setDecoderPrefill(prefill);
-    setState((prev) => ({
-      ...prev,
-      activeSubject: prefill.subject,
-      activeWorkspace: 'decoder',
-    }));
-  }, []);
+  const handleOpenDecoderPrefill = useCallback(
+    (prefill: DecoderPrefill) => {
+      setLastStudyWorkspace('decoder');
+      triggerDecoderPrefill(prefill);
+      setState((prev) => ({
+        ...prev,
+        activeSubject: prefill.subject,
+        activeWorkspace: 'decoder',
+      }));
+    },
+    [triggerDecoderPrefill]
+  );
 
   const handleLogRecentPdf = useCallback((entry: RecentLocalPdf) => {
     setState((prev) => ({
@@ -234,6 +293,10 @@ export default function App() {
     }));
   }, []);
 
+  const handlePaperCompleted = useCallback((paperId: string) => {
+    setState((prev) => recordPaperCompletion(prev, paperId));
+  }, []);
+
   const handleRecordDecoderResult = useCallback(
     (
       topicId: string,
@@ -241,31 +304,21 @@ export default function App() {
       marksEarned: number,
       marksAvailable: number
     ) => {
-      setState((prev) => ({
-        ...prev,
-        totalXp: prev.totalXp + marksEarned * 15,
-        weakTopics: updateWeakTopicStats(
-          prev.weakTopics,
+      setState((prev) =>
+        recordDecoderResult(prev, {
           topicId,
           subject,
           marksEarned,
-          marksAvailable
-        ),
-      }));
+          marksAvailable,
+        })
+      );
     },
     []
   );
 
   const handleCompleteCambrillion = useCallback(
-    (totalScore: number, xpEarned: number) => {
-      setState((prev) => ({
-        ...prev,
-        totalXp: prev.totalXp + xpEarned,
-        cambrillionBestScore:
-          prev.cambrillionBestScore == null
-            ? totalScore
-            : Math.max(prev.cambrillionBestScore, totalScore),
-      }));
+    (totalScore: number, xpEarned: number, meta?: CambrillionCompletionMeta) => {
+      setState((prev) => recordCambrillionCompletion(prev, totalScore, xpEarned, meta));
     },
     []
   );
@@ -308,16 +361,19 @@ export default function App() {
     }));
   }, []);
 
-  const handleOpenTopicalInVault = useCallback((topicId: string) => {
-    const topic = getTopicById(topicId);
-    setVaultTopicPreset(topicId);
-    setVaultSectionPreset('topicals');
-    setState((prev) => ({
-      ...prev,
-      activeSubject: topic ? topic.subject : prev.activeSubject,
-      activeWorkspace: 'vault',
-    }));
-  }, []);
+  const handleOpenTopicalInVault = useCallback(
+    (topicId: string) => {
+      const topic = getTopicById(topicId);
+      setLastStudyWorkspace('vault');
+      triggerVaultJump({ section: 'topicals', topicId });
+      setState((prev) => ({
+        ...prev,
+        activeSubject: topic ? topic.subject : prev.activeSubject,
+        activeWorkspace: 'vault',
+      }));
+    },
+    [triggerVaultJump]
+  );
 
   const handleLaunchCambrillionPack = useCallback((packId: string, subject: SubjectCode) => {
     setPackJump({ id: packId, req: Date.now() });
@@ -390,109 +446,125 @@ export default function App() {
             : 'z-10 max-w-[1400px] mx-auto px-4 sm:px-6 py-4 sm:py-5'
         }`}
       >
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={
-              showHero
-                ? 'hero-landing'
-                : `${underlyingWorkspace}-${underlyingWorkspace === 'vault' ? `${vaultSectionPreset ?? 'all'}-${vaultTopicPreset ?? 'all'}` : 'view'}`
-            }
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -3 }}
-            transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-            className="flex-1 min-h-0 flex flex-col"
-          >
-            {showHero ? (
-                <HeroLandingView
+        {showHero ? (
+          <div className="flex-1 min-h-0 flex flex-col animate-workspace-enter">
+            <HeroLandingView
+              activeSubject={state.activeSubject}
+              onSelectSubject={handleSelectSubject}
+              onOpenWorkspace={() => {
+                triggerVaultJump({ section: 'paperbank' });
+                handleLaunchFromHero('vault');
+              }}
+              onOpenVaultSection={(section, topicId) => {
+                triggerVaultJump({ section, topicId });
+                handleLaunchFromHero('vault');
+              }}
+              onOpenTopicals={() => {
+                triggerVaultJump({ section: 'topicals' });
+                handleLaunchFromHero('vault');
+              }}
+              onOpenDecoder={() => handleLaunchFromHero('decoder')}
+              onPlayCambrillion={() => handleLaunchFromHero('blitz')}
+              onDropPdfFiles={(files) => {
+                triggerVaultJump({ section: 'local_pdf', openLocalPdfModal: true });
+                handleLaunchFromHero('vault', files);
+              }}
+              onOpenCommandPalette={() => setPaletteOpen(true)}
+            />
+          </div>
+        ) : (
+          <>
+            {(visitedWorkspaces.vault || underlyingWorkspace === 'vault') && (
+              <div
+                aria-hidden={!isVaultActive || undefined}
+                inert={!isVaultActive || undefined}
+                className={
+                  underlyingWorkspace === 'vault'
+                    ? 'flex-1 min-h-0 flex flex-col animate-workspace-enter'
+                    : 'hidden'
+                }
+              >
+                <ResourceVault
                   activeSubject={state.activeSubject}
+                  isActive={isVaultActive}
                   onSelectSubject={handleSelectSubject}
-                  onOpenWorkspace={() => {
-                    setVaultTopicPreset(undefined);
-                    setVaultSectionPreset('paperbank');
-                    handleLaunchFromHero('vault');
-                  }}
-                  onOpenVaultSection={(section, topicId) => {
-                    setVaultTopicPreset(topicId);
-                    setVaultSectionPreset(section);
-                    handleLaunchFromHero('vault');
-                  }}
-                  onOpenTopicals={() => {
-                    setVaultTopicPreset(undefined);
-                    setVaultSectionPreset('topicals');
-                    handleLaunchFromHero('vault');
-                  }}
-                  onOpenDecoder={() => handleLaunchFromHero('decoder')}
-                  onPlayCambrillion={() => handleLaunchFromHero('blitz')}
-                  onDropPdfFiles={(files) => {
-                    setVaultTopicPreset(undefined);
-                    setVaultSectionPreset('local_pdf');
-                    handleLaunchFromHero('vault', files);
-                  }}
-                  onOpenCommandPalette={() => setPaletteOpen(true)}
+                  bookmarkedPaperIds={state.bookmarkedPaperIds}
+                  recentLocalPdfs={state.recentLocalPdfs ?? []}
+                  localPdfScratchpads={state.localPdfScratchpads ?? {}}
+                  jumpRequest={vaultJumpReq}
+                  initialLocalPdfFiles={pendingPdfFiles}
+                  onClearInitialLocalPdfFiles={handleClearPendingPdfFiles}
+                  onToggleBookmark={handleToggleBookmark}
+                  onSendToDecoder={handleSendToDecoder}
+                  onOpenDecoderPrefill={handleOpenDecoderPrefill}
+                  onLogRecentPdf={handleLogRecentPdf}
+                  onClearRecentPdfs={handleClearRecentPdfs}
+                  onSaveLocalPdfScratchpad={handleSaveLocalPdfScratchpad}
+                  onRecordWeakTopic={handleRecordDecoderResult}
+                  onPaperCompleted={handlePaperCompleted}
+                  onLaunchCambrillionPack={handleLaunchCambrillionPack}
                 />
-              ) : (
-                <>
-                  {underlyingWorkspace === 'vault' && (
-                    <ResourceVault
-                      key={`${state.activeSubject}-${vaultSectionPreset ?? 'default'}-${vaultTopicPreset ?? 'default'}`}
-                      activeSubject={state.activeSubject}
-                      onSelectSubject={handleSelectSubject}
-                      bookmarkedPaperIds={state.bookmarkedPaperIds}
-                      recentLocalPdfs={state.recentLocalPdfs ?? []}
-                      localPdfScratchpads={state.localPdfScratchpads ?? {}}
-                      initialSection={vaultSectionPreset}
-                      initialTopicId={vaultTopicPreset}
-                      initialLocalPdfFiles={pendingPdfFiles}
-                      onClearInitialLocalPdfFiles={handleClearPendingPdfFiles}
-                      onToggleBookmark={handleToggleBookmark}
-                      onSendToDecoder={handleSendToDecoder}
-                      onOpenDecoderPrefill={handleOpenDecoderPrefill}
-                      onLogRecentPdf={handleLogRecentPdf}
-                      onClearRecentPdfs={handleClearRecentPdfs}
-                      onSaveLocalPdfScratchpad={handleSaveLocalPdfScratchpad}
-                      onRecordWeakTopic={handleRecordDecoderResult}
-                      onLaunchCambrillionPack={handleLaunchCambrillionPack}
-                    />
-                  )}
+              </div>
+            )}
 
-                  {underlyingWorkspace === 'decoder' && (
-                    <MarkSchemeDecoder
-                      activeSubject={state.activeSubject}
-                      prefill={decoderPrefill}
-                      onClearPrefill={() => setDecoderPrefill(null)}
-                      onRecordResult={handleRecordDecoderResult}
-                      onOpenLocalPdf={() => {
-                        setVaultTopicPreset(undefined);
-                        setVaultSectionPreset('local_pdf');
-                        setState((prev) => ({ ...prev, activeWorkspace: 'vault' }));
-                      }}
-                    />
-                  )}
+            {(visitedWorkspaces.decoder || underlyingWorkspace === 'decoder') && (
+              <div
+                aria-hidden={!isDecoderActive || undefined}
+                inert={!isDecoderActive || undefined}
+                className={
+                  underlyingWorkspace === 'decoder'
+                    ? 'flex-1 min-h-0 flex flex-col animate-workspace-enter'
+                    : 'hidden'
+                }
+              >
+                <MarkSchemeDecoder
+                  activeSubject={state.activeSubject}
+                  isActive={isDecoderActive}
+                  prefill={decoderPrefillReq?.prefill ?? null}
+                  prefillRequestId={decoderPrefillReq?.reqId ?? 0}
+                  onClearPrefill={() => setDecoderPrefillReq(null)}
+                  onRecordResult={handleRecordDecoderResult}
+                  onOpenLocalPdf={() => {
+                    setLastStudyWorkspace('vault');
+                    triggerVaultJump({ section: 'local_pdf', openLocalPdfModal: true });
+                    setState((prev) => ({ ...prev, activeWorkspace: 'vault' }));
+                  }}
+                />
+              </div>
+            )}
 
-                  {underlyingWorkspace === 'studio' && (
-                    <ToolStudio
-                      activeSubject={state.activeSubject}
-                      customTools={state.customTools}
-                      weakTopics={state.weakTopics}
-                      streakDays={state.streakDays}
-                      thresholdBestStreak={state.thresholdBestStreak}
-                      initialDrill={drillJump?.id ?? null}
-                      drillRequestId={drillJump?.req}
-                      onClearInitialDrill={() => setDrillJump(null)}
-                      onAddCustomTool={handleAddCustomTool}
-                      onDeleteCustomTool={handleDeleteCustomTool}
-                      onOpenTopicalInVault={handleOpenTopicalInVault}
-                      onOpenDecoderPrefill={handleOpenDecoderPrefill}
-                      onLaunchCambrillionPack={handleLaunchCambrillionPack}
-                      onRecordSingleAttempt={handleRecordSingleAttempt}
-                      onUpdateThresholdBest={handleUpdateThresholdBest}
-                    />
-                  )}
-                </>
-              )}
-            </motion.div>
-          </AnimatePresence>
+            {(visitedWorkspaces.studio || underlyingWorkspace === 'studio') && (
+              <div
+                aria-hidden={!isStudioActive || undefined}
+                inert={!isStudioActive || undefined}
+                className={
+                  underlyingWorkspace === 'studio'
+                    ? 'flex-1 min-h-0 flex flex-col animate-workspace-enter'
+                    : 'hidden'
+                }
+              >
+                <ToolStudio
+                  isActive={isStudioActive}
+                  activeSubject={state.activeSubject}
+                  customTools={state.customTools}
+                  weakTopics={state.weakTopics}
+                  streakDays={state.streakDays}
+                  thresholdBestStreak={state.thresholdBestStreak}
+                  initialDrill={drillJump?.id ?? null}
+                  drillRequestId={drillJump?.req}
+                  onClearInitialDrill={() => setDrillJump(null)}
+                  onAddCustomTool={handleAddCustomTool}
+                  onDeleteCustomTool={handleDeleteCustomTool}
+                  onOpenTopicalInVault={handleOpenTopicalInVault}
+                  onOpenDecoderPrefill={handleOpenDecoderPrefill}
+                  onLaunchCambrillionPack={handleLaunchCambrillionPack}
+                  onRecordSingleAttempt={handleRecordSingleAttempt}
+                  onUpdateThresholdBest={handleUpdateThresholdBest}
+                />
+              </div>
+            )}
+          </>
+        )}
       </main>
 
       <AnimatePresence>

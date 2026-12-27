@@ -44,6 +44,7 @@ import {
   type PartyStanding,
 } from '../../utils/cambrillionLogic';
 import { cambrillionSynth } from '../../utils/cambrillionAudio';
+import type { CambrillionCompletionMeta } from '../../utils/caieLogic';
 import { MeridianVoyageTrack } from './MeridianVoyageTrack';
 
 interface CambrillionGameProps {
@@ -54,7 +55,11 @@ interface CambrillionGameProps {
   bestScore: number | null;
   initialPackId?: string;
   packRequestId?: number;
-  onCompleteGame: (totalScore: number, xpEarned: number) => void;
+  onCompleteGame: (
+    totalScore: number,
+    xpEarned: number,
+    meta?: CambrillionCompletionMeta
+  ) => void;
   onOpenShareCard: (
     customText: string,
     scoreLabel: string,
@@ -471,7 +476,10 @@ export function CambrillionGame({
               list.reduce((s, r) => s + r.score, 0)
             )
           );
-          onCompleteGame(topScore, Math.max(20, Math.round(topScore * 0.4)));
+          onCompleteGame(topScore, Math.max(20, Math.round(topScore * 0.4)), {
+            isDaily: false,
+            updateBestScore: true,
+          });
         }
         return;
       }
@@ -486,7 +494,10 @@ export function CambrillionGame({
       if (!completedRef.current) {
         completedRef.current = true;
         const total = results.reduce((sum, r) => sum + r.score, 0);
-        onCompleteGame(total, Math.max(20, Math.round(total * 0.4)));
+        onCompleteGame(total, Math.max(20, Math.round(total * 0.4)), {
+          isDaily: mode === 'daily',
+          updateBestScore: true,
+        });
       }
     } else {
       setQIndex((prev) => prev + 1);

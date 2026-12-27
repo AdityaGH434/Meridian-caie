@@ -62,6 +62,7 @@ import {
 } from '../../utils/cambrillionLogic';
 import { computeSailDurationMs } from '../../utils/voyageSceneMath';
 import { cambrillionSynth } from '../../utils/cambrillionAudio';
+import type { CambrillionCompletionMeta } from '../../utils/caieLogic';
 import { OdysseyLogoMark } from '../brand/OdysseyLogoMark';
 import { MeridianVoyageScene } from './MeridianVoyageScene';
 import { CambrillionConfetti } from './CambrillionConfetti';
@@ -75,7 +76,11 @@ interface CambrillionPortalProps {
   exitLabel: string;
   onSelectSubject: (code: SubjectCode) => void;
   onExitPortal: () => void;
-  onCompleteGame: (totalScore: number, xpEarned: number) => void;
+  onCompleteGame: (
+    totalScore: number,
+    xpEarned: number,
+    meta?: CambrillionCompletionMeta
+  ) => void;
   onOpenShareCard: (
     customText: string,
     scoreLabel: string,
@@ -208,6 +213,7 @@ export function CambrillionPortal({
   const lastTickSecRef = useRef(QUESTION_TIME_LIMIT_SEC);
   const lastChimedTierRef = useRef(0);
   const completedRef = useRef(false);
+  const runUidRef = useRef<string>(`run-${Date.now()}-init`);
   const skipGuardAtRef = useRef(0);
 
   const subjectPromptPool = useMemo(
@@ -488,6 +494,7 @@ export function CambrillionPortal({
       setInputError(null);
       setCopiedInline(false);
       completedRef.current = false;
+      runUidRef.current = `${targetMode}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       setScreen('arena');
 
       if (targetMode === 'endless') {
@@ -577,7 +584,11 @@ export function CambrillionPortal({
     if (!completedRef.current && results.length > 0) {
       completedRef.current = true;
       const total = results.reduce((sum, r) => sum + r.score, 0);
-      onCompleteGame(Math.min(MAX_SCORE, total), Math.max(20, Math.round(total * 0.4)));
+      onCompleteGame(Math.min(MAX_SCORE, total), Math.max(20, Math.round(total * 0.4)), {
+        isDaily: false,
+        updateBestScore: true,
+        runId: runUidRef.current,
+      });
     }
   }, [clearTimers, onCompleteGame, results]);
 
@@ -612,7 +623,11 @@ export function CambrillionPortal({
               list.reduce((s, r) => s + r.score, 0)
             )
           );
-          onCompleteGame(topScore, Math.max(20, Math.round(topScore * 0.4)));
+          onCompleteGame(topScore, Math.max(20, Math.round(topScore * 0.4)), {
+            isDaily: false,
+            updateBestScore: true,
+            runId: runUidRef.current,
+          });
         }
         return;
       }
@@ -658,11 +673,24 @@ export function CambrillionPortal({
           });
           setOfficialRecord(saved);
           setViewingOfficialSummary(true);
-          onCompleteGame(saved.totalScore, xpEarned);
+          onCompleteGame(saved.totalScore, xpEarned, {
+            isDaily: true,
+            updateBestScore: true,
+            runId: `daily:${seedDate}`,
+          });
         } else if (mode === 'random') {
-          // Random runs are practice-only: never touch official Daily 7 score, best score, or share card.
+          // Random runs are practice-only: award run XP once without touching Daily 7 score, best score, or share card.
+          onCompleteGame(total, xpEarned, {
+            isDaily: false,
+            updateBestScore: false,
+            runId: runUidRef.current,
+          });
         } else {
-          onCompleteGame(total, xpEarned);
+          onCompleteGame(total, xpEarned, {
+            isDaily: false,
+            updateBestScore: true,
+            runId: runUidRef.current,
+          });
         }
       }
       return;

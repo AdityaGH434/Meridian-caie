@@ -297,11 +297,241 @@
   scrollbar-width: none;
 }
 
+@keyframes workspaceEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-workspace-enter {
+  animation: workspaceEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* CSS Optical Liquid Glass Dock & Sliding Pill Layers */
+.optical-glass-dock {
+  background-color: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow:
+    0 8px 28px -4px rgba(0, 0, 0, 0.1),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.2);
+}
+
+.dark .optical-glass-dock {
+  background-color: rgba(24, 24, 27, 0.55);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 8px 28px -4px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+.optical-glass-pill {
+  background-image: linear-gradient(
+    to bottom right,
+    rgba(255, 255, 255, 0.95),
+    rgba(255, 255, 255, 0.75),
+    rgba(255, 255, 255, 0.6)
+  );
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+}
+
+.dark .optical-glass-pill {
+  background-image: linear-gradient(
+    to bottom right,
+    rgba(255, 255, 255, 0.2),
+    rgba(255, 255, 255, 0.1),
+    rgba(255, 255, 255, 0.05)
+  );
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.36);
+}
+
+/* Solid high-contrast fallbacks when backdrop-filter is unsupported or Reduced Transparency is active */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .optical-glass-dock {
+    background-color: #E8E8ED;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: rgba(0, 0, 0, 0.12);
+  }
+  .dark .optical-glass-dock {
+    background-color: #1C1C1E;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+  .optical-glass-pill {
+    background-image: none;
+    background-color: #FFFFFF;
+  }
+  .dark .optical-glass-pill {
+    background-image: none;
+    background-color: #3A3A3C;
+  }
+  .apple-card,
+  .liquid-glass-card {
+    background: #FFFFFF;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: rgba(0, 0, 0, 0.09);
+  }
+  .dark .apple-card,
+  .dark .liquid-glass-card {
+    background: #1C1C1E;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  .liquid-glass-bar {
+    background: #F5F5F7;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom-color: rgba(0, 0, 0, 0.1);
+  }
+  .dark .liquid-glass-bar {
+    background: #141416;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom-color: rgba(255, 255, 255, 0.12);
+  }
+  .liquid-glass-pill {
+    background: #FFFFFF;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .dark .liquid-glass-pill {
+    background: #3A3A3C;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .liquid-glass-track {
+    background: #E5E5EA;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+  .dark .liquid-glass-track {
+    background: #2C2C2E;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  .apple-subsurface {
+    background: #F2F2F7;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .dark .apple-subsurface {
+    background: #2C2C2E;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .liquid-glass-dark,
+  .liquid-glass-prism {
+    background: #141418;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .optical-glass-dock {
+    background-color: #E8E8ED !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-color: rgba(0, 0, 0, 0.14) !important;
+  }
+  .dark .optical-glass-dock {
+    background-color: #1C1C1E !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+  }
+  .optical-glass-pill {
+    background-image: none !important;
+    background-color: #FFFFFF !important;
+  }
+  .dark .optical-glass-pill {
+    background-image: none !important;
+    background-color: #3A3A3C !important;
+  }
+  .apple-card,
+  .liquid-glass-card {
+    background: #FFFFFF !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .dark .apple-card,
+  .dark .liquid-glass-card {
+    background: #1C1C1E !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .liquid-glass-bar {
+    background: #F5F5F7 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .dark .liquid-glass-bar {
+    background: #141416 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .liquid-glass-pill {
+    background: #FFFFFF !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .dark .liquid-glass-pill {
+    background: #3A3A3C !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .liquid-glass-track {
+    background: #E5E5EA !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .dark .liquid-glass-track {
+    background: #2C2C2E !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .apple-subsurface {
+    background: #F2F2F7 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .dark .apple-subsurface {
+    background: #2C2C2E !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .animate-workspace-enter {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
   }
 }

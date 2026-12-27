@@ -18,6 +18,7 @@ import { computeDifficultyTier, computeThresholdPct } from '../../utils/caieLogi
 interface SplitReaderModalProps {
   paper: PastPaper;
   initialTab: 'ms' | 'er' | 'scratchpad';
+  isActive?: boolean;
   isBookmarked: boolean;
   onToggleBookmark: (paperId: string) => void;
   onClose: () => void;
@@ -27,6 +28,7 @@ interface SplitReaderModalProps {
 export function SplitReaderModal({
   paper,
   initialTab,
+  isActive = true,
   isBookmarked,
   onToggleBookmark,
   onClose,
@@ -44,6 +46,7 @@ export function SplitReaderModal({
   const topic = activeQuestion ? getTopicById(activeQuestion.topicId) : undefined;
 
   useEffect(() => {
+    if (!isActive) return;
     const handleKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const isTyping =
@@ -69,7 +72,7 @@ export function SplitReaderModal({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [onClose, questions.length]);
+  }, [isActive, onClose, questions.length]);
 
   return (
     <div
