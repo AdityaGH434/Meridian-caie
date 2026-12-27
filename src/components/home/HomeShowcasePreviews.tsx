@@ -192,7 +192,7 @@ export function CambrillionHorizonPreview() {
         <line x1="0" y1="176" x2="980" y2="176" stroke="#FFFFFF" strokeOpacity="0.14" strokeWidth="1" />
 
         {/* Prime Meridian starlight beacon at far right */}
-        <polygon points="826,176 806,58 846,58" fill="url(#homeBeaconBeam)" />
+        <polygon points="826,176 806,58 846,58" fill="url(#homeBeaconBeam)" className="animate-lighthouse-pulse" />
         <circle cx="826" cy="148" r="3.5" fill="#FFD60A" />
         <path
           d="M819 176 L822 150 H830 L833 176 Z"
@@ -219,34 +219,36 @@ export function CambrillionHorizonPreview() {
           fill="url(#homeWakeGrad)"
         />
 
-        {/* Odyssey Caravel silhouette matching OdysseyShipSvg in MeridianVoyageScene */}
-        <g transform="translate(454, 114) scale(1.06)">
-          {/* Stern lantern glow */}
-          <circle cx="22" cy="47" r="12" fill="#FFCD6B" fillOpacity="0.32" />
-          {/* Main mast & aft spar */}
-          <line x1="48" y1="8" x2="48" y2="56" stroke="#E2E8F0" strokeWidth="2.6" strokeLinecap="round" />
-          <line x1="30" y1="22" x2="30" y2="56" stroke="#CBD5E1" strokeWidth="2" strokeLinecap="round" />
-          {/* Billowing pennant */}
-          <path d="M48 9 L66 13 L48 18 Z" fill="#64D2FF" />
-          {/* Primary mainsail */}
-          <path d="M50 14 Q74 28 73 51 H50 Z" fill="#F8FAFC" />
-          <path d="M50 14 Q62 29 59 51 H50 Z" fill="#C9E2F5" fillOpacity="0.55" />
-          {/* Jib / foresail */}
-          <path d="M53 19 Q82 36 86 52 H73 Q74 34 53 19 Z" fill="#7DD3FC" fillOpacity="0.92" />
-          {/* Aft lateen sail */}
-          <path d="M32 25 Q43 34 44 51 H32 Z" fill="#93C5FD" fillOpacity="0.88" />
-          {/* Brass bowsprit */}
-          <path d="M78 55 L99 45" stroke="#93C5FD" strokeWidth="2.6" strokeLinecap="round" />
-          {/* Hull */}
-          <path
-            d="M14 51 L24 55 H84 L92 50 L82 67 Q76 72 64 72 H30 Q20 72 15 62 Z"
-            fill="#1E2B3E"
-            stroke="#CBD5E1"
-            strokeWidth="1.5"
-          />
-          <path d="M18 59 H86" stroke="#64D2FF" strokeWidth="2" strokeOpacity="0.82" />
-          <circle cx="22" cy="48" r="2.6" fill="#FFE699" />
-          <rect x="19" y="54" width="12" height="5" rx="1" fill="#FFD97D" fillOpacity="0.72" />
+        {/* Odyssey Caravel silhouette with static position group and inner gentle ocean bobbing group */}
+        <g transform="translate(454, 114)">
+          <g transform="scale(1.06)" className="animate-ocean-bob">
+            {/* Stern lantern glow */}
+            <circle cx="22" cy="47" r="12" fill="#FFCD6B" fillOpacity="0.32" />
+            {/* Main mast & aft spar */}
+            <line x1="48" y1="8" x2="48" y2="56" stroke="#E2E8F0" strokeWidth="2.6" strokeLinecap="round" />
+            <line x1="30" y1="22" x2="30" y2="56" stroke="#CBD5E1" strokeWidth="2" strokeLinecap="round" />
+            {/* Billowing pennant */}
+            <path d="M48 9 L66 13 L48 18 Z" fill="#64D2FF" />
+            {/* Primary mainsail */}
+            <path d="M50 14 Q74 28 73 51 H50 Z" fill="#F8FAFC" />
+            <path d="M50 14 Q62 29 59 51 H50 Z" fill="#C9E2F5" fillOpacity="0.55" />
+            {/* Jib / foresail */}
+            <path d="M53 19 Q82 36 86 52 H73 Q74 34 53 19 Z" fill="#7DD3FC" fillOpacity="0.92" />
+            {/* Aft lateen sail */}
+            <path d="M32 25 Q43 34 44 51 H32 Z" fill="#93C5FD" fillOpacity="0.88" />
+            {/* Brass bowsprit */}
+            <path d="M78 55 L99 45" stroke="#93C5FD" strokeWidth="2.6" strokeLinecap="round" />
+            {/* Hull */}
+            <path
+              d="M14 51 L24 55 H84 L92 50 L82 67 Q76 72 64 72 H30 Q20 72 15 62 Z"
+              fill="#1E2B3E"
+              stroke="#CBD5E1"
+              strokeWidth="1.5"
+            />
+            <path d="M18 59 H86" stroke="#64D2FF" strokeWidth="2" strokeOpacity="0.82" />
+            <circle cx="22" cy="48" r="2.6" fill="#FFE699" />
+            <rect x="19" y="54" width="12" height="5" rx="1" fill="#FFD97D" fillOpacity="0.72" />
+          </g>
         </g>
 
         {/* Front wave crest */}

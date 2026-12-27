@@ -4,6 +4,7 @@
 @theme {
   --font-display: "Helvetica Neue", Helvetica, -apple-system, BlinkMacSystemFont, "Inter", Arial, sans-serif;
   --font-sans: "Helvetica Neue", Helvetica, -apple-system, BlinkMacSystemFont, "Inter", Arial, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, Cambria, "Times New Roman", Times, serif;
   --font-mono: ui-monospace, "SF Mono", "IBM Plex Mono", SFMono-Regular, Menlo, monospace;
 }
 
@@ -31,6 +32,100 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-33.333%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 35s linear infinite;
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(1.5deg);
+  }
+}
+
+.animate-float {
+  animation: floatGentle 7s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: floatGentle 9s ease-in-out 2s infinite;
+}
+
+@keyframes drawDoubleUnderline {
+  0% {
+    stroke-dashoffset: 220;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.animate-draw-underline {
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+  animation: drawDoubleUnderline 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards;
+}
+
+@keyframes oceanBob {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1.8deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(1.8deg);
+  }
+}
+
+.animate-ocean-bob {
+  animation: oceanBob 3.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+}
+
+@keyframes lighthousePulse {
+  0%, 100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-lighthouse-pulse {
+  animation: lighthousePulse 3.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-float,
+  .animate-float-delayed,
+  .animate-draw-underline,
+  .animate-ocean-bob,
+  .animate-lighthouse-pulse {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
 }
 
 /* Apple Liquid Glass Material System (GPU-tuned 60fps single-pass blurs) */
@@ -194,7 +289,6 @@
   background: rgba(142, 142, 147, 0.52);
 }
 
-/* Hide scrollbars cleanly where horizontal pill overflow is intentional */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
