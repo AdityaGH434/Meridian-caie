@@ -1,5 +1,9 @@
 import type { ExamSession, SubjectCode } from '../types/caie';
 import { SUBJECTS } from '../data/subjects';
+import {
+  VERIFIED_THRESHOLDS,
+  type VerifiedThresholdBreakdown,
+} from './verified-thresholds';
 
 export type SessionChar = 'm' | 's' | 'w';
 export type SessionCode = 'F/M' | 'M/J' | 'O/N';
@@ -10,6 +14,18 @@ export interface PaperBankFiles {
   ms: string;
   er: string;
   gt: string;
+}
+
+export type ThresholdTier = 'lower' | 'standard' | 'higher';
+export type PaperBankSortOption = 'newest' | 'lowest_gt' | 'highest_gt';
+export type PaperBankGtFilter = 'ALL' | ThresholdTier;
+
+export const THRESHOLD_TIER_DELTA_PCT = 4;
+
+export function classifyThresholdTier(deltaPct: number): ThresholdTier {
+  if (deltaPct <= -THRESHOLD_TIER_DELTA_PCT) return 'lower';
+  if (deltaPct >= THRESHOLD_TIER_DELTA_PCT) return 'higher';
+  return 'standard';
 }
 
 export interface PaperBankEntry {
@@ -25,11 +41,16 @@ export interface PaperBankEntry {
   sessionCode: SessionCode;
   year: number;
   yr2: string;
-  variant: 1 | 2 | 3;
+  variant: 1 | 2 | 3 | 4 | 5;
   maxMarks: number;
   hasVerifiedThreshold: boolean;
   verifiedThresholdA: number | null;
   thresholdAPct: number | null;
+  thresholdAPctExact: number | null;
+  thresholdComponentAvgPct: number | null;
+  thresholdDeltaPct: number | null;
+  thresholdTier: ThresholdTier | null;
+  verifiedThresholds: VerifiedThresholdBreakdown | null;
   files: PaperBankFiles;
 }
 
@@ -38,7 +59,8 @@ export interface PaperBankFilters {
   component: string | string[]; // 'ALL' or componentNumber string '1'..'6' or array of component numbers
   session: 'ALL' | ExamSession | ExamSession[];
   year: string | string[]; // 'ALL' or '2016'..'2026' or array of years
-  variant: string | string[] | number[]; // 'ALL' | '1' | '2' | '3' or array of variants
+  variant: string | string[] | number[]; // 'ALL' | '1'..'5' or array of variants
+  gtTier?: PaperBankGtFilter;
   completedOnly?: boolean;
   searchQuery?: string;
 }
@@ -109,23 +131,19 @@ export const SUBJECT_COMPONENT_SPECS: Record<SubjectCode, readonly ComponentSpec
   ],
 };
 
-const JUNE_2026_9701_THRESHOLDS: Record<string, number> = {
-  '11': 30,
-  '12': 25,
-  '13': 27,
-  '21': 44,
-  '22': 37,
-  '23': 39,
-  '31': 25,
-  '32': 22,
-  '33': 22,
-  '41': 71,
-  '42': 66,
-  '43': 71,
-  '51': 21,
-  '52': 23,
-  '53': 21,
-};
+function getComponentVariants(
+  subject: SubjectCode,
+  componentNumber: number,
+  sessionChar: SessionChar,
+  defaultVariants: readonly (1 | 2 | 3)[]
+): readonly (1 | 2 | 3 | 4 | 5)[] {
+  if (subject === '9701' && componentNumber === 3) {
+    if (sessionChar === 'm') return [3];
+    if (sessionChar === 'w') return [1, 3, 4, 5];
+    return [1, 2, 3, 4, 5];
+  }
+  return defaultVariants;
+}
 
 function generatePaperBank(): PaperBankEntry[] {
   const entries: PaperBankEntry[] = [];
@@ -134,32 +152,32 @@ function generatePaperBank(): PaperBankEntry[] {
   for (const year of PAPER_BANK_YEARS) {
     const yr2 = String(year).slice(-2);
     for (const sess of PAPER_BANK_SESSIONS) {
-      // Remove unreleased Oct/Nov 2026 (w26) series
+      // Remove unreleased Oct/Nov 2026 (w26) series and cancelled May/June 2020 (s20) series
       if (year === 2026 && sess.session === 'Oct/Nov') {
+        continue;
+      }
+      if (year === 2020 && sess.session === 'May/June') {
         continue;
       }
       for (const subject of subjects) {
         const specs = SUBJECT_COMPONENT_SPECS[subject];
         for (const comp of specs) {
-          for (const variant of sess.variants) {
+          const variants = getComponentVariants(subject, comp.number, sess.char, sess.variants);
+          for (const variant of variants) {
             const compVar = `${comp.number}${variant}`;
+            const id = `${subject}_${sess.char}${yr2}_${compVar}`;
             const maxMarks = comp.maxMarks(year);
+            const verified = VERIFIED_THRESHOLDS[id] ?? null;
 
-            let hasVerifiedThreshold = false;
-            let verifiedThresholdA: number | null = null;
-            let thresholdAPct: number | null = null;
-
-            if (subject === '9701' && year === 2026 && sess.session === 'May/June') {
-              const cut = JUNE_2026_9701_THRESHOLDS[compVar];
-              if (cut != null) {
-                hasVerifiedThreshold = true;
-                verifiedThresholdA = cut;
-                thresholdAPct = Math.round((cut / maxMarks) * 100);
-              }
-            }
+            const hasVerifiedThreshold = verified != null && verified.max > 0;
+            const verifiedThresholdA = hasVerifiedThreshold && verified ? verified.a : null;
+            const thresholdAPctExact =
+              hasVerifiedThreshold && verified ? (verified.a / verified.max) * 100 : null;
+            const thresholdAPct =
+              thresholdAPctExact != null ? Math.round(thresholdAPctExact) : null;
 
             entries.push({
-              id: `${subject}_${sess.char}${yr2}_${compVar}`,
+              id,
               subject,
               paperCode: `${subject}/${compVar}/${sess.code}/${yr2}`,
               componentNumber: comp.number,
@@ -172,10 +190,15 @@ function generatePaperBank(): PaperBankEntry[] {
               year,
               yr2,
               variant,
-              maxMarks,
+              maxMarks: verified ? verified.max : maxMarks,
               hasVerifiedThreshold,
               verifiedThresholdA,
               thresholdAPct,
+              thresholdAPctExact,
+              thresholdComponentAvgPct: null,
+              thresholdDeltaPct: null,
+              thresholdTier: null,
+              verifiedThresholds: verified,
               files: {
                 qp: `${subject}_${sess.char}${yr2}_qp_${compVar}.pdf`,
                 ms: `${subject}_${sess.char}${yr2}_ms_${compVar}.pdf`,
@@ -187,6 +210,34 @@ function generatePaperBank(): PaperBankEntry[] {
         }
       }
     }
+  }
+
+  // Compute leave-one-out component average Grade A % strictly from verified entries of the same subject + component
+  const componentTotals = new Map<string, { sumPct: number; count: number }>();
+  for (const entry of entries) {
+    if (!entry.hasVerifiedThreshold || entry.thresholdAPctExact == null) continue;
+    const key = `${entry.subject}_${entry.componentNumber}`;
+    const prev = componentTotals.get(key) ?? { sumPct: 0, count: 0 };
+    prev.sumPct += entry.thresholdAPctExact;
+    prev.count += 1;
+    componentTotals.set(key, prev);
+  }
+
+  for (const entry of entries) {
+    if (!entry.hasVerifiedThreshold || entry.thresholdAPctExact == null) continue;
+    const key = `${entry.subject}_${entry.componentNumber}`;
+    const group = componentTotals.get(key);
+    if (!group || group.count === 0) continue;
+
+    const otherAvg =
+      group.count > 1
+        ? (group.sumPct - entry.thresholdAPctExact) / (group.count - 1)
+        : entry.thresholdAPctExact;
+    const delta = entry.thresholdAPctExact - otherAvg;
+
+    entry.thresholdComponentAvgPct = Number(otherAvg.toFixed(1));
+    entry.thresholdDeltaPct = Number(delta.toFixed(1));
+    entry.thresholdTier = classifyThresholdTier(delta);
   }
 
   return entries;
@@ -262,6 +313,12 @@ export function filterPaperBank(
       return false;
     }
 
+    if (filters.gtTier && filters.gtTier !== 'ALL') {
+      if (!entry.hasVerifiedThreshold || entry.thresholdTier !== filters.gtTier) {
+        return false;
+      }
+    }
+
     if (filters.completedOnly && !completedSet.has(entry.id)) {
       return false;
     }
@@ -271,6 +328,53 @@ export function filterPaperBank(
       if (!hay.includes(q)) return false;
     }
     return true;
+  });
+}
+
+function getSessionRank(session: ExamSession): number {
+  if (session === 'Oct/Nov') return 3;
+  if (session === 'May/June') return 2;
+  return 1;
+}
+
+function compareNewestFirst(a: PaperBankEntry, b: PaperBankEntry): number {
+  if (a.year !== b.year) return b.year - a.year;
+  const rankDiff = getSessionRank(b.session) - getSessionRank(a.session);
+  if (rankDiff !== 0) return rankDiff;
+  if (a.componentNumber !== b.componentNumber) return a.componentNumber - b.componentNumber;
+  return a.variant - b.variant;
+}
+
+export function sortPaperBank(
+  entries: PaperBankEntry[],
+  sortBy: PaperBankSortOption
+): PaperBankEntry[] {
+  const copy = [...entries];
+  if (sortBy === 'newest') {
+    return copy.sort(compareNewestFirst);
+  }
+
+  return copy.sort((a, b) => {
+    const aVerified = a.hasVerifiedThreshold && a.thresholdAPctExact != null;
+    const bVerified = b.hasVerifiedThreshold && b.thresholdAPctExact != null;
+
+    // Papers without verified thresholds stay grouped cleanly at the bottom
+    if (aVerified !== bVerified) {
+      return aVerified ? -1 : 1;
+    }
+    if (!aVerified && !bVerified) {
+      return compareNewestFirst(a, b);
+    }
+
+    const pctDiff =
+      sortBy === 'lowest_gt'
+        ? a.thresholdAPctExact! - b.thresholdAPctExact!
+        : b.thresholdAPctExact! - a.thresholdAPctExact!;
+
+    if (Math.abs(pctDiff) > 1e-6) {
+      return pctDiff;
+    }
+    return compareNewestFirst(a, b);
   });
 }
 
@@ -323,7 +427,7 @@ export function getErTrapsForPaper(entry: PaperBankEntry): {
   }
 
   const summary = entry.hasVerifiedThreshold
-    ? `Official June 2026 Grade Threshold indexed (${entry.thresholdAPct}% for Grade A) — focus on the precision examiner warnings below.`
+    ? `Official ${entry.session} ${entry.year} Grade Threshold indexed (${entry.thresholdAPct}% for Grade A) — focus on the precision examiner warnings below.`
     : `Historical sitting — highest mark loss occurs when candidates miss the required ${entry.subject} syllabus phrasing below.`;
 
   return { summary, traps: picked };

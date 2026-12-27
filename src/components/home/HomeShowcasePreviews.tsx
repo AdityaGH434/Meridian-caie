@@ -270,13 +270,13 @@ export function CambrillionHorizonPreview() {
         <circle cx="176" cy="226" r="3" fill="#FFD194" />
         <circle cx="508" cy="226" r="3.5" fill="#64D2FF" />
         <circle cx="826" cy="226" r="3.5" fill="#FFD60A" />
-        <text x="176" y="244" textAnchor="middle" fill="#D4D4D8" fontSize="11" fontFamily="Helvetica Neue, Helvetica, sans-serif">
+        <text x="176" y="244" textAnchor="middle" fill="#D4D4D8" className="font-mono uppercase tracking-[0.2em] text-[10px] font-medium tabular-nums">
           Home Port
         </text>
-        <text x="508" y="244" textAnchor="middle" fill="#64D2FF" fontSize="11" fontFamily="Helvetica Neue, Helvetica, sans-serif">
+        <text x="508" y="244" textAnchor="middle" fill="#64D2FF" className="font-mono uppercase tracking-[0.2em] text-[10px] font-medium tabular-nums">
           Daily 7 Voyage
         </text>
-        <text x="826" y="244" textAnchor="middle" fill="#FFD60A" fontSize="11" fontFamily="Helvetica Neue, Helvetica, sans-serif">
+        <text x="826" y="244" textAnchor="middle" fill="#FFD60A" className="font-mono uppercase tracking-[0.2em] text-[10px] font-medium tabular-nums">
           The Prime Meridian
         </text>
       </svg>

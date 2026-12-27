@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowUpDown,
   Check,
   ChevronDown,
   RotateCcw,
@@ -15,11 +16,14 @@ import {
   PAPER_BANK_YEARS,
   SUBJECT_COMPONENT_SPECS,
   filterPaperBank,
+  sortPaperBank,
   loadCompletedPaperIds,
   saveCompletedPaperIds,
   getDirectPdfUrl,
   getBestExamHelpUrl,
   type PaperBankEntry,
+  type PaperBankGtFilter,
+  type PaperBankSortOption,
 } from '../../lib/paper-bank';
 import type { ExamSession, SubjectCode } from '../../types/caie';
 import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
@@ -47,12 +51,15 @@ export function PaperBankView({
   const [selectedSessions, setSelectedSessions] = useState<ExamSession[]>([]);
   const [selectedYears, setSelectedYears] = useState<string[]>([]);
   const [selectedVariants, setSelectedVariants] = useState<string[]>([]);
+  const [gtTierFilter, setGtTierFilter] = useState<PaperBankGtFilter>('ALL');
+  const [sortBy, setSortBy] = useState<PaperBankSortOption>('newest');
   const [completedOnly, setCompletedOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const [openDropdown, setOpenDropdown] = useState<'component' | 'session' | 'year' | 'variant' | null>(null);
+  const [openDropdown, setOpenDropdown] = useState<'component' | 'session' | 'year' | 'variant' | 'sort' | null>(null);
   const [completedIds, setCompletedIds] = useState<string[]>(() => loadCompletedPaperIds());
   const [openMoreMenuId, setOpenMoreMenuId] = useState<string | null>(null);
+  const [openThresholdId, setOpenThresholdId] = useState<string | null>(null);
   const [copiedFileNameId, setCopiedFileNameId] = useState<string | null>(null);
   const [erTrapEntry, setErTrapEntry] = useState<PaperBankEntry | null>(null);
 
@@ -60,19 +67,25 @@ export function PaperBankView({
 
   useEffect(() => {
     setSelectedComponents([]);
+    if (activeSubject !== '9701') {
+      setSelectedVariants((prev) => prev.filter((v) => v === '1' || v === '2' || v === '3'));
+    }
     setOpenDropdown(null);
     setOpenMoreMenuId(null);
+    setOpenThresholdId(null);
   }, [activeSubject]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpenMoreMenuId(null);
+        setOpenThresholdId(null);
         setOpenDropdown(null);
       }
     };
     const onClick = () => {
       setOpenMoreMenuId(null);
+      setOpenThresholdId(null);
       setOpenDropdown(null);
     };
     window.addEventListener('keydown', onKey);
@@ -103,6 +116,7 @@ export function PaperBankView({
           session: selectedSessions,
           year: selectedYears,
           variant: selectedVariants,
+          gtTier: gtTierFilter,
           completedOnly,
           searchQuery,
         },
@@ -115,13 +129,14 @@ export function PaperBankView({
       selectedSessions,
       selectedYears,
       selectedVariants,
+      gtTierFilter,
       completedOnly,
       searchQuery,
       completedSet,
     ]
   );
 
-  // Group filtered papers by Exam Session & Year
+  // Group filtered papers by Exam Session & Year (used for default Newest First view)
   const groupedSessions = useMemo(() => {
     const map = new Map<string, PaperBankEntry[]>();
     for (const entry of filtered) {
@@ -145,6 +160,19 @@ export function PaperBankView({
       return sessionRank(_bKey) - sessionRank(_aKey);
     });
   }, [filtered]);
+
+  // Flat GT-sorted sections (Verified sorted by A%, unverified cleanly grouped at bottom)
+  const gtSortedSections = useMemo(() => {
+    if (sortBy === 'newest') return null;
+    const sorted = sortPaperBank(filtered, sortBy);
+    const verifiedEntries = sorted.filter(
+      (entry) => entry.hasVerifiedThreshold && entry.thresholdAPctExact != null
+    );
+    const unverifiedEntries = sorted.filter(
+      (entry) => !entry.hasVerifiedThreshold || entry.thresholdAPctExact == null
+    );
+    return { verifiedEntries, unverifiedEntries };
+  }, [filtered, sortBy]);
 
   const toggleComponent = (val: string) => {
     setSelectedComponents((prev) =>
@@ -175,6 +203,8 @@ export function PaperBankView({
     setSelectedSessions([]);
     setSelectedYears([]);
     setSelectedVariants([]);
+    setGtTierFilter('ALL');
+    setSortBy('newest');
     setCompletedOnly(false);
     setSearchQuery('');
     setOpenDropdown(null);
@@ -185,6 +215,8 @@ export function PaperBankView({
     selectedSessions.length > 0 ||
     selectedYears.length > 0 ||
     selectedVariants.length > 0 ||
+    gtTierFilter !== 'ALL' ||
+    sortBy !== 'newest' ||
     completedOnly ||
     searchQuery.trim().length > 0;
 
@@ -244,6 +276,18 @@ export function PaperBankView({
     return `Variant ${sorted.join(', ')}`;
   }, [selectedVariants]);
 
+  const sortButtonLabel = useMemo(() => {
+    const parts: string[] = [];
+    if (gtTierFilter === 'lower') parts.push('Lower GT');
+    else if (gtTierFilter === 'standard') parts.push('Standard GT');
+    else if (gtTierFilter === 'higher') parts.push('Higher GT');
+
+    if (sortBy === 'lowest_gt') parts.push('Lowest GT %');
+    else if (sortBy === 'highest_gt') parts.push('Highest GT %');
+
+    return parts.length > 0 ? parts.join(' · ') : 'Sort / GT';
+  }, [gtTierFilter, sortBy]);
+
   const componentOptions = useMemo(
     () =>
       componentSpecs.map((spec) => ({
@@ -268,11 +312,23 @@ export function PaperBankView({
     []
   );
 
-  const variantOptions = [
-    { value: '1', label: 'Variant 1' },
-    { value: '2', label: 'Variant 2' },
-    { value: '3', label: 'Variant 3' },
-  ];
+  const variantOptions = useMemo(
+    () =>
+      activeSubject === '9701'
+        ? [
+            { value: '1', label: 'Variant 1' },
+            { value: '2', label: 'Variant 2' },
+            { value: '3', label: 'Variant 3' },
+            { value: '4', label: 'Variant 4 (P3)' },
+            { value: '5', label: 'Variant 5 (P3)' },
+          ]
+        : [
+            { value: '1', label: 'Variant 1' },
+            { value: '2', label: 'Variant 2' },
+            { value: '3', label: 'Variant 3' },
+          ],
+    [activeSubject]
+  );
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
@@ -570,6 +626,109 @@ export function PaperBankView({
               )}
             </div>
 
+            {/* Sort / GT Filter Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Sort and filter by grade threshold difficulty"
+                aria-haspopup="true"
+                aria-expanded={openDropdown === 'sort'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpenDropdown((curr) => (curr === 'sort' ? null : 'sort'));
+                }}
+                className={`inline-flex h-8.5 items-center gap-1.5 rounded-full pl-3 pr-2.5 text-[12px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
+                  openDropdown === 'sort'
+                    ? 'ring-2 ring-[#0071E3] dark:ring-[#0A84FF] border-transparent'
+                    : sortBy !== 'newest' || gtTierFilter !== 'ALL'
+                      ? 'bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 text-[#0071E3] dark:text-[#0A84FF] border-[#0071E3]/30 dark:border-[#0A84FF]/35'
+                      : 'bg-black/[0.04] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-[#F5F5F7] border-transparent hover:bg-black/[0.08] dark:hover:bg-white/[0.14]'
+                }`}
+              >
+                <ArrowUpDown className="h-3.5 w-3.5 opacity-80 shrink-0" />
+                <span>{sortButtonLabel}</span>
+                <ChevronDown
+                  className={`h-3 w-3 text-[#8E8E93] transition-transform duration-200 ${
+                    openDropdown === 'sort' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {openDropdown === 'sort' && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute left-0 md:left-auto md:right-0 top-full mt-1.5 z-50 w-[264px] max-w-[calc(100vw-2rem)] max-h-[min(460px,75vh)] overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#1C1C1E]/95 border border-black/10 dark:border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.18)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
+                >
+                  <div className="px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93]">
+                    Sort Order
+                  </div>
+                  {(
+                    [
+                      { value: 'newest', label: 'Newest First (Default)' },
+                      { value: 'lowest_gt', label: 'Lowest Grade A % (Toughest First)' },
+                      { value: 'highest_gt', label: 'Highest Grade A % (Highest Cutoff First)' },
+                    ] as const
+                  ).map((opt) => {
+                    const isSelected = sortBy === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={isSelected}
+                        onClick={() => setSortBy(opt.value)}
+                        className="w-full flex items-center justify-between px-3 py-1.5 text-left text-[12px] font-medium rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-[#1D1D1F] dark:text-[#F5F5F7]"
+                      >
+                        <span className="leading-snug">{opt.label}</span>
+                        {isSelected ? (
+                          <Check className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF] shrink-0 ml-2" />
+                        ) : (
+                          <span className="h-3.5 w-3.5 shrink-0 ml-2" />
+                        )}
+                      </button>
+                    );
+                  })}
+
+                  <div className="my-1.5 border-t border-black/5 dark:border-white/10" />
+                  <div className="px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93]">
+                    Threshold Difficulty
+                  </div>
+                  {(
+                    [
+                      { value: 'ALL', label: 'All Thresholds', hint: 'Verified & unverified archive' },
+                      { value: 'lower', label: 'Lower GT (Tougher)', hint: '≤ -4% vs component avg' },
+                      { value: 'standard', label: 'Standard GT', hint: 'Within ±4% of avg' },
+                      { value: 'higher', label: 'Higher GT', hint: '≥ +4% vs component avg' },
+                    ] as const
+                  ).map((opt) => {
+                    const isSelected = gtTierFilter === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={isSelected}
+                        onClick={() => setGtTierFilter(opt.value)}
+                        className="w-full flex items-center justify-between px-3 py-1.5 text-left text-[12px] font-medium rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-[#1D1D1F] dark:text-[#F5F5F7]"
+                      >
+                        <div className="min-w-0">
+                          <div className="leading-snug">{opt.label}</div>
+                          <div className="text-[10.5px] text-[#8E8E93] font-normal">
+                            {opt.hint}
+                          </div>
+                        </div>
+                        {isSelected ? (
+                          <Check className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF] shrink-0 ml-2" />
+                        ) : (
+                          <span className="h-3.5 w-3.5 shrink-0 ml-2" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => setCompletedOnly((v) => !v)}
@@ -601,13 +760,17 @@ export function PaperBankView({
 
       {/* Main Grouped Apple Session Cards Container */}
       <div ref={containerRef} className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1">
-        {groupedSessions.length === 0 ? (
+        {filtered.length === 0 ? (
           <div className="apple-card rounded-[20px] p-12 text-center space-y-3">
             <div className="text-[16px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
               No papers match those filters
             </div>
             <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] max-w-sm mx-auto">
-              Note: Feb/March sessions only use Variant 2. Try clearing filters to see all {subjectPapers.length} {activeSubject} papers (2016–2026).
+              {gtTierFilter !== 'ALL'
+                ? `No verified Grade Threshold papers match "${gtTierFilter === 'lower' ? 'Lower GT (Tougher)' : gtTierFilter === 'higher' ? 'Higher GT' : 'Standard GT'}" for ${activeSubject} with the current filters.`
+                : activeSubject === '9701'
+                  ? `Note: Feb/March uses Variant 2 (Paper 33 Practical uses Variant 3), and Oct/Nov Practical excludes Variant 2. Try clearing filters to see all ${subjectPapers.length} ${activeSubject} papers (2016–2026).`
+                  : `Note: Feb/March sessions only use Variant 2. Try clearing filters to see all ${subjectPapers.length} ${activeSubject} papers (2016–2026).`}
             </p>
             <button
               type="button"
@@ -618,17 +781,43 @@ export function PaperBankView({
             </button>
           </div>
         ) : (
-          groupedSessions.map(([sessionTitle, entries]) => (
+          (gtSortedSections
+            ? [
+                ...(gtSortedSections.verifiedEntries.length > 0
+                  ? [
+                      [
+                        sortBy === 'lowest_gt'
+                          ? 'Lowest Grade A % · Toughest First'
+                          : 'Highest Grade A % · Highest Cutoff First',
+                        gtSortedSections.verifiedEntries,
+                        true,
+                      ] as const,
+                    ]
+                  : []),
+                ...(gtSortedSections.unverifiedEntries.length > 0
+                  ? [
+                      [
+                        'Official GT Archive (Unverified Cutoff)',
+                        gtSortedSections.unverifiedEntries,
+                        true,
+                      ] as const,
+                    ]
+                  : []),
+              ]
+            : groupedSessions.map(
+                ([sessionTitle, entries]) => [sessionTitle, entries, false] as const
+              )
+          ).map(([sectionTitle, entries, showSessionInMeta]) => (
             <div
-              key={sessionTitle}
-              className="rounded-[22px] bg-white/75 dark:bg-zinc-900/65 backdrop-blur-2xl border border-black/[0.06] dark:border-white/[0.1] shadow-[0_12px_36px_-10px_rgba(0,0,0,0.06)] overflow-hidden"
+              key={sectionTitle}
+              className="rounded-[22px] bg-white/75 dark:bg-zinc-900/65 backdrop-blur-2xl border border-black/[0.06] dark:border-white/[0.1] shadow-[0_12px_36px_-10px_rgba(0,0,0,0.06)]"
             >
-              {/* Session Card Header */}
-              <div className="px-5 py-3 border-b border-black/[0.05] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] flex items-center justify-between">
+              {/* Section / Session Card Header */}
+              <div className="px-5 py-3 rounded-t-[22px] border-b border-black/[0.05] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] flex items-center justify-between gap-2">
                 <span className="font-display text-[14.5px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  {sessionTitle}
+                  {sectionTitle}
                 </span>
-                <span className="font-mono text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08]">
+                <span className="font-mono text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] shrink-0">
                   {entries.length} {entries.length === 1 ? 'paper' : 'papers'}
                 </span>
               </div>
@@ -638,12 +827,29 @@ export function PaperBankView({
                 {entries.map((entry) => {
                   const solved = completedSet.has(entry.id);
                   const moreMenuOpen = openMoreMenuId === entry.id;
+                  const thresholdOpen = openThresholdId === entry.id;
                   const isCopied = copiedFileNameId === entry.id;
+
+                  const thresholdPillClass =
+                    entry.thresholdTier === 'lower'
+                      ? 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:bg-rose-500/16 dark:border-rose-400/30 dark:text-rose-300 hover:bg-rose-500/18 dark:hover:bg-rose-500/24'
+                      : entry.thresholdTier === 'higher'
+                        ? 'bg-sky-500/10 border-sky-500/25 text-sky-800 dark:bg-sky-500/16 dark:border-sky-400/30 dark:text-sky-300 hover:bg-sky-500/18 dark:hover:bg-sky-500/24'
+                        : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-800 dark:bg-emerald-500/16 dark:border-emerald-400/30 dark:text-emerald-300 hover:bg-emerald-500/18 dark:hover:bg-emerald-500/24';
+
+                  const tierShortTag =
+                    entry.thresholdTier === 'lower'
+                      ? 'Lower GT'
+                      : entry.thresholdTier === 'higher'
+                        ? 'Higher GT'
+                        : null;
 
                   return (
                     <div
                       key={entry.id}
-                      className="py-3.5 px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-black/[0.015] dark:hover:bg-white/[0.03] transition-colors"
+                      className={`relative py-3.5 px-5 last:rounded-b-[22px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-black/[0.015] dark:hover:bg-white/[0.03] hover:z-20 focus-within:z-20 transition-colors ${
+                        moreMenuOpen || thresholdOpen ? 'z-30' : ''
+                      }`}
                     >
                       {/* Left: Checkbox + Code + Filename + Component Label */}
                       <div className="flex items-center gap-3.5 min-w-0">
@@ -679,7 +885,9 @@ export function PaperBankView({
                             </span>
                           </div>
                           <div className="text-[11px] text-[#8E8E93] dark:text-[#8E8E93] mt-0.5">
-                            {entry.componentLabel} · Var {entry.variant}
+                            {showSessionInMeta
+                              ? `${entry.componentLabel} · ${entry.session} ${entry.year} · Var ${entry.variant}`
+                              : `${entry.componentLabel} · Var ${entry.variant}`}
                           </div>
                         </div>
                       </div>
@@ -687,10 +895,103 @@ export function PaperBankView({
                       {/* Right: Verified Threshold or Official GT Badge + QP|MS|ER|GT Direct Links + ER Traps + ••• Menu */}
                       <div className="flex flex-wrap items-center gap-2.5 shrink-0 pl-8 sm:pl-0">
                         {/* Threshold or Official GT Badge */}
-                        {entry.hasVerifiedThreshold && entry.verifiedThresholdA != null ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11.5px] font-semibold tabular-nums bg-emerald-500/10 border-emerald-500/25 text-emerald-800 dark:bg-emerald-500/16 dark:border-emerald-400/30 dark:text-emerald-300">
-                            A: {entry.verifiedThresholdA}/{entry.maxMarks} ({entry.thresholdAPct}%)
-                          </span>
+                        {entry.hasVerifiedThreshold &&
+                        entry.verifiedThresholdA != null &&
+                        entry.verifiedThresholds ? (
+                          <div className="relative group/gt">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenMoreMenuId(null);
+                                setOpenThresholdId((prev) =>
+                                  prev === entry.id ? null : entry.id
+                                );
+                              }}
+                              aria-expanded={thresholdOpen}
+                              aria-label={`Grade A threshold ${entry.verifiedThresholdA} out of ${entry.maxMarks} (${entry.thresholdAPct}%) for ${entry.paperCode}`}
+                              title={`Max ${entry.verifiedThresholds.max} · A: ${entry.verifiedThresholds.a} · B: ${entry.verifiedThresholds.b} · C: ${entry.verifiedThresholds.c} · D: ${entry.verifiedThresholds.d} · E: ${entry.verifiedThresholds.e}`}
+                              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11.5px] font-semibold tabular-nums transition-colors cursor-pointer ${thresholdPillClass}`}
+                            >
+                              <span>
+                                A: {entry.verifiedThresholdA}/{entry.maxMarks} ({entry.thresholdAPct}%)
+                              </span>
+                              {tierShortTag && (
+                                <span className="opacity-85 font-sans text-[10.5px] font-semibold">
+                                  · {tierShortTag}
+                                </span>
+                              )}
+                            </button>
+
+                            <div
+                              role="region"
+                              aria-label={`Threshold breakdown for ${entry.paperCode}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className={`absolute left-0 top-full mt-1.5 z-40 w-[252px] rounded-[14px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border border-black/10 dark:border-white/15 shadow-xl p-2.5 transition-opacity duration-150 ${
+                                thresholdOpen
+                                  ? 'opacity-100 pointer-events-auto'
+                                  : 'opacity-0 pointer-events-none group-hover/gt:opacity-100 group-hover/gt:pointer-events-auto group-focus-within/gt:opacity-100'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between text-[10.5px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1.5">
+                                <span className="font-mono">{entry.paperCode}</span>
+                                <span className="font-mono tabular-nums">
+                                  Max {entry.verifiedThresholds.max}
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-5 gap-1 text-center font-mono">
+                                {(
+                                  [
+                                    ['A', entry.verifiedThresholds.a],
+                                    ['B', entry.verifiedThresholds.b],
+                                    ['C', entry.verifiedThresholds.c],
+                                    ['D', entry.verifiedThresholds.d],
+                                    ['E', entry.verifiedThresholds.e],
+                                  ] as const
+                                ).map(([grade, mark]) => (
+                                  <div
+                                    key={grade}
+                                    className="rounded-lg bg-black/[0.04] dark:bg-white/[0.07] py-1 px-1"
+                                  >
+                                    <div className="text-[10px] font-bold text-[#6E6E73] dark:text-[#98989D]">
+                                      {grade}
+                                    </div>
+                                    <div className="text-[12px] font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                      {mark}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                              {entry.thresholdComponentAvgPct != null &&
+                                entry.thresholdDeltaPct != null &&
+                                entry.thresholdTier != null && (
+                                  <div className="mt-2 pt-1.5 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[10.5px] font-mono tabular-nums text-[#6E6E73] dark:text-[#98989D]">
+                                    <span>
+                                      {entry.shortComponent} avg: {entry.thresholdComponentAvgPct}%
+                                    </span>
+                                    <span
+                                      className={
+                                        entry.thresholdTier === 'lower'
+                                          ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                                          : entry.thresholdTier === 'higher'
+                                            ? 'text-sky-600 dark:text-sky-400 font-semibold'
+                                            : 'font-semibold'
+                                      }
+                                    >
+                                      {entry.thresholdDeltaPct > 0
+                                        ? `+${entry.thresholdDeltaPct}%`
+                                        : `${entry.thresholdDeltaPct}%`}{' '}
+                                      ·{' '}
+                                      {entry.thresholdTier === 'lower'
+                                        ? 'Tougher'
+                                        : entry.thresholdTier === 'higher'
+                                          ? 'Higher'
+                                          : 'Standard'}
+                                    </span>
+                                  </div>
+                                )}
+                            </div>
+                          </div>
                         ) : (
                           <a
                             href={getDirectPdfUrl(entry, 'gt')}
