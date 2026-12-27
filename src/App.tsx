@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { TopNav } from './components/layout/TopNav';
 import {
   CommandPalette,
@@ -39,6 +39,10 @@ export default function App() {
   const [packJump, setPackJump] = useState<{ id: string; req: number } | null>(null);
   const [drillJump, setDrillJump] = useState<{ id: QuickDrillId; req: number } | null>(null);
   const [lastStudyWorkspace, setLastStudyWorkspace] = useState<Exclude<WorkspaceId, 'blitz'>>('vault');
+  const prefersReducedMotion = useReducedMotion();
+  const cambrillionActive = !showHero && state.activeWorkspace === 'blitz';
+  const underlyingWorkspace: Exclude<WorkspaceId, 'blitz'> =
+    state.activeWorkspace === 'blitz' ? lastStudyWorkspace : state.activeWorkspace;
 
   // Global Cmd+K / Ctrl+K Spotlight shortcut
   useEffect(() => {
@@ -325,9 +329,15 @@ export default function App() {
   }, []);
 
   return (
-    <div className="relative min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden overflow-x-hidden flex flex-col bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] transition-colors duration-200">
-      {/* Subtle luminous ambient depth mesh so Liquid Glass surfaces refract real color (skipped under opaque Cambrillion portal) */}
-      {!(!showHero && state.activeWorkspace === 'blitz') && (
+    <div
+      className={`relative min-h-[100dvh] overflow-x-hidden flex flex-col transition-colors duration-200 ${
+        showHero
+          ? 'bg-white text-[#1D1D1F] dark:bg-[#0D0D10] dark:text-[#F5F5F7]'
+          : 'lg:h-[100dvh] lg:overflow-hidden bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7]'
+      }`}
+    >
+      {/* Subtle luminous ambient depth mesh so Liquid Glass surfaces refract real color (skipped under Home showcase & opaque Cambrillion portal) */}
+      {!showHero && !(!showHero && state.activeWorkspace === 'blitz') && (
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           <div
             className="absolute -top-32 left-[14%] h-[520px] w-[620px] rounded-full opacity-[0.42] dark:opacity-[0.18]"
@@ -353,68 +363,58 @@ export default function App() {
         </div>
       )}
 
-      {!(!showHero && state.activeWorkspace === 'blitz') && (
+      <div
+        aria-hidden={cambrillionActive || undefined}
+        inert={cambrillionActive || undefined}
+        className="shrink-0"
+      >
         <TopNav
-          activeSubject={state.activeSubject}
-          activeWorkspace={state.activeWorkspace}
+          activeWorkspace={underlyingWorkspace}
           theme={state.theme}
           streakDays={state.streakDays}
           heroMode={showHero}
           onGoHome={handleGoHome}
           onLaunchApp={() => handleLaunchFromHero('blitz')}
           onOpenCommandPalette={() => setPaletteOpen(true)}
-          onSelectSubject={handleSelectSubject}
           onSelectWorkspace={handleSelectWorkspace}
           onToggleTheme={handleToggleTheme}
         />
-      )}
+      </div>
 
       <main
-        className={`relative flex-1 min-h-0 w-full max-w-[1400px] mx-auto px-4 sm:px-6 flex flex-col ${
-          !showHero && state.activeWorkspace === 'blitz'
-            ? 'z-50 pt-2 pb-3 xl:py-5 max-[1024px]:pt-2 max-[1024px]:pb-2'
-            : 'z-10 py-4 sm:py-5'
+        aria-hidden={cambrillionActive || undefined}
+        inert={cambrillionActive || undefined}
+        className={`relative flex-1 min-h-0 w-full flex flex-col ${
+          showHero
+            ? 'z-10 max-w-none px-0 py-0'
+            : 'z-10 max-w-[1400px] mx-auto px-4 sm:px-6 py-4 sm:py-5'
         }`}
       >
-        {!showHero && state.activeWorkspace === 'blitz' ? (
-          <DailyBlitz
-            activeSubject={state.activeSubject}
-            streakDays={state.streakDays}
-            totalXp={state.totalXp}
-            krillionBestScore={state.cambrillionBestScore ?? null}
-            initialPackId={packJump?.id}
-            packRequestId={packJump?.req}
-            exitLabel={
-              lastStudyWorkspace === 'decoder'
-                ? 'Decoder'
-                : lastStudyWorkspace === 'studio'
-                  ? 'Studio'
-                  : 'Vault'
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={
+              showHero
+                ? 'hero-landing'
+                : `${underlyingWorkspace}-${underlyingWorkspace === 'vault' ? `${vaultSectionPreset ?? 'all'}-${vaultTopicPreset ?? 'all'}` : 'view'}`
             }
-            onSelectSubject={handleSelectSubject}
-            onExitPortal={() => handleSelectWorkspace(lastStudyWorkspace)}
-            onCompleteCambrillion={handleCompleteCambrillion}
-          />
-        ) : (
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={
-                showHero
-                  ? 'hero-landing'
-                  : `${state.activeWorkspace}-${state.activeWorkspace === 'vault' ? `${vaultSectionPreset ?? 'all'}-${vaultTopicPreset ?? 'all'}` : 'view'}`
-              }
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -3 }}
-              transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-              className="flex-1 min-h-0 flex flex-col"
-            >
-              {showHero ? (
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -3 }}
+            transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+            className="flex-1 min-h-0 flex flex-col"
+          >
+            {showHero ? (
                 <HeroLandingView
                   activeSubject={state.activeSubject}
+                  onSelectSubject={handleSelectSubject}
                   onOpenWorkspace={() => {
                     setVaultTopicPreset(undefined);
                     setVaultSectionPreset('paperbank');
+                    handleLaunchFromHero('vault');
+                  }}
+                  onOpenVaultSection={(section, topicId) => {
+                    setVaultTopicPreset(topicId);
+                    setVaultSectionPreset(section);
                     handleLaunchFromHero('vault');
                   }}
                   onOpenTopicals={() => {
@@ -433,10 +433,11 @@ export default function App() {
                 />
               ) : (
                 <>
-                  {state.activeWorkspace === 'vault' && (
+                  {underlyingWorkspace === 'vault' && (
                     <ResourceVault
                       key={`${state.activeSubject}-${vaultSectionPreset ?? 'default'}-${vaultTopicPreset ?? 'default'}`}
                       activeSubject={state.activeSubject}
+                      onSelectSubject={handleSelectSubject}
                       bookmarkedPaperIds={state.bookmarkedPaperIds}
                       recentLocalPdfs={state.recentLocalPdfs ?? []}
                       localPdfScratchpads={state.localPdfScratchpads ?? {}}
@@ -455,7 +456,7 @@ export default function App() {
                     />
                   )}
 
-                  {state.activeWorkspace === 'decoder' && (
+                  {underlyingWorkspace === 'decoder' && (
                     <MarkSchemeDecoder
                       activeSubject={state.activeSubject}
                       prefill={decoderPrefill}
@@ -469,7 +470,7 @@ export default function App() {
                     />
                   )}
 
-                  {state.activeWorkspace === 'studio' && (
+                  {underlyingWorkspace === 'studio' && (
                     <ToolStudio
                       activeSubject={state.activeSubject}
                       customTools={state.customTools}
@@ -492,8 +493,43 @@ export default function App() {
               )}
             </motion.div>
           </AnimatePresence>
-        )}
       </main>
+
+      <AnimatePresence>
+        {cambrillionActive && (
+          <motion.div
+            key="cambrillion-portal-transition"
+            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.28, ease: [0.16, 1, 0.3, 1] }
+            }
+            className="fixed inset-0 z-50 origin-center will-change-transform"
+          >
+            <DailyBlitz
+              activeSubject={state.activeSubject}
+              streakDays={state.streakDays}
+              totalXp={state.totalXp}
+              krillionBestScore={state.cambrillionBestScore ?? null}
+              initialPackId={packJump?.id}
+              packRequestId={packJump?.req}
+              exitLabel={
+                lastStudyWorkspace === 'decoder'
+                  ? 'Decoder'
+                  : lastStudyWorkspace === 'studio'
+                    ? 'Studio'
+                    : 'Vault'
+              }
+              onSelectSubject={handleSelectSubject}
+              onExitPortal={() => handleSelectWorkspace(lastStudyWorkspace)}
+              onCompleteCambrillion={handleCompleteCambrillion}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <CommandPalette
         open={paletteOpen}

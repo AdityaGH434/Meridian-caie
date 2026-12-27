@@ -39,6 +39,7 @@ export type VaultSection = 'paperbank' | 'topicals' | 'syllabus' | 'local_pdf';
 
 interface ResourceVaultProps {
   activeSubject: SubjectCode;
+  onSelectSubject: (code: SubjectCode) => void;
   bookmarkedPaperIds: string[];
   recentLocalPdfs: RecentLocalPdf[];
   localPdfScratchpads: Record<string, string>;
@@ -61,6 +62,8 @@ interface ResourceVaultProps {
   onLaunchCambrillionPack: (packId: string, subject: SubjectCode) => void;
 }
 
+const SUBJECT_ORDER: SubjectCode[] = ['9701', '9702', '9708', '9709'];
+
 const SESSIONS: Array<'ALL' | ExamSession> = [
   'ALL',
   'Feb/March',
@@ -74,6 +77,7 @@ const SPRING = { type: 'spring' as const, stiffness: 480, damping: 36, mass: 0.7
 
 export function ResourceVault({
   activeSubject,
+  onSelectSubject,
   bookmarkedPaperIds,
   recentLocalPdfs,
   localPdfScratchpads,
@@ -214,6 +218,34 @@ export function ResourceVault({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3.5">
+      {/* 4-Subject Inline Pill Bar (1-click switcher, wraps cleanly on mobile without sideways scrolling) */}
+      <div
+        role="group"
+        aria-label="Select CAIE subject"
+        className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0"
+      >
+        {SUBJECT_ORDER.map((code) => {
+          const meta = SUBJECTS[code];
+          const active = activeSubject === code;
+          return (
+            <button
+              key={code}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onSelectSubject(code)}
+              className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] sm:text-[12.5px] font-semibold rounded-full transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] ${
+                active
+                  ? 'bg-[#0071E3] text-white shadow-[0_2px_8px_rgba(0,113,227,0.32)] dark:bg-[#0A84FF]'
+                  : 'liquid-glass-track text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10'
+              }`}
+            >
+              <span className="font-mono text-[11px] sm:text-[11.5px] opacity-80">{code}</span>
+              <span>{meta.name}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Compact Header Row */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 shrink-0">
         <div className="flex items-baseline gap-2.5 min-w-0">

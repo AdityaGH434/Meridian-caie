@@ -43,6 +43,9 @@ interface ToolStudioProps {
   onUpdateThresholdBest: (streak: number) => void;
 }
 
+type StudioSubjectFilter = 'all' | SubjectCode;
+const STUDIO_SUBJECT_ORDER: SubjectCode[] = ['9701', '9702', '9708', '9709'];
+
 const SPRING = { type: 'spring' as const, stiffness: 480, damping: 36, mass: 0.7 };
 
 export function ToolStudio({
@@ -63,7 +66,7 @@ export function ToolStudio({
   onUpdateThresholdBest,
 }: ToolStudioProps) {
   const subjectMeta = SUBJECTS[activeSubject];
-  const [filterScope, setFilterScope] = useState<'subject' | 'all'>('all');
+  const [filterScope, setFilterScope] = useState<StudioSubjectFilter>('all');
   const [selectedSyllabusTopic, setSelectedSyllabusTopic] = useState<SyllabusTopic | null>(null);
 
   // Tool runner state
@@ -97,9 +100,9 @@ export function ToolStudio({
       filterScope === 'all'
         ? allTools
         : allTools.filter(
-            (t) => t.subject === 'ALL' || t.subject === activeSubject
+            (t) => t.subject === 'ALL' || t.subject === filterScope
           ),
-    [allTools, filterScope, activeSubject]
+    [allTools, filterScope]
   );
 
   const priorityList = useMemo(
@@ -107,17 +110,26 @@ export function ToolStudio({
     [weakTopics]
   );
 
+  const visiblePriorityList = useMemo(
+    () =>
+      filterScope === 'all'
+        ? priorityList
+        : priorityList.filter((item) => item.subject === filterScope),
+    [priorityList, filterScope]
+  );
+
   const masterySummary = useMemo(() => {
     let earned = 0;
     let available = 0;
     for (const s of Object.values(weakTopics)) {
+      if (filterScope !== 'all' && s.subject !== filterScope) continue;
       earned += s.marksEarned;
       available += s.marksAvailable;
     }
     const pct = available > 0 ? Math.round((earned / available) * 100) : 0;
-    const criticalCount = priorityList.filter((i) => i.urgency === 'Critical').length;
+    const criticalCount = visiblePriorityList.filter((i) => i.urgency === 'Critical').length;
     return { earned, available, pct, criticalCount };
-  }, [weakTopics, priorityList]);
+  }, [weakTopics, visiblePriorityList, filterScope]);
 
   const openToolRunner = (tool: MicroTool) => {
     setRunningTool(tool);
@@ -229,14 +241,19 @@ export function ToolStudio({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="inline-flex items-center p-0.5 rounded-full liquid-glass-track">
+          <div
+            role="group"
+            aria-label="Filter studio by subject"
+            className="inline-flex items-center p-0.5 rounded-full liquid-glass-track overflow-x-auto no-scrollbar max-w-full"
+          >
             <button
               type="button"
+              aria-pressed={filterScope === 'all'}
               onClick={() => setFilterScope('all')}
-              className={`relative px-3 py-1 text-[12px] font-medium rounded-full transition-colors cursor-pointer ${
+              className={`relative px-2.5 sm:px-3 py-1 text-[12px] font-medium rounded-full transition-colors cursor-pointer shrink-0 ${
                 filterScope === 'all'
                   ? 'text-[#1D1D1F] dark:text-white'
-                  : 'text-[#6E6E73] dark:text-[#A1A1A6]'
+                  : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white'
               }`}
             >
               {filterScope === 'all' && (
@@ -248,24 +265,31 @@ export function ToolStudio({
               )}
               <span className="relative z-10">All</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setFilterScope('subject')}
-              className={`relative px-3 py-1 text-[12px] font-medium rounded-full transition-colors tabular-nums cursor-pointer ${
-                filterScope === 'subject'
-                  ? 'text-[#1D1D1F] dark:text-white'
-                  : 'text-[#6E6E73] dark:text-[#A1A1A6]'
-              }`}
-            >
-              {filterScope === 'subject' && (
-                <motion.span
-                  layoutId="studio-filter-pill"
-                  transition={SPRING}
-                  className="absolute inset-0 rounded-full liquid-glass-pill"
-                />
-              )}
-              <span className="relative z-10">{subjectMeta.code}</span>
-            </button>
+            {STUDIO_SUBJECT_ORDER.map((code) => {
+              const active = filterScope === code;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFilterScope(code)}
+                  className={`relative px-2 sm:px-2.5 py-1 text-[12px] font-medium rounded-full transition-colors tabular-nums cursor-pointer shrink-0 ${
+                    active
+                      ? 'text-[#1D1D1F] dark:text-white font-semibold'
+                      : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="studio-filter-pill"
+                      transition={SPRING}
+                      className="absolute inset-0 rounded-full liquid-glass-pill"
+                    />
+                  )}
+                  <span className="relative z-10">{code}</span>
+                </button>
+              );
+            })}
           </div>
 
           <button
@@ -440,7 +464,7 @@ export function ToolStudio({
                 Syllabus Mastery
               </h2>
               <p className="text-[12.5px] text-[#6E6E73] dark:text-[#98989D] mt-0.5 tabular-nums">
-                {masterySummary.earned}/{masterySummary.available} marks scored across {priorityList.length} chapters
+                {masterySummary.earned}/{masterySummary.available} marks scored across {visiblePriorityList.length} chapters
               </p>
               <p className="text-[12px] font-medium text-[#FF3B30] dark:text-[#FF453A] mt-1 tabular-nums">
                 {masterySummary.criticalCount} critical {masterySummary.criticalCount === 1 ? 'chapter' : 'chapters'} to revise
@@ -450,7 +474,7 @@ export function ToolStudio({
 
           {/* Internally Scrollable Priority List with Per-Chapter Circular SVG Mastery Rings */}
           <div className="relative z-10 flex-1 min-h-0 overflow-y-auto pt-2.5 divide-y divide-black/[0.05] dark:divide-white/[0.07]">
-            {priorityList.map((item, idx) => {
+            {visiblePriorityList.map((item, idx) => {
               const topic = getTopicById(item.topicId);
               const chRadius = 16.5;
               const chCircumference = 2 * Math.PI * chRadius;

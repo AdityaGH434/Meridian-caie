@@ -277,7 +277,7 @@ export function PaperBankView({
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
       {/* Instant Multi-Filter Bar */}
-      <div className="apple-card rounded-[16px] px-3.5 py-3 shrink-0">
+      <div className="relative z-30 apple-card rounded-[16px] px-3.5 py-3 shrink-0">
         <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
           {/* Search Input */}
           <div className="relative flex-1 min-w-[180px]">
@@ -324,7 +324,7 @@ export function PaperBankView({
               {openDropdown === 'component' && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute left-0 top-full mt-1.5 z-40 min-w-[210px] max-h-72 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#1C1C1E]/95 border border-black/10 dark:border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.18)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
+                  className="absolute left-0 top-full mt-1.5 z-50 min-w-[210px] max-h-72 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#1C1C1E]/95 border border-black/10 dark:border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.18)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
                 >
                   <button
                     type="button"
@@ -393,7 +393,7 @@ export function PaperBankView({
               {openDropdown === 'session' && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute left-0 top-full mt-1.5 z-40 min-w-[190px] max-h-72 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#1C1C1E]/95 border border-black/10 dark:border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.18)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
+                  className="absolute left-0 top-full mt-1.5 z-50 min-w-[190px] max-h-72 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#1C1C1E]/95 border border-black/10 dark:border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.18)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
                 >
                   <button
                     type="button"
@@ -462,7 +462,7 @@ export function PaperBankView({
               {openDropdown === 'year' && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute left-0 top-full mt-1.5 z-40 min-w-[150px] max-h-72 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#1C1C1E]/95 border border-black/10 dark:border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.18)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
+                  className="absolute left-0 top-full mt-1.5 z-50 min-w-[150px] max-h-72 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#1C1C1E]/95 border border-black/10 dark:border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.18)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
                 >
                   <button
                     type="button"
@@ -531,7 +531,7 @@ export function PaperBankView({
               {openDropdown === 'variant' && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute left-0 top-full mt-1.5 z-40 min-w-[160px] max-h-72 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#1C1C1E]/95 border border-black/10 dark:border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.18)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
+                  className="absolute left-0 top-full mt-1.5 z-50 min-w-[160px] max-h-72 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#1C1C1E]/95 border border-black/10 dark:border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.18)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
                 >
                   <button
                     type="button"

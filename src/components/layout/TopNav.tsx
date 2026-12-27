@@ -1,11 +1,9 @@
 import { motion } from 'framer-motion';
 import { Flame, Moon, Search, Sun } from 'lucide-react';
-import { SUBJECTS } from '../../data/subjects';
-import type { SubjectCode, WorkspaceId } from '../../types/caie';
+import type { WorkspaceId } from '../../types/caie';
 import { OdysseyLogoMark } from '../brand/OdysseyLogoMark';
 
 interface TopNavProps {
-  activeSubject: SubjectCode;
   activeWorkspace: WorkspaceId;
   theme: 'light' | 'dark';
   streakDays: number;
@@ -13,7 +11,6 @@ interface TopNavProps {
   onGoHome: () => void;
   onLaunchApp?: () => void;
   onOpenCommandPalette: () => void;
-  onSelectSubject: (code: SubjectCode) => void;
   onSelectWorkspace: (ws: WorkspaceId) => void;
   onToggleTheme: () => void;
 }
@@ -25,8 +22,6 @@ const WORKSPACES: Array<{ id: WorkspaceId; label: string }> = [
   { id: 'studio', label: 'Studio' },
 ];
 
-const SUBJECT_ORDER: SubjectCode[] = ['9701', '9702', '9708', '9709'];
-
 const SPRING = {
   type: 'spring' as const,
   stiffness: 480,
@@ -35,7 +30,6 @@ const SPRING = {
 };
 
 export function TopNav({
-  activeSubject,
   activeWorkspace,
   theme,
   streakDays,
@@ -43,7 +37,6 @@ export function TopNav({
   onGoHome,
   onLaunchApp,
   onOpenCommandPalette,
-  onSelectSubject,
   onSelectWorkspace,
   onToggleTheme,
 }: TopNavProps) {
@@ -99,57 +92,8 @@ export function TopNav({
         </nav>
 
         {/* Zone 3: Subject Pill Selector + Streak + Theme Toggle */}
+        {/* Zone 3: Quick Switcher + Streak + Theme Toggle */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Desktop full subject pill switcher */}
-          <div
-            role="group"
-            aria-label="Select CAIE subject"
-            className="hidden xl:inline-flex items-center p-0.5 rounded-full liquid-glass-track"
-          >
-            {SUBJECT_ORDER.map((code) => {
-              const meta = SUBJECTS[code];
-              const active = activeSubject === code;
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onSelectSubject(code)}
-                  className={`relative px-2.5 py-1 text-[11.5px] font-medium rounded-full whitespace-nowrap shrink-0 transition-colors tabular-nums cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] ${
-                    active
-                      ? 'text-[#0071E3] dark:text-[#64D2FF]'
-                      : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="apple-subject-pill"
-                      transition={SPRING}
-                      className="absolute inset-0 rounded-full liquid-glass-pill"
-                    />
-                  )}
-                  <span className="relative z-10">
-                    {code} {meta.shortName}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Compact subject selector on <xl viewports */}
-          <select
-            aria-label="Select CAIE subject"
-            value={activeSubject}
-            onChange={(e) => onSelectSubject(e.target.value as SubjectCode)}
-            className="xl:hidden h-7 max-w-[108px] sm:max-w-none rounded-full liquid-glass-track px-2 sm:px-2.5 text-[11px] sm:text-[11.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] cursor-pointer"
-          >
-            {SUBJECT_ORDER.map((code) => (
-              <option key={code} value={code} className="bg-white dark:bg-[#1C1C1E]">
-                {code} {SUBJECTS[code].shortName}
-              </option>
-            ))}
-          </select>
-
           {/* Spotlight Command-K Trigger (hide duplicate on <sm in Hero where pill is inline) */}
           <button
             type="button"
