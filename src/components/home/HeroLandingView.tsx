@@ -261,29 +261,15 @@ export function HeroLandingView({
       {/* Full-Width Scrolling Black Marquee Ticker (#0B0C10) */}
       <div className="w-full bg-[#0B0C10] text-white py-4 border-y border-[#141414]/20 dark:border-white/15 relative z-20 flex items-center shadow-[0_4px_20px_rgba(0,0,0,0.15)] overflow-hidden">
         <div className="flex-1 overflow-hidden relative flex items-center">
-          <div className="flex items-center gap-12 whitespace-nowrap font-mono text-[13px] tracking-widest uppercase font-semibold text-zinc-300 animate-marquee">
+          <div className="flex items-center gap-16 pr-16 whitespace-nowrap font-serif tracking-wider text-xl md:text-2xl uppercase animate-marquee">
             {[...Array(3)].map((_, i) => (
               <React.Fragment key={i}>
-                <span className="flex items-center gap-3">
-                  <span className="text-[#64D2FF]">9701</span> CHEMISTRY
-                </span>
-                <span>•</span>
-                <span className="flex items-center gap-3">
-                  <span className="text-[#64D2FF]">9702</span> PHYSICS
-                </span>
-                <span>•</span>
-                <span className="flex items-center gap-3">
-                  <span className="text-[#64D2FF]">9708</span> ECONOMICS
-                </span>
-                <span>•</span>
-                <span className="flex items-center gap-3">
-                  <span className="text-[#64D2FF]">9709</span> MATHEMATICS
-                </span>
-                <span>•</span>
-                <span>2016–2026 ARCHIVE</span>
-                <span>•</span>
-                <span className="text-[#FF9F0A]">DAILY CAMBRILLION</span>
-                <span>•</span>
+                <span className="text-white not-italic">9701 CHEMISTRY</span>
+                <span className="text-white/40 italic">9702 PHYSICS</span>
+                <span className="text-white not-italic">9708 ECONOMICS</span>
+                <span className="text-white/40 italic">9709 MATHEMATICS</span>
+                <span className="text-white not-italic">2016–2026 ARCHIVE</span>
+                <span className="text-white/40 italic">DAILY CAMBRILLION</span>
               </React.Fragment>
             ))}
           </div>
