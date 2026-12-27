@@ -11,6 +11,8 @@ import {
   BookOpen,
   RotateCcw,
   Plus,
+  FileUp,
+  ChevronDown,
 } from 'lucide-react';
 import { SUBJECTS, getTopicById } from '../../data/subjects';
 import type {
@@ -43,6 +45,7 @@ interface MarkSchemeDecoderProps {
     marksEarned: number,
     marksAvailable: number
   ) => void;
+  onOpenLocalPdf?: () => void;
 }
 
 export function MarkSchemeDecoder({
@@ -50,13 +53,15 @@ export function MarkSchemeDecoder({
   prefill,
   onClearPrefill,
   onRecordResult,
+  onOpenLocalPdf,
 }: MarkSchemeDecoderProps) {
-  const subjectMeta = SUBJECTS[activeSubject];
-
-  const firstTopic = subjectMeta.topics[0];
-  const [paperCode, setPaperCode] = useState(prefill?.paperCode || `CAIE ${activeSubject} · ${firstTopic?.code || '1'}`);
-  const [topicId, setTopicId] = useState(prefill?.topicId || firstTopic?.id || '');
-  const [marksAvailable, setMarksAvailable] = useState(prefill?.marksAvailable || 4);
+  // Optional metadata carried ONLY from a real prefill (e.g. a real paper/PDF question)
+  const [paperCode, setPaperCode] = useState(prefill?.paperCode || '');
+  const [topicId, setTopicId] = useState(prefill?.topicId || '');
+  const [prefillSubject, setPrefillSubject] = useState<SubjectCode | ''>(prefill?.subject || '');
+  const [marksAvailable, setMarksAvailable] = useState<number | null>(
+    prefill?.marksAvailable && prefill.marksAvailable > 0 ? prefill.marksAvailable : null
+  );
   const [questionText, setQuestionText] = useState(
     prefill?.questionText || ''
   );
@@ -85,17 +90,21 @@ export function MarkSchemeDecoder({
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Analysis & Generation state
+  // Analysis & Load menu state
   const [loading, setLoading] = useState(false);
-  const [generatingQuestion, setGeneratingQuestion] = useState(false);
+  const [loadMenuOpen, setLoadMenuOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<DecoderAnalysis | null>(null);
+  const loadMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (prefill) {
-      setPaperCode(prefill.paperCode);
-      setTopicId(prefill.topicId);
-      setMarksAvailable(prefill.marksAvailable);
+      setPaperCode(prefill.paperCode || '');
+      setTopicId(prefill.topicId || '');
+      setPrefillSubject(prefill.subject || '');
+      setMarksAvailable(
+        prefill.marksAvailable && prefill.marksAvailable > 0 ? prefill.marksAvailable : null
+      );
       setQuestionText(prefill.questionText);
       setMarkSchemeText(prefill.markSchemeText);
       setShowCustomMs(Boolean(prefill.markSchemeText));
@@ -116,19 +125,30 @@ export function MarkSchemeDecoder({
   }, [prefill, onClearPrefill]);
 
   useEffect(() => {
-    const belongs = subjectMeta.topics.some((t) => t.id === topicId);
-    if (!belongs && subjectMeta.topics[0]) {
-      setTopicId(subjectMeta.topics[0].id);
-    }
-  }, [activeSubject, subjectMeta.topics, topicId]);
-
-  useEffect(() => {
     return () => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!loadMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (loadMenuRef.current && !loadMenuRef.current.contains(e.target as Node)) {
+        setLoadMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLoadMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [loadMenuOpen]);
 
   const stopCamera = () => {
     if (streamRef.current) {
@@ -202,51 +222,6 @@ export function MarkSchemeDecoder({
     reader.readAsDataURL(file);
   };
 
-  const handleGenerateQuestion = async () => {
-    const selectedTopic = getTopicById(topicId) || subjectMeta.topics[0];
-    if (!selectedTopic) return;
-
-    setGeneratingQuestion(true);
-    setErrorMsg(null);
-
-    try {
-      const response = await fetch('/api/generate-question', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          subjectCode: activeSubject,
-          topicCode: selectedTopic.code,
-          topicTitle: selectedTopic.title,
-          level: selectedTopic.level,
-          paperComponents: selectedTopic.paperComponents,
-          keySubtopics: selectedTopic.keySubtopics,
-          examinerTraps: selectedTopic.examinerTraps,
-          requiredKeywords: selectedTopic.requiredKeywords,
-        }),
-      });
-
-      const payload = await response.json();
-      if (!response.ok) {
-        setErrorMsg(payload?.error || 'Could not generate a practice question right now.');
-        return;
-      }
-
-      const q = payload.question;
-      if (q) {
-        setPaperCode(q.paperRef || `CAIE ${activeSubject} · ${selectedTopic.code}`);
-        setMarksAvailable(q.marksAvailable || 4);
-        setQuestionText(q.questionText || '');
-        setMarkSchemeText(q.markSchemeText || '');
-        setStudentAnswer('');
-        setAnalysis(null);
-      }
-    } catch {
-      setErrorMsg('Network error generating question. Please check your connection.');
-    } finally {
-      setGeneratingQuestion(false);
-    }
-  };
-
   const handleGrade = async () => {
     if (!questionText.trim() && !capturedImage) {
       setErrorMsg('Please enter an exam question or attach a photo/PDF crop containing the question.');
@@ -261,18 +236,18 @@ export function MarkSchemeDecoder({
     setErrorMsg(null);
 
     try {
-      const selectedTopic = getTopicById(topicId);
+      const selectedTopic = topicId ? getTopicById(topicId) : undefined;
       const response = await fetch('/api/analyze-answer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          subjectCode: activeSubject,
-          topicId,
-          paperCode,
+          subjectCode: prefillSubject || '',
+          topicId: topicId || '',
+          paperCode: paperCode || '',
           questionText,
           markSchemeText,
           studentAnswer,
-          marksAvailable,
+          ...(marksAvailable != null ? { marksAvailable } : {}),
           imageBase64: capturedImage?.dataUrl,
           imageMimeType: capturedImage?.mimeType,
           examinerTraps: selectedTopic?.examinerTraps ?? [],
@@ -290,12 +265,16 @@ export function MarkSchemeDecoder({
 
       const result = payload.analysis as DecoderAnalysis;
       setAnalysis(result);
-      onRecordResult(
-        result.detectedTopicId || topicId,
-        activeSubject,
-        result.marksAwarded,
-        result.marksAvailable
-      );
+      const resolvedTopicId = result.detectedTopicId || topicId;
+      const resolvedSubject = result.detectedSubjectCode || prefillSubject || activeSubject;
+      if (resolvedTopicId) {
+        onRecordResult(
+          resolvedTopicId,
+          resolvedSubject,
+          result.marksAwarded,
+          result.marksAvailable
+        );
+      }
     } catch {
       setErrorMsg('Network error reaching the AI examiner endpoint. Please try again.');
     } finally {
@@ -303,7 +282,12 @@ export function MarkSchemeDecoder({
     }
   };
 
-  const activeTopic = getTopicById(analysis?.detectedTopicId || topicId);
+  const activeTopic = analysis?.detectedTopicId ? getTopicById(analysis.detectedTopicId) : undefined;
+  const detectedSubjectCode = analysis?.detectedSubjectCode || activeTopic?.subject;
+  const detectedSubjectMeta = detectedSubjectCode ? SUBJECTS[detectedSubjectCode] : undefined;
+  const detectedChapterLabel = activeTopic
+    ? `${activeTopic.code} ${activeTopic.title}`
+    : analysis?.detectedChapter || '';
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-4">
@@ -314,43 +298,85 @@ export function MarkSchemeDecoder({
             Mark-Scheme Decoder
           </h1>
           <span className="hidden md:inline text-[13px] text-[#6E6E73] dark:text-[#98989D] truncate">
-            Strict M / A / B Cambridge examiner audit &amp; live AI generator
+            Strict M / A / B Cambridge examiner audit
           </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <select
-            id="decoder-topic-quick"
-            aria-label="Syllabus topic selector"
-            value={topicId}
-            onChange={(e) => setTopicId(e.target.value)}
-            className="h-9 rounded-[12px] bg-black/[0.04] dark:bg-white/[0.08] border border-black/[0.06] dark:border-white/[0.1] px-3 text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
-          >
-            {subjectMeta.topics.map((t) => (
-              <option key={t.id} value={t.id} className="bg-white dark:bg-[#1C1C1E]">
-                {t.code} · {t.level} · {t.title}
-              </option>
-            ))}
-          </select>
+          <div ref={loadMenuRef} className="relative">
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={loadMenuOpen}
+              onClick={() => setLoadMenuOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] transition-all shadow-[0_4px_14px_rgba(0,113,227,0.25),inset_0_1px_0.5px_rgba(255,255,255,0.4)] cursor-pointer whitespace-nowrap"
+            >
+              <FileUp className="h-3.5 w-3.5" />
+              <span>Load Question from Paper / PDF</span>
+              <ChevronDown className="h-3.5 w-3.5 opacity-85" />
+            </button>
 
-          <button
-            type="button"
-            disabled={generatingQuestion}
-            onClick={handleGenerateQuestion}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] disabled:opacity-60 transition-all shadow-[0_4px_14px_rgba(0,113,227,0.25),inset_0_1px_0.5px_rgba(255,255,255,0.4)] cursor-pointer whitespace-nowrap"
-          >
-            {generatingQuestion ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>Generating...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>✨ Generate Question</span>
-              </>
+            {loadMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-11 w-68 rounded-[16px] bg-white dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.12] shadow-xl p-1.5 z-40"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setLoadMenuOpen(false);
+                    fileInputRef.current?.click();
+                  }}
+                  className="w-full flex items-center gap-2.5 rounded-[11px] px-3 py-2 text-left text-[12.5px] font-medium text-[#1D1D1F] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.1] cursor-pointer"
+                >
+                  <Upload className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF] shrink-0" />
+                  <div>
+                    <div>Upload Question Photo / Crop</div>
+                    <div className="text-[11px] font-normal text-[#8E8E93]">
+                      PNG, JPG, or screenshot
+                    </div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setLoadMenuOpen(false);
+                    openCamera();
+                  }}
+                  className="w-full flex items-center gap-2.5 rounded-[11px] px-3 py-2 text-left text-[12.5px] font-medium text-[#1D1D1F] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.1] cursor-pointer"
+                >
+                  <Camera className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF] shrink-0" />
+                  <div>
+                    <div>Photograph Real Question</div>
+                    <div className="text-[11px] font-normal text-[#8E8E93]">
+                      Use camera to snap paper
+                    </div>
+                  </div>
+                </button>
+                {onOpenLocalPdf && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setLoadMenuOpen(false);
+                      onOpenLocalPdf();
+                    }}
+                    className="w-full flex items-center gap-2.5 rounded-[11px] px-3 py-2 text-left text-[12.5px] font-medium text-[#1D1D1F] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.1] cursor-pointer"
+                  >
+                    <FileUp className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF] shrink-0" />
+                    <div>
+                      <div>Open Local PDF Workspace</div>
+                      <div className="text-[11px] font-normal text-[#8E8E93]">
+                        Send visible page or extracted Q
+                      </div>
+                    </div>
+                  </button>
+                )}
+              </div>
             )}
-          </button>
+          </div>
         </div>
       </div>
 
@@ -364,66 +390,20 @@ export function MarkSchemeDecoder({
           className="rounded-[22px] flex flex-col min-h-0"
         >
           <div className="relative z-10 flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
-            <div className="grid grid-cols-12 gap-3">
-              <div className="col-span-12 sm:col-span-7">
-                <label
-                  htmlFor="decoder-paper-code"
-                  className="block text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D] mb-1"
-                >
-                  Paper Reference
-                </label>
-                <input
-                  id="decoder-paper-code"
-                  type="text"
-                  value={paperCode}
-                  onChange={(e) => setPaperCode(e.target.value)}
-                  placeholder="9701/22/M/J/24 Q1(b)"
-                  className="w-full h-9 rounded-[10px] bg-black/[0.035] dark:bg-white/[0.07] border border-black/[0.05] dark:border-white/[0.08] px-3 font-mono text-[12px] text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
-                />
+            {(paperCode || marksAvailable != null) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {paperCode && (
+                  <span className="inline-flex items-center rounded-full bg-black/[0.05] dark:bg-white/[0.09] px-3 py-1 font-mono text-[11.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    {paperCode}
+                  </span>
+                )}
+                {marksAvailable != null && (
+                  <span className="inline-flex items-center rounded-full bg-[#0071E3]/10 dark:bg-[#0A84FF]/18 px-3 py-1 font-mono text-[11.5px] font-semibold text-[#0071E3] dark:text-[#64D2FF] tabular-nums">
+                    {marksAvailable} {marksAvailable === 1 ? 'mark' : 'marks'}
+                  </span>
+                )}
               </div>
-
-              <div className="col-span-12 sm:col-span-5">
-                <label
-                  htmlFor="decoder-marks"
-                  className="block text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D] mb-1"
-                >
-                  Marks Available
-                </label>
-                <input
-                  id="decoder-marks"
-                  type="number"
-                  min={1}
-                  max={30}
-                  value={marksAvailable}
-                  onChange={(e) => setMarksAvailable(Number(e.target.value) || 1)}
-                  className="w-full h-9 rounded-[10px] bg-black/[0.035] dark:bg-white/[0.07] border border-black/[0.05] dark:border-white/[0.08] px-3 font-mono text-[12px] tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
-                />
-              </div>
-            </div>
-
-            {/* Trap Guard Banner */}
-            {(() => {
-              const selectedTopicMeta = getTopicById(topicId);
-              if (!selectedTopicMeta) return null;
-              return (
-                <div className="rounded-[16px] bg-[#FF9F0A]/[0.09] dark:bg-[#FF9F0A]/[0.13] backdrop-blur-md border border-[#FF9F0A]/30 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.55),0_4px_14px_-6px_rgba(255,159,10,0.22)] p-4 space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <span className="font-semibold text-[#9A5B00] dark:text-[#FFD60A] inline-flex items-center gap-1.5">
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                      <span>
-                        {selectedTopicMeta.code} {selectedTopicMeta.level} Trap Guard
-                      </span>
-                    </span>
-                    <span className="font-mono text-[10.5px] text-[#6E6E73] dark:text-[#A1A1A6] truncate max-w-[60%]">
-                      {selectedTopicMeta.paperComponents.join(' · ')}
-                    </span>
-                  </div>
-                  <p className="text-[12px] leading-relaxed text-[#3A3A3C] dark:text-[#E5E5EA]">
-                    <FormattedSciText text={selectedTopicMeta.examinerTraps[0]} />
-                  </p>
-                </div>
-              );
-            })()}
+            )}
 
             <div>
               <label
@@ -434,10 +414,10 @@ export function MarkSchemeDecoder({
               </label>
               <textarea
                 id="decoder-question"
-                rows={3}
+                rows={4}
                 value={questionText}
                 onChange={(e) => setQuestionText(e.target.value)}
-                placeholder="Click '✨ Generate Question' above or paste/snap question here..."
+                placeholder="Drop/snap a photo below or paste a real exam question — Subject, Chapter, and Total Marks are auto-detected on audit..."
                 className="w-full resize-none rounded-[12px] bg-black/[0.035] dark:bg-white/[0.07] border border-black/[0.05] dark:border-white/[0.08] p-3 text-[13px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
               />
             </div>
@@ -578,6 +558,10 @@ export function MarkSchemeDecoder({
             <button
               type="button"
               onClick={() => {
+                setPaperCode('');
+                setTopicId('');
+                setPrefillSubject('');
+                setMarksAvailable(null);
                 setQuestionText('');
                 setMarkSchemeText('');
                 setShowCustomMs(false);
@@ -593,7 +577,7 @@ export function MarkSchemeDecoder({
             </button>
             <button
               type="button"
-              disabled={loading || generatingQuestion}
+              disabled={loading}
               onClick={handleGrade}
               className="inline-flex items-center gap-2 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-6 py-2 text-[12.5px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] disabled:opacity-60 transition-all shadow-[0_6px_18px_rgba(0,113,227,0.3),inset_0_1px_0.5px_rgba(255,255,255,0.4)] cursor-pointer"
             >
@@ -639,26 +623,32 @@ export function MarkSchemeDecoder({
                   Ready for strict CAIE grading
                 </div>
                 <p className="text-[13px] leading-relaxed text-[#6E6E73] dark:text-[#98989D]">
-                  Click <span className="font-semibold text-[#0071E3] dark:text-[#0A84FF]">✨ Generate Question</span> above or type your own question and working to inspect exact M / A / B mark awards.
+                  Click <span className="font-semibold text-[#0071E3] dark:text-[#0A84FF]">Load Question from Paper / PDF</span> above or paste a real exam question and working to inspect exact M / A / B mark awards.
                 </p>
               </div>
             ) : (
               <>
                 {/* Score Header */}
                 <div className="flex items-start justify-between gap-4 pb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
-                  <div className="space-y-1.5 min-w-0 pr-2">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#6E6E73] dark:text-[#98989D]">
+                  <div className="space-y-2 min-w-0 pr-2">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                       <span className="font-semibold text-[#0071E3] dark:text-[#0A84FF]">
                         Examiner Audit Complete
                       </span>
-                      {activeTopic && (
-                        <>
-                          <span>·</span>
-                          <span className="truncate">
-                            {activeTopic.code} {activeTopic.title}
-                          </span>
-                        </>
+                      {detectedSubjectCode && (
+                        <span className="inline-flex items-center rounded-full bg-black/[0.06] dark:bg-white/[0.12] px-2.5 py-0.5 font-mono font-semibold text-[#1D1D1F] dark:text-white whitespace-nowrap">
+                          {detectedSubjectCode}
+                          {detectedSubjectMeta ? ` ${detectedSubjectMeta.shortName}` : ''}
+                        </span>
                       )}
+                      {detectedChapterLabel && (
+                        <span className="inline-flex items-center rounded-full bg-[#0071E3]/10 dark:bg-[#0A84FF]/18 px-2.5 py-0.5 font-medium text-[#0071E3] dark:text-[#64D2FF] max-w-full truncate">
+                          {detectedChapterLabel}
+                        </span>
+                      )}
+                      <span className="inline-flex items-center rounded-full bg-black/[0.05] dark:bg-white/[0.1] px-2.5 py-0.5 font-mono font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums whitespace-nowrap">
+                        {analysis.marksAvailable} {analysis.marksAvailable === 1 ? 'mark' : 'marks'}
+                      </span>
                     </div>
                     {/* Scannable Bullet Points for Summary */}
                     <ul className="space-y-1 text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7] list-disc list-inside">

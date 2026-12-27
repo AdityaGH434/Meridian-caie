@@ -35,11 +35,14 @@ import { LocalPdfWorkspace } from './LocalPdfWorkspace';
 import { PaperBankView } from './PaperBankView';
 import { FormattedSciText } from '../ui/FormattedSciText';
 
+export type VaultSection = 'paperbank' | 'topicals' | 'syllabus' | 'local_pdf';
+
 interface ResourceVaultProps {
   activeSubject: SubjectCode;
   bookmarkedPaperIds: string[];
   recentLocalPdfs: RecentLocalPdf[];
   localPdfScratchpads: Record<string, string>;
+  initialSection?: VaultSection;
   initialTopicId?: string;
   initialLocalPdfFiles?: File[] | null;
   onClearInitialLocalPdfFiles?: () => void;
@@ -74,6 +77,7 @@ export function ResourceVault({
   bookmarkedPaperIds,
   recentLocalPdfs,
   localPdfScratchpads,
+  initialSection,
   initialTopicId,
   initialLocalPdfFiles,
   onClearInitialLocalPdfFiles,
@@ -87,16 +91,14 @@ export function ResourceVault({
   onLaunchCambrillionPack,
 }: ResourceVaultProps) {
   const subjectMeta = SUBJECTS[activeSubject];
-  const [vaultSection, setVaultSection] = useState<'paperbank' | 'syllabus_topicals' | 'local_pdf'>(
+  const [vaultSection, setVaultSection] = useState<VaultSection>(
     initialLocalPdfFiles && initialLocalPdfFiles.length > 0
       ? 'local_pdf'
       : initialTopicId
-        ? 'syllabus_topicals'
-        : 'paperbank'
+        ? 'topicals'
+        : initialSection ?? 'paperbank'
   );
-  const [viewMode, setViewMode] = useState<'yearly' | 'topical' | 'syllabus'>(
-    initialTopicId ? 'topical' : 'syllabus'
-  );
+  const [topicalMode, setTopicalMode] = useState<'questions' | 'annotated'>('questions');
   const [levelFilter, setLevelFilter] = useState<'ALL' | 'AS' | 'A2'>('ALL');
   const [selectedSyllabusTopic, setSelectedSyllabusTopic] = useState<SyllabusTopic | null>(null);
   const [componentFilter, setComponentFilter] = useState('ALL');
@@ -122,7 +124,7 @@ export function ResourceVault({
       session: sessionFilter,
       year: yearFilter,
       variant: variantFilter,
-      topicId: viewMode === 'topical' ? topicFilter : 'ALL',
+      topicId: vaultSection === 'topicals' && topicalMode === 'questions' ? topicFilter : 'ALL',
       bookmarkedOnly,
       searchQuery,
     }),
@@ -132,7 +134,8 @@ export function ResourceVault({
       sessionFilter,
       yearFilter,
       variantFilter,
-      viewMode,
+      vaultSection,
+      topicalMode,
       topicFilter,
       bookmarkedOnly,
       searchQuery,
@@ -222,23 +225,24 @@ export function ResourceVault({
               ? `${PAPER_BANK_BY_SUBJECT[activeSubject].length} papers · ${FULL_PAPER_BANK.length.toLocaleString()} indexed`
               : vaultSection === 'local_pdf'
                 ? `${recentLocalPdfs.length} recent ${recentLocalPdfs.length === 1 ? 'PDF' : 'PDFs'}`
-                : viewMode === 'yearly'
-                  ? `${filteredPapers.length} featured`
-                  : viewMode === 'topical'
-                    ? `${topicalQuestions.length} ${topicalQuestions.length === 1 ? 'question' : 'questions'}`
-                    : `${filteredSyllabusTopics.length} syllabus ${filteredSyllabusTopics.length === 1 ? 'chapter' : 'chapters'}`}
+                : vaultSection === 'syllabus'
+                  ? `${filteredSyllabusTopics.length} syllabus ${filteredSyllabusTopics.length === 1 ? 'chapter' : 'chapters'}`
+                  : topicalMode === 'annotated'
+                    ? `${filteredPapers.length} featured`
+                    : `${topicalQuestions.length} ${topicalQuestions.length === 1 ? 'question' : 'questions'}`}
           </span>
         </div>
 
         <div
-          className="inline-flex items-center p-0.5 rounded-full liquid-glass-track overflow-x-auto no-scrollbar self-start md:self-auto shrink-0"
+          className="inline-flex items-center p-0.5 rounded-full liquid-glass-track overflow-x-auto no-scrollbar max-w-full self-start md:self-auto shrink-0"
           role="tablist"
           aria-label="Vault sections"
         >
           {(
             [
               { id: 'paperbank', label: 'Paper Bank (2016–2026)' },
-              { id: 'syllabus_topicals', label: 'Syllabus & Topicals' },
+              { id: 'topicals', label: 'Topicals' },
+              { id: 'syllabus', label: 'Syllabus' },
               { id: 'local_pdf', label: 'Local PDF Workspace' },
             ] as const
           ).map((tab) => {
@@ -325,54 +329,6 @@ export function ResourceVault({
         </div>
       ) : (
         <>
-          {/* Sub-toggle inside Syllabus & Topicals */}
-          <div className="flex items-center justify-between gap-2 shrink-0">
-            <div
-              className="inline-flex items-center p-0.5 rounded-full liquid-glass-track shrink-0"
-              role="tablist"
-              aria-label="Syllabus and topical view mode"
-            >
-              {(
-                [
-                  { id: 'syllabus', label: 'Syllabus' },
-                  { id: 'topical', label: 'Topicals' },
-                  { id: 'yearly', label: 'Featured Annotated' },
-                ] as const
-              ).map((sub) => (
-                <button
-                  key={sub.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={viewMode === sub.id}
-                  onClick={() => setViewMode(sub.id)}
-                  className={`relative px-3.5 py-1 text-[12px] font-medium rounded-full transition-colors whitespace-nowrap cursor-pointer ${
-                    viewMode === sub.id
-                      ? 'text-[#1D1D1F] dark:text-white'
-                      : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white'
-                  }`}
-                >
-                  {viewMode === sub.id && (
-                    <motion.span
-                      layoutId="vault-view-pill"
-                      transition={SPRING}
-                      className="absolute inset-0 rounded-full liquid-glass-pill"
-                    />
-                  )}
-                  <span className="relative z-10">{sub.label}</span>
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setLocalPdfOpen(true)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] px-3 text-[12px] font-medium text-[#1D1D1F] dark:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.14] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <FileUp className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#64D2FF]" />
-              <span>Open PDF</span>
-            </button>
-          </div>
-
       {/* Compact Apple Filter Pill Bar */}
       <div className="apple-card rounded-[16px] px-3 py-2.5 shrink-0 space-y-2">
         <div className="flex flex-col md:flex-row md:items-center gap-2">
@@ -386,14 +342,14 @@ export function ResourceVault({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label="Search papers or questions"
                 placeholder={
-                  viewMode === 'syllabus'
+                  vaultSection === 'syllabus'
                     ? 'Search chapter code, sub-topic, keyword, or trap...'
                     : 'Search paper code or keyword...'
                 }
                 className="w-full h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-8 pr-3 text-[12.5px] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF] transition-shadow"
               />
             </div>
-            {viewMode !== 'syllabus' && (
+            {vaultSection === 'topicals' && (
               <button
                 type="button"
                 onClick={() => setBookmarkedOnly((prev) => !prev)}
@@ -432,7 +388,7 @@ export function ResourceVault({
               <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8E8E93]" />
             </div>
 
-            {viewMode !== 'syllabus' && (
+            {vaultSection === 'topicals' && (
               <>
                 <div className="relative min-w-0">
                   <select
@@ -521,75 +477,119 @@ export function ResourceVault({
         </div>
 
         {/* Single-line scrollable AS/A2 filter strip for Syllabus */}
-        {viewMode === 'syllabus' && (
+        {vaultSection === 'syllabus' && (
           <div
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-black/[0.05] dark:border-white/[0.07]"
+            className="flex items-center justify-between gap-2 pt-1 border-t border-black/[0.05] dark:border-white/[0.07]"
             role="group"
             aria-label="Filter syllabus by level"
           >
-            {(['ALL', 'AS', 'A2'] as const).map((lvl) => (
-              <button
-                key={lvl}
-                type="button"
-                onClick={() => setLevelFilter(lvl)}
-                className={`px-3 py-1 text-[11.5px] font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 ${
-                  levelFilter === lvl
-                    ? 'bg-[#1D1D1F] text-white dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
-                    : 'bg-black/[0.04] text-[#6E6E73] hover:text-[#1D1D1F] dark:bg-white/[0.08] dark:text-[#A1A1A6] dark:hover:text-white'
-                }`}
-              >
-                {lvl === 'ALL' ? `All (${subjectMeta.topics.length})` : `${lvl} (${subjectMeta.topics.filter((t) => t.level === lvl).length})`}
-              </button>
-            ))}
-            <span className="text-[11.5px] text-[#8E8E93] pl-2 whitespace-nowrap">
-              Click any chapter to inspect sub-topics, keywords &amp; examiner report traps
-            </span>
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
+              {(['ALL', 'AS', 'A2'] as const).map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => setLevelFilter(lvl)}
+                  className={`px-3 py-1 text-[11.5px] font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    levelFilter === lvl
+                      ? 'bg-[#1D1D1F] text-white dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
+                      : 'bg-black/[0.04] text-[#6E6E73] hover:text-[#1D1D1F] dark:bg-white/[0.08] dark:text-[#A1A1A6] dark:hover:text-white'
+                  }`}
+                >
+                  {lvl === 'ALL' ? `All (${subjectMeta.topics.length})` : `${lvl} (${subjectMeta.topics.filter((t) => t.level === lvl).length})`}
+                </button>
+              ))}
+              <span className="text-[11.5px] text-[#8E8E93] pl-2 whitespace-nowrap hidden sm:inline">
+                Inspect traps or jump straight to topical practice
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setLocalPdfOpen(true)}
+              className="inline-flex h-7 items-center gap-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] px-2.5 text-[11.5px] font-medium text-[#1D1D1F] dark:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.14] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <FileUp className="h-3 w-3 text-[#0071E3] dark:text-[#64D2FF]" />
+              <span>Open PDF</span>
+            </button>
           </div>
         )}
 
-        {/* Single-line scrollable syllabus chapter pills for Topicals */}
-        {viewMode === 'topical' && (
+        {/* Single-line scrollable syllabus chapter pills + Annotated toggle for Topicals */}
+        {vaultSection === 'topicals' && (
           <div
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-black/[0.05] dark:border-white/[0.07]"
+            className="flex items-center gap-2 pt-1 border-t border-black/[0.05] dark:border-white/[0.07]"
             role="group"
             aria-label="Filter by syllabus topic"
           >
-            <button
-              type="button"
-              onClick={() => setTopicFilter('ALL')}
-              className={`px-3 py-1 text-[11.5px] font-medium rounded-full transition-colors whitespace-nowrap shrink-0 ${
-                topicFilter === 'ALL'
-                  ? 'bg-[#1D1D1F] text-white dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
-                  : 'bg-black/[0.04] text-[#6E6E73] hover:text-[#1D1D1F] dark:bg-white/[0.08] dark:text-[#A1A1A6] dark:hover:text-white'
-              }`}
-            >
-              All chapters
-            </button>
-            {subjectMeta.topics.map((topic) => (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 min-w-0">
+              {topicalMode === 'questions' ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setTopicFilter('ALL')}
+                    className={`px-3 py-1 text-[11.5px] font-medium rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      topicFilter === 'ALL'
+                        ? 'bg-[#1D1D1F] text-white dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
+                        : 'bg-black/[0.04] text-[#6E6E73] hover:text-[#1D1D1F] dark:bg-white/[0.08] dark:text-[#A1A1A6] dark:hover:text-white'
+                    }`}
+                  >
+                    All chapters
+                  </button>
+                  {subjectMeta.topics.map((topic) => (
+                    <button
+                      key={topic.id}
+                      type="button"
+                      onClick={() => setTopicFilter(topic.id)}
+                      className={`px-3 py-1 text-[11.5px] font-medium rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        topicFilter === topic.id
+                          ? 'bg-[#1D1D1F] text-white dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
+                          : 'bg-black/[0.04] text-[#6E6E73] hover:text-[#1D1D1F] dark:bg-white/[0.08] dark:text-[#A1A1A6] dark:hover:text-white'
+                      }`}
+                    >
+                      <span className="font-mono opacity-75 mr-1">{topic.code}</span>
+                      {topic.title.split('(')[0].split('&')[0].trim()}
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <span className="text-[11.5px] text-[#6E6E73] dark:text-[#98989D] whitespace-nowrap px-1">
+                  Showing {filteredPapers.length} annotated papers with interactive mark scheme &amp; examiner report reader
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
-                key={topic.id}
                 type="button"
-                onClick={() => {
-                  setTopicFilter(topic.id);
-                  setSelectedSyllabusTopic(topic);
-                }}
-                className={`px-3 py-1 text-[11.5px] font-medium rounded-full transition-colors whitespace-nowrap shrink-0 ${
-                  topicFilter === topic.id
-                    ? 'bg-[#1D1D1F] text-white dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
-                    : 'bg-black/[0.04] text-[#6E6E73] hover:text-[#1D1D1F] dark:bg-white/[0.08] dark:text-[#A1A1A6] dark:hover:text-white'
+                aria-pressed={topicalMode === 'annotated'}
+                onClick={() =>
+                  setTopicalMode((prev) => (prev === 'annotated' ? 'questions' : 'annotated'))
+                }
+                className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11.5px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  topicalMode === 'annotated'
+                    ? 'bg-[#0071E3] text-white dark:bg-[#0A84FF]'
+                    : 'bg-black/[0.04] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.14]'
                 }`}
               >
-                <span className="font-mono opacity-75 mr-1">{topic.code}</span>
-                {topic.title.split('(')[0].split('&')[0].trim()}
+                <span>{topicalMode === 'annotated' ? '← Topical Questions' : 'Featured Annotated'}</span>
               </button>
-            ))}
+
+              <button
+                type="button"
+                onClick={() => setLocalPdfOpen(true)}
+                className="hidden sm:inline-flex h-7 items-center gap-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] px-2.5 text-[11.5px] font-medium text-[#1D1D1F] dark:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.14] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <FileUp className="h-3 w-3 text-[#0071E3] dark:text-[#64D2FF]" />
+                <span>Open PDF</span>
+              </button>
+            </div>
           </div>
         )}
       </div>
 
       {/* Main Bento Table / List Card (Internally Scrollable) */}
       <div className="apple-card flex-1 min-h-0 rounded-[20px] overflow-hidden flex flex-col">
-        {viewMode === 'yearly' ? (
+        {vaultSection === 'topicals' && topicalMode === 'annotated' ? (
           filteredPapers.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center p-10 text-center space-y-3">
               <div className="text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -822,7 +822,7 @@ export function ResourceVault({
               </table>
             </div>
           )
-        ) : viewMode === 'syllabus' ? (
+        ) : vaultSection === 'syllabus' ? (
           filteredSyllabusTopics.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center p-10 text-center space-y-2">
               <div className="text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -840,13 +840,15 @@ export function ResourceVault({
             <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                 {filteredSyllabusTopics.map((topic) => (
-                  <button
+                  <article
                     key={topic.id}
-                    type="button"
-                    onClick={() => setSelectedSyllabusTopic(topic)}
-                    className="group text-left rounded-[18px] bg-white/72 dark:bg-white/[0.05] backdrop-blur-md border border-white/75 dark:border-white/[0.1] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.85),0_6px_18px_-8px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:-translate-y-0.5 hover:border-[#0071E3]/45 dark:hover:border-[#0A84FF]/50 hover:shadow-[0_12px_28px_-10px_rgba(0,0,0,0.12)] dark:hover:shadow-[0_12px_28px_rgba(0,0,0,0.4)] p-5 flex flex-col justify-between gap-3.5 transition-all cursor-pointer"
+                    className="group rounded-[18px] bg-white/72 dark:bg-white/[0.05] backdrop-blur-md border border-white/75 dark:border-white/[0.1] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.85),0_6px_18px_-8px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:-translate-y-0.5 hover:border-[#0071E3]/45 dark:hover:border-[#0A84FF]/50 hover:shadow-[0_12px_28px_-10px_rgba(0,0,0,0.12)] dark:hover:shadow-[0_12px_28px_rgba(0,0,0,0.4)] flex flex-col justify-between transition-all"
                   >
-                    <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSyllabusTopic(topic)}
+                      className="flex-1 text-left p-5 pb-3.5 space-y-2 rounded-t-[18px] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0071E3] cursor-pointer"
+                    >
                       <div className="flex items-center justify-between gap-2 text-[11px]">
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono font-bold text-[#1D1D1F] dark:text-white bg-black/[0.05] dark:bg-white/[0.1] px-2 py-0.5 rounded-full">
@@ -875,9 +877,9 @@ export function ResourceVault({
                       <p className="text-[12.5px] leading-relaxed text-[#6E6E73] dark:text-[#98989D] line-clamp-2">
                         <FormattedSciText text={topic.examinerTraps[0]} />
                       </p>
-                    </div>
+                    </button>
 
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.05] dark:border-white/[0.07] text-[11px] text-[#6E6E73] dark:text-[#98989D]">
+                    <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-black/[0.05] dark:border-white/[0.07] text-[11px] text-[#6E6E73] dark:text-[#98989D]">
                       <span className="inline-flex items-center gap-1 min-w-0">
                         <BookOpen className="h-3 w-3 shrink-0" />
                         <span className="truncate">{topic.paperComponents[0]}</span>
@@ -887,23 +889,65 @@ export function ResourceVault({
                           </span>
                         )}
                       </span>
-                      <span className="font-mono font-medium shrink-0 tabular-nums">
-                        {topic.keySubtopics.length} sub · {topic.requiredKeywords.length} kw
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTopicFilter(topic.id);
+                          setTopicalMode('questions');
+                          setVaultSection('topicals');
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#0071E3]/10 dark:bg-[#0A84FF]/18 hover:bg-[#0071E3] hover:text-white dark:hover:bg-[#0A84FF] dark:hover:text-white px-2.5 py-1 text-[11.5px] font-semibold text-[#0071E3] dark:text-[#64D2FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
+                      >
+                        Practice Topic →
+                      </button>
                     </div>
-                  </button>
+                  </article>
                 ))}
               </div>
             </div>
           )
         ) : topicalQuestions.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-10 text-center space-y-2">
+          <div className="flex-1 flex flex-col items-center justify-center p-10 text-center space-y-3">
             <div className="text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-              No topical questions found for this chapter
+              No pre-indexed topical questions for this chapter yet
             </div>
-            <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D]">
-              Select &ldquo;All chapters&rdquo; to browse all indexed syllabus questions in {subjectMeta.code}.
+            <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] max-w-md">
+              Browse all indexed {subjectMeta.code} questions or open this chapter in AI Decoder to grade a question from your own paper or PDF.
             </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {topicFilter !== 'ALL' && (() => {
+                const activeTopic = subjectMeta.topics.find((t) => t.id === topicFilter);
+                return activeTopic ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenDecoderPrefill({
+                        subject: activeTopic.subject,
+                        paperCode: `CAIE ${activeTopic.subject} · Topic ${activeTopic.code}`,
+                        topicId: activeTopic.id,
+                        marksAvailable: activeTopic.subject === '9708' ? 8 : 4,
+                        questionText: '',
+                        markSchemeText: '',
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-4 py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] transition-colors cursor-pointer"
+                  >
+                    <ScanText className="h-3.5 w-3.5" />
+                    <span>Open in AI Decoder</span>
+                  </button>
+                ) : null;
+              })()}
+              <button
+                type="button"
+                onClick={() => {
+                  setTopicFilter('ALL');
+                  setSearchQuery('');
+                }}
+                className="rounded-full bg-black/[0.05] dark:bg-white/[0.1] px-4 py-1.5 text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.09] dark:hover:bg-white/[0.16] transition-colors cursor-pointer"
+              >
+                Show all chapters
+              </button>
+            </div>
           </div>
         ) : (
           <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.07]">
@@ -1009,8 +1053,9 @@ export function ResourceVault({
         onSendToDecoder={onOpenDecoderPrefill}
         onLaunchCambrillionPack={onLaunchCambrillionPack}
         onFilterTopicals={(tid) => {
-          setViewMode('topical');
+          setTopicalMode('questions');
           setTopicFilter(tid);
+          setVaultSection('topicals');
         }}
       />
     </div>

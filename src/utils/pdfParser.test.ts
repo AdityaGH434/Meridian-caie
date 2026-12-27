@@ -19,7 +19,8 @@ test('parseCambridgePdfFilename parses standard Cambridge codes accurately', () 
   assert.equal(chem.role, 'qp');
   assert.equal(chem.paperCode, '9701/22/F/M/24');
   assert.equal(chem.displayLabel, '9701 Chemistry • Feb/March 2024 • Paper 22');
-  assert.ok(chem.thresholdLabel && chem.thresholdLabel.includes('Grade A'));
+  assert.equal(chem.thresholdLabel, null);
+  assert.equal(chem.thresholdIsExact, false);
 
   const physMs = parseCambridgePdfFilename('/Users/me/Downloads/9702_s24_ms_42.pdf', PAST_PAPERS);
   assert.equal(physMs.subject, '9702');
@@ -41,19 +42,19 @@ test('parseCambridgePdfFilename parses standard Cambridge codes accurately', () 
   assert.equal(alt.paperNumber, '22');
 });
 
-test('parseCambridgePdfFilename handles exact threshold lookup and non-Cambridge filenames', () => {
-  // Exact paper match from PAST_PAPERS if available
-  const firstPaper = PAST_PAPERS[0];
-  const sessionChar =
-    firstPaper.session === 'Feb/March' ? 'm' : firstPaper.session === 'May/June' ? 's' : 'w';
-  const paperNum = firstPaper.paperCode.split('/')[1];
-  const yy = String(firstPaper.year).slice(-2);
-  const exactName = `${firstPaper.subject}_${sessionChar}${yy}_qp_${paperNum}.pdf`;
-
-  const exact = parseCambridgePdfFilename(exactName, PAST_PAPERS);
+test('parseCambridgePdfFilename handles verified exact threshold lookup and non-Cambridge filenames', () => {
+  // Verified official June 2026 9701 Paper 22 threshold (37/60 = 62%)
+  const exact = parseCambridgePdfFilename('9701_s26_qp_22.pdf', PAST_PAPERS);
   assert.equal(exact.thresholdIsExact, true);
-  assert.equal(exact.thresholdA, firstPaper.thresholdA);
-  assert.equal(exact.maxMarks, firstPaper.maxMarks);
+  assert.equal(exact.thresholdA, 37);
+  assert.equal(exact.maxMarks, 60);
+  assert.equal(exact.thresholdPct, 62);
+  assert.equal(exact.thresholdLabel, 'Grade A: 37/60 (62%)');
+
+  // Unverified paper returns null (no fake average estimate)
+  const unverified = parseCambridgePdfFilename('9702_s24_qp_42.pdf', PAST_PAPERS);
+  assert.equal(unverified.thresholdIsExact, false);
+  assert.equal(unverified.thresholdLabel, null);
 
   const custom = parseCambridgePdfFilename('my_custom_mock_exam.pdf', PAST_PAPERS);
   assert.equal(custom.subject, null);

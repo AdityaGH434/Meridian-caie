@@ -17,13 +17,16 @@ export default async function handler(
 
   try {
     const body = parseBody(req);
-    const subjectCode = body.subjectCode;
-    const topicId = body.topicId;
-    const paperCode = body.paperCode;
+    const rawSubject = typeof body.subjectCode === 'string' ? body.subjectCode.trim() : '';
+    const subjectCode = ['9701', '9702', '9708', '9709'].includes(rawSubject) ? rawSubject : '';
+    const topicId = typeof body.topicId === 'string' ? body.topicId.trim() : '';
+    const paperCode = typeof body.paperCode === 'string' ? body.paperCode.trim() : '';
     const questionText = typeof body.questionText === 'string' ? body.questionText : '';
     const markSchemeText = typeof body.markSchemeText === 'string' ? body.markSchemeText : '';
     const studentAnswer = typeof body.studentAnswer === 'string' ? body.studentAnswer : '';
-    const marksAvailable = body.marksAvailable;
+    const rawMarks = Number(body.marksAvailable);
+    const hasExplicitMarks = Number.isFinite(rawMarks) && rawMarks >= 1 && rawMarks <= 30;
+    const explicitMarks = hasExplicitMarks ? Math.round(rawMarks) : null;
     const imageBase64 = typeof body.imageBase64 === 'string' ? body.imageBase64 : '';
     const imageMimeType = typeof body.imageMimeType === 'string' ? body.imageMimeType : '';
     const examinerTraps = Array.isArray(body.examinerTraps)
@@ -50,16 +53,19 @@ export default async function handler(
       });
     }
 
-    const maxMarks = Math.max(1, Math.min(30, Number(marksAvailable) || 4));
     const promptText = [
-      `Subject: CAIE ${String(subjectCode || '9701')}`,
-      paperCode ? `Paper reference: ${String(paperCode)}` : '',
-      topicId ? `Syllabus topic ID: ${String(topicId)}` : '',
-      `Total marks available: ${maxMarks}`,
+      subjectCode
+        ? `Subject hint (override if image/text clearly belongs to another CAIE subject): CAIE ${subjectCode}`
+        : 'Subject: Auto-detect from the uploaded image or question text (one of CAIE 9701 Chemistry, 9702 Physics, 9708 Economics, or 9709 Mathematics).',
+      paperCode ? `Paper reference: ${paperCode}` : '',
+      topicId ? `Syllabus topic hint: ${topicId}` : 'Syllabus chapter: Auto-detect the closest official CAIE syllabus chapter number and title.',
+      explicitMarks != null
+        ? `Total marks available: ${explicitMarks}`
+        : 'Total marks available: Auto-detect from any [Total: N] or bracketed [k] marks shown in the image/question text (or infer the standard CAIE mark total if omitted).',
       '',
       questionText.trim()
         ? `Question:\n${questionText}`
-        : 'Question: [The question is contained in the attached image. Please extract the question text and mark allocation from the image, and reconstruct the official Cambridge mark scheme.]',
+        : 'Question: [The question is contained in the attached image. Extract the question text and mark allocation directly from the image, and reconstruct the official Cambridge mark scheme.]',
       '',
       requiredKeywords.length
         ? `Mandatory Syllabus Keywords:\n- ${requiredKeywords.join('\n- ')}`
@@ -67,14 +73,10 @@ export default async function handler(
       examinerTraps.length
         ? `Known Examiner Report Traps to Audit Strictly:\n- ${examinerTraps.join('\n- ')}`
         : '',
-      subjectCode === '9708' && maxMarks === 8
-        ? 'CAIE 9708 Paper 2 Section B allocation: 6 KAA + 2 Eval.'
-        : subjectCode === '9708' && maxMarks === 12
-          ? 'CAIE 9708 Paper 2 Section B allocation: 8 KAA + 4 Eval.'
-          : '',
+      'If the detected subject is 9708 Economics Paper 2 Section B: use 6 KAA + 2 Eval for 8 marks, or 8 KAA + 4 Eval for 12 marks.',
       markSchemeText
         ? `Official Mark Scheme Snippet:\n${markSchemeText}`
-        : 'No mark scheme snippet provided. Apply strict Cambridge International AS & A Level examiner marking criteria (or derive it from the question in the image).',
+        : 'No mark scheme snippet provided. Apply strict Cambridge International AS & A Level examiner marking criteria derived from the question.',
       '',
       studentAnswer.trim()
         ? `Student Typed Answer:\n${studentAnswer}`
@@ -105,7 +107,7 @@ export default async function handler(
     const interaction = await ai.interactions.create({
       model: MODEL_NAME,
       system_instruction:
-        'You are a strict principal examiner for Cambridge International AS & A Level (CAIE 9701 Chemistry, 9702 Physics, 9709 Mathematics, 9708 Economics). Award exact M (Method), A (Accuracy), and B (Independent) marks. CRITICAL RULES: 1. NEVER describe background objects, desks, lighting, paper texture, or physical photo surroundings. If there is a subject mismatch or blurry photo, note it in one brief sentence and grade the math/science directly. 2. Format all math, calculus, and chemistry using clean Unicode subscripts and superscripts (e.g. cos³θ, S∞, H₂O, x², ΔH°, Kₚ) — NEVER use raw ASCII code like a*cos^3(theta) or S_infinity. Be concise, accurate, and rigorous. Return JSON strictly matching the schema.',
+        'You are a strict principal examiner for Cambridge International AS & A Level (CAIE 9701 Chemistry, 9702 Physics, 9709 Mathematics, 9708 Economics). Automatically identify the subject code (9701, 9702, 9708, or 9709), exact syllabus chapter (e.g. detectedChapter: "13 Introduction to AS Level organic chemistry", detectedTopicId: "9701-13"), and total marks available directly from the question text or image. Award exact M (Method), A (Accuracy), and B (Independent) marks. CRITICAL RULES: 1. NEVER describe background objects, desks, lighting, paper texture, or physical photo surroundings. If there is a blurry photo or minor mismatch, note it in one brief sentence and grade the math/science/economics directly. 2. Format all math, calculus, and chemistry using clean Unicode subscripts and superscripts (e.g. cos³θ, S∞, H₂O, x², ΔH°, Kₚ) — NEVER use raw ASCII code like a*cos^3(theta) or S_infinity. Be concise, accurate, and rigorous. Return JSON strictly matching the schema.',
       input: inputBlocks,
       store: false,
       response_format: {
@@ -114,9 +116,14 @@ export default async function handler(
         schema: {
           type: 'object',
           properties: {
+            detectedSubjectCode: {
+              type: 'string',
+              enum: ['9701', '9702', '9708', '9709'],
+            },
+            detectedTopicId: { type: 'string' },
+            detectedChapter: { type: 'string' },
             marksAwarded: { type: 'integer' },
             marksAvailable: { type: 'integer' },
-            detectedTopicId: { type: 'string' },
             examinerSummary: { type: 'string' },
             markBreakdown: {
               type: 'array',
@@ -146,9 +153,11 @@ export default async function handler(
             modelAnswer: { type: 'string' },
           },
           required: [
+            'detectedSubjectCode',
+            'detectedTopicId',
+            'detectedChapter',
             'marksAwarded',
             'marksAvailable',
-            'detectedTopicId',
             'examinerSummary',
             'markBreakdown',
             'keywordAudit',
@@ -168,10 +177,20 @@ export default async function handler(
     }
 
     const parsed = JSON.parse(rawJson);
+    const validSubject = ['9701', '9702', '9708', '9709'].includes(parsed.detectedSubjectCode)
+      ? parsed.detectedSubjectCode
+      : subjectCode || undefined;
+
     return res.status(200).json({
       analysis: {
         ...parsed,
-        detectedTopicId: parsed.detectedTopicId || String(topicId || `${subjectCode || '9701'}-1`),
+        detectedSubjectCode: validSubject,
+        detectedTopicId: parsed.detectedTopicId || topicId || '',
+        detectedChapter: typeof parsed.detectedChapter === 'string' ? parsed.detectedChapter.trim() : '',
+        marksAvailable:
+          Number.isFinite(Number(parsed.marksAvailable)) && Number(parsed.marksAvailable) > 0
+            ? Number(parsed.marksAvailable)
+            : explicitMarks ?? 0,
         isSample: false,
       },
     });

@@ -72,3 +72,27 @@ test('filterPaperBank, resource links, and ER trap insights work accurately', ()
   assert.ok(insights.traps.length > 0);
   assert.ok(insights.summary.includes('sitting'));
 });
+
+test('filterPaperBank supports multi-select options across component, session, year, and variant', () => {
+  const multiFiltered = filterPaperBank(
+    FULL_PAPER_BANK,
+    {
+      subject: '9701',
+      component: ['1', '2'], // Component (2)
+      session: ['May/June', 'Oct/Nov'],
+      year: ['2024', '2025'],
+      variant: ['1', '2'], // Variant 1, 2
+    },
+    new Set()
+  );
+
+  assert.ok(multiFiltered.length > 0);
+  for (const paper of multiFiltered) {
+    assert.equal(paper.subject, '9701');
+    assert.ok(paper.componentNumber === 1 || paper.componentNumber === 2);
+    assert.ok(paper.session === 'May/June' || paper.session === 'Oct/Nov');
+    assert.ok(paper.year === 2024 || paper.year === 2025);
+    assert.ok(paper.variant === 1 || paper.variant === 2);
+  }
+});
+

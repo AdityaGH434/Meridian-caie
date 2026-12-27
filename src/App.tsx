@@ -6,7 +6,7 @@ import {
   type PaletteAction,
 } from './components/layout/CommandPalette';
 import { HeroLandingView } from './components/home/HeroLandingView';
-import { ResourceVault } from './components/vault/ResourceVault';
+import { ResourceVault, type VaultSection } from './components/vault/ResourceVault';
 import {
   MarkSchemeDecoder,
   type DecoderPrefill,
@@ -34,6 +34,7 @@ export default function App() {
   const [pendingPdfFiles, setPendingPdfFiles] = useState<File[] | null>(null);
   const [decoderPrefill, setDecoderPrefill] = useState<DecoderPrefill | null>(null);
   const [vaultTopicPreset, setVaultTopicPreset] = useState<string | undefined>(undefined);
+  const [vaultSectionPreset, setVaultSectionPreset] = useState<VaultSection | undefined>(undefined);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [packJump, setPackJump] = useState<{ id: string; req: number } | null>(null);
   const [drillJump, setDrillJump] = useState<{ id: QuickDrillId; req: number } | null>(null);
@@ -82,6 +83,7 @@ export default function App() {
     setShowHero(false);
     if (ws !== 'vault') {
       setVaultTopicPreset(undefined);
+      setVaultSectionPreset(undefined);
     }
     if (ws !== 'blitz') {
       setLastStudyWorkspace(ws);
@@ -104,12 +106,16 @@ export default function App() {
     }
     setShowHero(false);
     if (action.type === 'workspace') {
-      if (action.workspace !== 'vault') setVaultTopicPreset(undefined);
+      if (action.workspace !== 'vault') {
+        setVaultTopicPreset(undefined);
+        setVaultSectionPreset(undefined);
+      }
       setState((prev) => ({ ...prev, activeWorkspace: action.workspace }));
       return;
     }
     if (action.type === 'topic') {
       setVaultTopicPreset(action.topicId);
+      setVaultSectionPreset('topicals');
       setState((prev) => ({
         ...prev,
         activeSubject: action.subject,
@@ -301,6 +307,7 @@ export default function App() {
   const handleOpenTopicalInVault = useCallback((topicId: string) => {
     const topic = getTopicById(topicId);
     setVaultTopicPreset(topicId);
+    setVaultSectionPreset('topicals');
     setState((prev) => ({
       ...prev,
       activeSubject: topic ? topic.subject : prev.activeSubject,
@@ -394,7 +401,7 @@ export default function App() {
               key={
                 showHero
                   ? 'hero-landing'
-                  : `${state.activeWorkspace}-${state.activeWorkspace === 'vault' ? vaultTopicPreset ?? 'all' : 'view'}`
+                  : `${state.activeWorkspace}-${state.activeWorkspace === 'vault' ? `${vaultSectionPreset ?? 'all'}-${vaultTopicPreset ?? 'all'}` : 'view'}`
               }
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
@@ -404,21 +411,36 @@ export default function App() {
             >
               {showHero ? (
                 <HeroLandingView
-                  onOpenWorkspace={() => handleLaunchFromHero('vault')}
+                  activeSubject={state.activeSubject}
+                  onOpenWorkspace={() => {
+                    setVaultTopicPreset(undefined);
+                    setVaultSectionPreset('paperbank');
+                    handleLaunchFromHero('vault');
+                  }}
+                  onOpenTopicals={() => {
+                    setVaultTopicPreset(undefined);
+                    setVaultSectionPreset('topicals');
+                    handleLaunchFromHero('vault');
+                  }}
                   onOpenDecoder={() => handleLaunchFromHero('decoder')}
                   onPlayCambrillion={() => handleLaunchFromHero('blitz')}
-                  onDropPdfFiles={(files) => handleLaunchFromHero('vault', files)}
+                  onDropPdfFiles={(files) => {
+                    setVaultTopicPreset(undefined);
+                    setVaultSectionPreset('local_pdf');
+                    handleLaunchFromHero('vault', files);
+                  }}
                   onOpenCommandPalette={() => setPaletteOpen(true)}
                 />
               ) : (
                 <>
                   {state.activeWorkspace === 'vault' && (
                     <ResourceVault
-                      key={`${state.activeSubject}-${vaultTopicPreset ?? 'default'}`}
+                      key={`${state.activeSubject}-${vaultSectionPreset ?? 'default'}-${vaultTopicPreset ?? 'default'}`}
                       activeSubject={state.activeSubject}
                       bookmarkedPaperIds={state.bookmarkedPaperIds}
                       recentLocalPdfs={state.recentLocalPdfs ?? []}
                       localPdfScratchpads={state.localPdfScratchpads ?? {}}
+                      initialSection={vaultSectionPreset}
                       initialTopicId={vaultTopicPreset}
                       initialLocalPdfFiles={pendingPdfFiles}
                       onClearInitialLocalPdfFiles={handleClearPendingPdfFiles}
@@ -439,6 +461,11 @@ export default function App() {
                       prefill={decoderPrefill}
                       onClearPrefill={() => setDecoderPrefill(null)}
                       onRecordResult={handleRecordDecoderResult}
+                      onOpenLocalPdf={() => {
+                        setVaultTopicPreset(undefined);
+                        setVaultSectionPreset('local_pdf');
+                        setState((prev) => ({ ...prev, activeWorkspace: 'vault' }));
+                      }}
                     />
                   )}
 

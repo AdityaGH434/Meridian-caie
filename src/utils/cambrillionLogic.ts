@@ -47,13 +47,13 @@ export function getVoyageWaypoint(score: number): {
 }
 
 export type CambrillionTierId =
-  | 'cambrillion'
-  | 'mythic'
-  | 'ultra_rare'
-  | 'rare'
-  | 'uncommon'
-  | 'common'
-  | 'invalid';
+  | 'prime_meridian'
+  | 'celestial'
+  | 'deep_water'
+  | 'uncharted'
+  | 'open_sea'
+  | 'harbour'
+  | 'off_course';
 
 export interface CambrillionTierMeta {
   id: CambrillionTierId;
@@ -154,6 +154,263 @@ function getSortedEntriesAsc(prompt: CambrillionPrompt): CambrillionEntry[] {
   return sorted;
 }
 
+/**
+ * Pairs/groups of distinct syllabus terms whose spellings are only 1–2 edits apart.
+ * A student typing one of these must NEVER be auto-corrected to another.
+ */
+const CONFUSABLE_GROUPS: readonly (readonly string[])[] = [
+  ['ethane', 'ethene', 'ethyne', 'ethanol', 'ethanal', 'ethanoic', 'ethanoate'],
+  ['methane', 'methanol', 'methanal', 'methanoic', 'methanoate'],
+  ['propane', 'propene', 'propyne', 'propanol', 'propanal', 'propanone', 'propanoic'],
+  ['butane', 'butene', 'butyne', 'butanol', 'butanal', 'butanone', 'butanoic'],
+  ['pentane', 'pentene', 'pentyne', 'pentanol', 'pentanal', 'pentanone'],
+  ['hexane', 'hexene', 'hexyne', 'hexanol', 'hexanal', 'hexanone'],
+  ['alkane', 'alkene', 'alkyne', 'alkanol', 'alkanal', 'alkanone'],
+  ['nitrate', 'nitrite', 'nitride', 'nitrile', 'nitro'],
+  ['sulfate', 'sulfite', 'sulfide', 'sulphate', 'sulphite', 'sulphide'],
+  ['chlorate', 'chlorite', 'chloride', 'chlorine'],
+  ['bromate', 'bromite', 'bromide', 'bromine'],
+  ['iodate', 'iodite', 'iodide', 'iodine'],
+  ['phosphate', 'phosphite', 'phosphide'],
+  ['carbonate', 'bicarbonate'],
+  ['amine', 'amide', 'imine'],
+  ['anion', 'cation'],
+  ['anode', 'cathode'],
+  ['proton', 'photon'],
+  ['neutron', 'neutrino'],
+  ['fission', 'fusion'],
+  ['reflection', 'refraction', 'diffraction'],
+  ['exothermic', 'endothermic'],
+  ['oxidation', 'reduction'],
+  ['oxidise', 'reduce'],
+  ['isomer', 'isotope', 'isobar'],
+  ['enthalpy', 'entropy'],
+  ['elastic', 'inelastic'],
+  ['inflation', 'deflation', 'disinflation', 'stagflation', 'hyperinflation'],
+  ['mean', 'median', 'mode'],
+  ['sine', 'cosine', 'tangent'],
+  ['concave', 'convex'],
+  ['scalar', 'vector'],
+  ['series', 'parallel'],
+  ['alpha', 'beta', 'gamma'],
+  ['monopoly', 'monopsony'],
+  ['fiscal', 'monetary'],
+  ['positive', 'normative'],
+  ['homogeneous', 'heterogeneous'],
+  ['homolytic', 'heterolytic'],
+  ['nucleophile', 'electrophile'],
+  ['nucleophilic', 'electrophilic'],
+  ['hydration', 'hydrogenation', 'halogenation', 'hydrolysis'],
+  ['revaluation', 'devaluation'],
+  ['appreciation', 'depreciation'],
+  ['addition', 'substitution', 'elimination'],
+  ['longitudinal', 'transverse'],
+  ['progressive', 'stationary'],
+  ['constructive', 'destructive'],
+  ['discrete', 'continuous'],
+  ['convergent', 'divergent'],
+  ['differentiation', 'integration'],
+  ['injection', 'leakage'],
+  ['surplus', 'deficit'],
+  ['micro', 'macro'],
+  ['primary', 'secondary', 'tertiary'],
+  ['molar', 'molal'],
+  ['ferric', 'ferrous'],
+  ['cupric', 'cuprous'],
+  ['static', 'dynamic'],
+  ['merit', 'demerit'],
+  ['normal', 'inferior'],
+  ['public', 'private'],
+  ['complement', 'substitute'],
+  ['elastic', 'unitary'],
+  ['accurate', 'precise'],
+  ['accuracy', 'precision'],
+  ['systematic', 'random'],
+  ['recessive', 'dominant'],
+  ['adsorption', 'absorption'],
+  ['cation', 'carbon'],
+  ['period', 'group'],
+  ['node', 'antinode'],
+  ['codon', 'anticodon'],
+  ['redshift', 'blueshift'],
+  ['max', 'min'],
+  ['maximum', 'minimum'],
+];
+
+const CONFUSABLE_TOKENS = new Set<string>();
+for (const group of CONFUSABLE_GROUPS) {
+  for (const term of group) {
+    CONFUSABLE_TOKENS.add(term);
+  }
+}
+
+const CHEM_MEANING_SUFFIXES = [
+  'anoate',
+  'anoic',
+  'anone',
+  'anal',
+  'anol',
+  'amine',
+  'amide',
+  'imine',
+  'nitrite',
+  'nitrate',
+  'nitride',
+  'sulfite',
+  'sulfate',
+  'sulfide',
+  'sulphite',
+  'sulphate',
+  'sulphide',
+  'chlorite',
+  'chlorate',
+  'chloride',
+  'ane',
+  'ene',
+  'yne',
+  'ate',
+  'ite',
+  'ide',
+  'ine',
+  'ous',
+  'ic',
+  'al',
+  'ol',
+];
+
+const MEANING_PREFIXES = [
+  'hetero',
+  'homo',
+  'micro',
+  'macro',
+  'hyper',
+  'super',
+  'intra',
+  'inter',
+  'endo',
+  'exo',
+  'anti',
+  'non',
+  'dis',
+  'sub',
+  'pre',
+  'un',
+  'in',
+  'de',
+  're',
+  'di',
+  'bi',
+  'tri',
+];
+
+function damerauLevenshtein(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  if (Math.abs(m - n) > 2) return 99;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+  for (let i = 0; i <= m; i += 1) dp[i][0] = i;
+  for (let j = 0; j <= n; j += 1) dp[0][j] = j;
+  for (let i = 1; i <= m; i += 1) {
+    for (let j = 1; j <= n; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let val = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        val = Math.min(val, dp[i - 2][j - 2] + 1);
+      }
+      dp[i][j] = val;
+    }
+  }
+  return dp[m][n];
+}
+
+function getMatchingSuffix(word: string): string | null {
+  for (const sfx of CHEM_MEANING_SUFFIXES) {
+    if (word.length > sfx.length + 2 && word.endsWith(sfx)) {
+      return sfx;
+    }
+  }
+  return null;
+}
+
+function hasPrefixContrast(a: string, b: string): boolean {
+  for (const pfx of MEANING_PREFIXES) {
+    const aHas = a.startsWith(pfx) && a.length > pfx.length + 2;
+    const bHas = b.startsWith(pfx) && b.length > pfx.length + 2;
+    if (aHas !== bHas) return true;
+  }
+  return false;
+}
+
+function isPureAlphaWord(w: string): boolean {
+  return /^[a-z]+$/.test(w);
+}
+
+function isSingleVowelEndingSwap(a: string, b: string): boolean {
+  if (a.length !== b.length || a.length < 5) return false;
+  const vowels = new Set(['a', 'e', 'i', 'o', 'u', 'y']);
+  let diffs = 0;
+  let diffIdx = -1;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) {
+      diffs += 1;
+      diffIdx = i;
+    }
+  }
+  // Reject a single-letter vowel substitution in the last 3 letters (e.g. pentane/pentene, chlorate/chlorite)
+  if (diffs === 1 && diffIdx >= a.length - 3 && vowels.has(a[diffIdx]) && vowels.has(b[diffIdx])) {
+    return true;
+  }
+  return false;
+}
+
+export function isSafeTokenTypo(userWord: string, targetWord: string): boolean {
+  if (userWord === targetWord) return true;
+  if (!isPureAlphaWord(userWord) || !isPureAlphaWord(targetWord)) return false;
+
+  // Never auto-correct short words (e.g. sin/cos, ion/iron, mole/pole)
+  if (userWord.length < 5 || targetWord.length < 5) return false;
+
+  // Never auto-correct distinct syllabus terms that are close in spelling
+  if (CONFUSABLE_TOKENS.has(userWord)) return false;
+
+  // Guard chemical suffixes (-ane/-ene/-yne, -ate/-ite/-ide, -ol/-al/-one, etc.)
+  const sfxA = getMatchingSuffix(userWord);
+  const sfxB = getMatchingSuffix(targetWord);
+  if (sfxA && sfxB && sfxA !== sfxB) return false;
+
+  // Guard meaning-inverting prefixes (exo/endo, in/un/dis/de, homo/hetero, micro/macro)
+  if (hasPrefixContrast(userWord, targetWord)) return false;
+
+  // Guard single-vowel swaps at the end of a chemical/scientific term
+  if (isSingleVowelEndingSwap(userWord, targetWord)) return false;
+
+  const dist = damerauLevenshtein(userWord, targetWord);
+  const maxLen = Math.max(userWord.length, targetWord.length);
+  const maxAllowed = maxLen >= 9 ? 2 : 1;
+  return dist > 0 && dist <= maxAllowed;
+}
+
+function isSafePhraseTypo(userNorm: string, targetNorm: string): boolean {
+  // Never fuzzy-match formulas, numbers, ions, charges, or equations
+  if (!/^[a-z\s-]+$/.test(userNorm) || !/^[a-z\s-]+$/.test(targetNorm)) return false;
+  if (CONFUSABLE_TOKENS.has(userNorm)) return false;
+
+  const uTokens = userNorm.split(/[\s-]+/).filter(Boolean);
+  const tTokens = targetNorm.split(/[\s-]+/).filter(Boolean);
+  if (uTokens.length === 0 || uTokens.length !== tTokens.length) return false;
+
+  let totalEdits = 0;
+  for (let i = 0; i < uTokens.length; i += 1) {
+    const ut = uTokens[i];
+    const tt = tTokens[i];
+    if (ut === tt) continue;
+    if (!isSafeTokenTypo(ut, tt)) return false;
+    totalEdits += damerauLevenshtein(ut, tt);
+    if (totalEdits > 2) return false;
+  }
+  return totalEdits > 0;
+}
+
 export function matchCambrillionEntry(
   prompt: CambrillionPrompt,
   rawInput: string
@@ -162,22 +419,42 @@ export function matchCambrillionEntry(
   if (!norm) return null;
 
   const index = getPromptMatchIndex(prompt);
+  // 1. Exact normalized match
   const exactHit = index.exact.get(norm);
   if (exactHit) return exactHit;
 
+  // 2. Compact match (spacing/punctuation differences only)
   const compact = compactKey(rawInput);
   if (compact.length >= 2) {
-    return index.compact.get(compact) ?? null;
+    const compactHit = index.compact.get(compact);
+    if (compactHit) return compactHit;
   }
+
+  // 3. Safe minor spelling-error tolerance (never meaning-changing pairs)
+  if (norm.length >= 5 && !CONFUSABLE_TOKENS.has(norm) && /^[a-z\s-]+$/.test(norm)) {
+    let bestEntry: CambrillionEntry | null = null;
+    let bestDist = 99;
+    for (const [candidateNorm, entry] of index.exact.entries()) {
+      if (isSafePhraseTypo(norm, candidateNorm)) {
+        const d = damerauLevenshtein(norm, candidateNorm);
+        if (d < bestDist) {
+          bestDist = d;
+          bestEntry = entry;
+        }
+      }
+    }
+    return bestEntry;
+  }
+
   return null;
 }
 
 export function mapScoreToTier(score: number): CambrillionTierMeta {
   if (score >= 100) {
     return {
-      id: 'cambrillion',
-      label: '1 IN A CAMBRILLION',
-      tagline: 'Unbelievable syllabus pull.',
+      id: 'prime_meridian',
+      label: 'PRIME MERIDIAN',
+      tagline: 'True north of the syllabus.',
       emoji: '💎',
       badgeClass:
         'bg-gradient-to-r from-[#0071E3] via-[#5E5CE6] to-[#30D158] text-white shadow-[0_0_24px_rgba(94,92,230,0.45)]',
@@ -188,9 +465,9 @@ export function mapScoreToTier(score: number): CambrillionTierMeta {
   }
   if (score >= 90) {
     return {
-      id: 'mythic',
-      label: 'MYTHIC',
-      tagline: 'Examiner Report territory.',
+      id: 'celestial',
+      label: 'CELESTIAL',
+      tagline: 'Rarely charted by candidates.',
       emoji: '🟨',
       badgeClass:
         'bg-[#FF9F0A]/15 text-[#B25000] dark:bg-[#FF9F0A]/25 dark:text-[#FFD60A] border border-[#FF9F0A]/30',
@@ -200,9 +477,9 @@ export function mapScoreToTier(score: number): CambrillionTierMeta {
   }
   if (score >= 70) {
     return {
-      id: 'ultra_rare',
-      label: 'ULTRA RARE',
-      tagline: 'Top 5% of candidates.',
+      id: 'deep_water',
+      label: 'DEEP WATER',
+      tagline: 'Far beyond the core notes.',
       emoji: '🟪',
       badgeClass:
         'bg-[#AF52DE]/14 text-[#7D2CA8] dark:bg-[#BF5AF2]/25 dark:text-[#DA8FFF] border border-[#AF52DE]/25',
@@ -212,9 +489,9 @@ export function mapScoreToTier(score: number): CambrillionTierMeta {
   }
   if (score >= 50) {
     return {
-      id: 'rare',
-      label: 'RARE',
-      tagline: 'Textbook deep cut.',
+      id: 'uncharted',
+      label: 'UNCHARTED',
+      tagline: 'Sharp recall beyond the basics.',
       emoji: '🟩',
       badgeClass:
         'bg-[#34C759]/14 text-[#1E7E34] dark:bg-[#30D158]/22 dark:text-[#30D158] border border-[#34C759]/25',
@@ -224,9 +501,9 @@ export function mapScoreToTier(score: number): CambrillionTierMeta {
   }
   if (score >= 30) {
     return {
-      id: 'uncommon',
-      label: 'UNCOMMON',
-      tagline: 'Solid recall.',
+      id: 'open_sea',
+      label: 'OPEN SEA',
+      tagline: 'Solid AS-level navigation.',
       emoji: '🟦',
       badgeClass:
         'bg-[#0071E3]/12 text-[#005BB5] dark:bg-[#0A84FF]/22 dark:text-[#64D2FF] border border-[#0071E3]/25',
@@ -236,9 +513,9 @@ export function mapScoreToTier(score: number): CambrillionTierMeta {
   }
   if (score >= 10) {
     return {
-      id: 'common',
-      label: 'COMMON',
-      tagline: 'Everyone wrote this.',
+      id: 'harbour',
+      label: 'HARBOUR',
+      tagline: 'A familiar first-thought pull.',
       emoji: '⬜',
       badgeClass:
         'bg-black/[0.06] text-[#48484A] dark:bg-white/[0.12] dark:text-[#D1D1D6]',
@@ -247,9 +524,9 @@ export function mapScoreToTier(score: number): CambrillionTierMeta {
     };
   }
   return {
-    id: 'invalid',
-    label: 'MISS',
-    tagline: 'Not on the syllabus.',
+    id: 'off_course',
+    label: 'OFF COURSE',
+    tagline: 'Not accepted for this prompt.',
     emoji: '🟥',
     badgeClass:
       'bg-[#FF3B30]/12 text-[#C92519] dark:bg-[#FF453A]/20 dark:text-[#FF6961]',
@@ -300,6 +577,56 @@ function seededShuffle<T>(arr: T[], seedStr: string): T[] {
 
 export function getTodaySeed(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Deterministically selects the ONE shared global Daily 7 across ALL 4 AS subjects
+ * using strictly the UTC date seed (identical for every player worldwide).
+ * Guarantees at least 1 prompt from each of 9701, 9702, 9708, and 9709.
+ */
+export function pickSharedDailyRun(
+  asPrompts: CambrillionPrompt[],
+  seedDate: string = getTodaySeed()
+): CambrillionPrompt[] {
+  const subjects: SubjectCode[] = ['9701', '9702', '9708', '9709'];
+  const picked: CambrillionPrompt[] = [];
+  const usedIds = new Set<string>();
+
+  for (const subj of subjects) {
+    const group = asPrompts.filter((p) => p.subject === subj);
+    if (group.length > 0) {
+      const choice = seededShuffle(group, `daily-utc-${seedDate}-${subj}`)[0];
+      picked.push(choice);
+      usedIds.add(choice.id);
+    }
+  }
+
+  const remaining = seededShuffle(
+    asPrompts.filter((p) => !usedIds.has(p.id)),
+    `daily-utc-${seedDate}-rest`
+  );
+  for (const p of remaining) {
+    if (picked.length >= TOTAL_QUESTIONS) break;
+    picked.push(p);
+    usedIds.add(p.id);
+  }
+
+  return seededShuffle(picked, `daily-utc-${seedDate}-order`).slice(0, TOTAL_QUESTIONS);
+}
+
+/**
+ * Selects a fresh 7-prompt Random Run from the AS pool (non-official practice run).
+ * Attempts to exclude today's Daily 7 IDs when enough prompts exist so players get fresh questions.
+ */
+export function pickRandomAsRun(
+  asPrompts: CambrillionPrompt[],
+  avoidIds: string[] = [],
+  randomSeed: string = `${Date.now()}-${Math.random()}`
+): CambrillionPrompt[] {
+  const avoid = new Set(avoidIds);
+  const freshPool = asPrompts.filter((p) => !avoid.has(p.id));
+  const pool = freshPool.length >= TOTAL_QUESTIONS ? freshPool : asPrompts;
+  return seededShuffle(pool, `random-run-${randomSeed}`).slice(0, TOTAL_QUESTIONS);
 }
 
 /**
@@ -552,6 +879,101 @@ export function pickNextUnseenPrompt(
   if (unseen.length === 0) return null;
   const idx = Math.floor(Math.random() * unseen.length);
   return unseen[idx];
+}
+
+export interface OfficialDailyResultRow {
+  promptId: string;
+  subject: SubjectCode;
+  category: string;
+  userAnswer: string;
+  canonical: string;
+  score: number;
+  valid: boolean;
+  reason: CambrillionRoundResult['reason'];
+  note: string;
+}
+
+export interface OfficialDailyRecord {
+  seedDate: string;
+  seedNumber: number;
+  totalScore: number;
+  xpEarned: number;
+  grid: string;
+  shareText: string;
+  results: OfficialDailyResultRow[];
+  completedAt: number;
+}
+
+const DAILY_RECORD_KEY = 'meridian.cambrillion.dailyRecord.v1';
+
+export function getOfficialDailyRecord(seedDate: string = getTodaySeed()): OfficialDailyRecord | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    const raw = window.localStorage.getItem(DAILY_RECORD_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as Record<string, OfficialDailyRecord>;
+    return map[seedDate] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Persists the official Daily 7 score and share card strictly once per UTC date.
+ * Never overwrites an existing completed record for that date.
+ */
+export function saveOfficialDailyRecord(record: OfficialDailyRecord): OfficialDailyRecord {
+  try {
+    if (typeof window === 'undefined') return record;
+    const raw = window.localStorage.getItem(DAILY_RECORD_KEY);
+    const map: Record<string, OfficialDailyRecord> = raw ? JSON.parse(raw) : {};
+    if (map[record.seedDate]) {
+      return map[record.seedDate];
+    }
+    map[record.seedDate] = record;
+    // Retain latest 30 days
+    const keys = Object.keys(map).sort().reverse();
+    if (keys.length > 30) {
+      const trimmed: Record<string, OfficialDailyRecord> = {};
+      for (const k of keys.slice(0, 30)) trimmed[k] = map[k];
+      window.localStorage.setItem(DAILY_RECORD_KEY, JSON.stringify(trimmed));
+    } else {
+      window.localStorage.setItem(DAILY_RECORD_KEY, JSON.stringify(map));
+    }
+  } catch {
+    // ignore quota errors
+  }
+  return record;
+}
+
+export function buildRandomRunShareCard(params: {
+  results: CambrillionRoundResult[];
+}): {
+  text: string;
+  totalScore: number;
+  grid: string;
+  waypoint: OdysseyWaypoint;
+} {
+  const totalScore = params.results.reduce((sum, r) => sum + r.score, 0);
+  const { current: waypoint } = getVoyageWaypoint(totalScore);
+  const grid = params.results.map((r) => mapScoreToTier(r.score).emoji).join('');
+  const validResults = params.results.filter((r) => r.valid && r.score > 0);
+  const bestPull =
+    validResults.length > 0
+      ? [...validResults].sort((a, b) => b.score - a.score)[0]
+      : null;
+
+  const text = [
+    `Cambrillion Random Run (Practice — does not count toward Daily 7)`,
+    `⛵ Waypoint: ${waypoint.name} • ${totalScore}/${MAX_SCORE} pts`,
+    bestPull
+      ? `Best Pull: ${mapScoreToTier(bestPull.score).emoji} ${bestPull.score} pts — ${bestPull.canonical}`
+      : 'Best Pull: None this run',
+    grid,
+    `#Cambrillion`,
+  ].join('\n');
+
+  return { text, totalScore, grid, waypoint };
 }
 
 export function buildEndlessShareCard(params: {

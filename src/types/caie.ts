@@ -94,6 +94,8 @@ export interface DecoderAnalysis {
   rejectionReason: string;
   modelAnswer: string;
   detectedTopicId: string;
+  detectedSubjectCode?: SubjectCode;
+  detectedChapter?: string;
   examinerSummary: string;
   isSample?: boolean;
 }

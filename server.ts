@@ -10,7 +10,6 @@ import runToolHandler from './api/run-tool.ts';
 import validateKrillionHandler from './api/validate-krillion.ts';
 import validateCambrillionHandler from './api/validate-cambrillion.ts';
 import cambrillionQuestionHandler from './api/cambrillion-question.ts';
-import generatePracticeQuestionHandler from './api/generate-practice-question.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -29,12 +28,6 @@ async function createServer() {
   app.post('/api/validate-krillion', (req, res) => validateKrillionHandler(req, res));
   app.post('/api/validate-cambrillion', (req, res) => validateCambrillionHandler(req, res));
   app.post('/api/cambrillion-question', (req, res) => cambrillionQuestionHandler(req, res));
-  app.post('/api/generate-practice-question', (req, res) =>
-    generatePracticeQuestionHandler(req, res)
-  );
-  app.post('/api/generate-question', (req, res) =>
-    generatePracticeQuestionHandler(req, res)
-  );
 
   // Mount Vite Middleware in Dev / Static Dist in Prod
   const isProd = process.env.NODE_ENV === 'production';

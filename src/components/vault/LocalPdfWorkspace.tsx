@@ -38,6 +38,7 @@ import {
 import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
 import { PdfCanvasViewer, type CapturedPdfPage } from './PdfCanvasViewer';
 import { FormattedSciText } from '../ui/FormattedSciText';
+import type { ExtractedPdfQuestion } from '../../utils/pdfQuestionExtractor';
 
 interface LocalPdfWorkspaceProps {
   activeSubject: SubjectCode;
@@ -97,12 +98,17 @@ export function LocalPdfWorkspace({
   const [mistakeMarksLost, setMistakeMarksLost] = useState(2);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
+  // Extracted questions from uploaded QP PDF (parsed via pdfjs getTextContent)
+  const [extractedQuestions, setExtractedQuestions] = useState<ExtractedPdfQuestion[]>([]);
+  const [extractionStatus, setExtractionStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
+  const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(null);
+  const [qpJumpRequest, setQpJumpRequest] = useState<{ page: number; nonce: number } | null>(null);
+
   // Inline AI Decoder state
   const [questionText, setQuestionText] = useState('');
   const [markSchemeSnippet, setMarkSchemeSnippet] = useState('');
   const [studentAnswer, setStudentAnswer] = useState('');
   const [marksAvailable, setMarksAvailable] = useState(4);
-  const [selectedTopicId, setSelectedTopicId] = useState<string>('');
   const [attachedImage, setAttachedImage] = useState<AttachedImage | null>(null);
   const [decoderLoading, setDecoderLoading] = useState(false);
   const [decoderError, setDecoderError] = useState<string | null>(null);
@@ -142,13 +148,26 @@ export function LocalPdfWorkspace({
     toastTimerRef.current = window.setTimeout(() => setToastMsg(null), 3200);
   }, []);
 
-  // Keep selected syllabus topic synced to detected/active subject
-  useEffect(() => {
-    const valid = subjectMeta.topics.some((t) => t.id === selectedTopicId);
-    if (!valid && subjectMeta.topics[0]) {
-      setSelectedTopicId(subjectMeta.topics[0].id);
+  const selectedQuestion = useMemo(
+    () => extractedQuestions.find((q) => q.id === selectedQuestionId) ?? null,
+    [extractedQuestions, selectedQuestionId]
+  );
+
+  const markOptions = useMemo(() => {
+    const base = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 20];
+    if (marksAvailable > 0 && !base.includes(marksAvailable)) {
+      return [...base, marksAvailable].sort((a, b) => a - b);
     }
-  }, [subjectMeta.topics, selectedTopicId]);
+    return base;
+  }, [marksAvailable]);
+
+  // Reset extracted questions whenever the Question Paper file changes
+  useEffect(() => {
+    setExtractedQuestions([]);
+    setSelectedQuestionId(null);
+    setQpJumpRequest(null);
+    setExtractionStatus(qpFile ? 'loading' : 'idle');
+  }, [qpFile]);
 
   // Object URL lifecycle (prevents memory leaks)
   useEffect(() => {
@@ -455,8 +474,10 @@ export function LocalPdfWorkspace({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           subjectCode: effectiveSubject,
-          paperCode: primaryParsed?.paperCode ?? qpFile?.name ?? 'Local PDF',
-          topicId: selectedTopicId,
+          paperCode: selectedQuestion
+            ? `${primaryParsed?.paperCode ?? qpFile?.name ?? 'Local PDF'} ${selectedQuestion.label}`
+            : primaryParsed?.paperCode ?? qpFile?.name ?? 'Local PDF',
+          topicId: '',
           marksAvailable,
           questionText:
             questionText.trim() ||
@@ -476,10 +497,9 @@ export function LocalPdfWorkspace({
         return;
       }
       setDecoderAnalysis(data.analysis as DecoderAnalysis);
-      if (data.analysis && typeof data.analysis.marksAwarded === 'number') {
-        const tId = data.analysis.detectedTopicId || selectedTopicId;
+      if (data.analysis && typeof data.analysis.marksAwarded === 'number' && data.analysis.detectedTopicId) {
         onLogWeakTopicMistake(
-          tId,
+          data.analysis.detectedTopicId,
           effectiveSubject,
           data.analysis.marksAwarded,
           data.analysis.marksAvailable || marksAvailable
@@ -498,18 +518,38 @@ export function LocalPdfWorkspace({
     const maxM = Math.max(mistakeMarksLost, 4);
     const earned = Math.max(0, maxM - mistakeMarksLost);
     onLogWeakTopicMistake(topicId, effectiveSubject, earned, maxM);
-    setSelectedTopicId(topicId);
     setMistakeMenuOpen(false);
     showToast(
       `Logged −${mistakeMarksLost} ${mistakeMarksLost === 1 ? 'mark' : 'marks'} on ${topic ? `${topic.code} ${topic.title.split('&')[0].trim()}` : topicId}`
     );
   };
 
+  const handleSelectExtractedQuestion = useCallback(
+    (q: ExtractedPdfQuestion) => {
+      setSelectedQuestionId(q.id);
+      setQuestionText(q.text);
+      if (q.marks != null && q.marks > 0) {
+        setMarksAvailable(q.marks);
+      }
+      setDecoderError(null);
+      setDecoderAnalysis(null);
+      setQpJumpRequest({ page: q.pageNumber, nonce: Date.now() });
+      showToast(
+        q.marks != null
+          ? `Loaded ${q.label} (p. ${q.pageNumber} · ${q.marks}m)`
+          : `Loaded ${q.label} (p. ${q.pageNumber})`
+      );
+    },
+    [showToast]
+  );
+
   const handleOpenFullDecoder = () => {
     onOpenInFullDecoder({
       subject: effectiveSubject,
-      paperCode: primaryParsed?.paperCode ?? qpFile?.name ?? 'Local PDF',
-      topicId: selectedTopicId || subjectMeta.topics[0].id,
+      paperCode: selectedQuestion
+        ? `${primaryParsed?.paperCode ?? qpFile?.name ?? 'Local PDF'} ${selectedQuestion.label}`
+        : primaryParsed?.paperCode ?? qpFile?.name ?? 'Local PDF',
+      topicId: decoderAnalysis?.detectedTopicId || '',
       marksAvailable,
       questionText:
         questionText.trim() ||
@@ -606,14 +646,8 @@ export function LocalPdfWorkspace({
               <span className="font-display text-[14px] font-semibold text-[#1D1D1F] dark:text-white truncate">
                 {primaryParsed ? primaryParsed.displayLabel : 'Local PDF Split-Screen Workspace'}
               </span>
-              {primaryParsed?.thresholdLabel && (
-                <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums whitespace-nowrap ${
-                    primaryParsed.thresholdIsExact
-                      ? 'bg-[#34C759]/12 text-[#248A3D] dark:bg-[#30D158]/20 dark:text-[#30D158]'
-                      : 'bg-[#FF9F0A]/12 text-[#C93400] dark:bg-[#FF9F0A]/20 dark:text-[#FF9F0A]'
-                  }`}
-                >
+              {primaryParsed?.thresholdIsExact && primaryParsed.thresholdLabel && (
+                <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums whitespace-nowrap bg-[#34C759]/12 text-[#248A3D] dark:bg-[#30D158]/20 dark:text-[#30D158]">
                   {primaryParsed.thresholdLabel}
                 </span>
               )}
@@ -735,8 +769,8 @@ export function LocalPdfWorkspace({
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        {item.thresholdLabel && (
-                          <span className="hidden sm:inline rounded-full bg-black/[0.04] dark:bg-white/[0.08] px-2.5 py-0.5 text-[11px] font-medium text-[#1D1D1F] dark:text-[#E5E5EA] tabular-nums">
+                        {item.thresholdIsExact && item.thresholdLabel && (
+                          <span className="hidden sm:inline rounded-full bg-[#34C759]/12 dark:bg-[#30D158]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#248A3D] dark:text-[#30D158] tabular-nums">
                             {item.thresholdLabel}
                           </span>
                         )}
@@ -987,9 +1021,14 @@ export function LocalPdfWorkspace({
                     <PdfCanvasViewer
                       file={qpFile}
                       paneLabel="QP"
+                      targetPageRequest={qpJumpRequest}
                       onSendPageToDecoder={(capture) =>
                         handleSendPdfPageToDecoder('QP', qpFile.name, capture)
                       }
+                      onQuestionsExtracted={(qs, status) => {
+                        setExtractedQuestions(qs);
+                        setExtractionStatus(status);
+                      }}
                     />
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center gap-3">
@@ -1202,39 +1241,96 @@ export function LocalPdfWorkspace({
                       </div>
                     )}
 
-                    {/* Compact Question / Answer Inputs */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <select
-                        aria-label="Syllabus chapter"
-                        value={selectedTopicId}
-                        onChange={(e) => setSelectedTopicId(e.target.value)}
-                        className="sm:col-span-2 h-8.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] px-2.5 text-[12px] text-[#1D1D1F] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0071E3]"
-                      >
-                        {subjectMeta.topics.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.code} {t.title}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        aria-label="Marks available"
-                        value={marksAvailable}
-                        onChange={(e) => setMarksAvailable(Number(e.target.value))}
-                        className="h-8.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] px-2.5 text-[12px] text-[#1D1D1F] dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0071E3]"
-                      >
-                        {[1, 2, 3, 4, 5, 6, 8, 10, 12].map((m) => (
-                          <option key={m} value={m}>
-                            {m} {m === 1 ? 'mark' : 'marks'}
-                          </option>
-                        ))}
-                      </select>
+                    {/* Extracted Questions List from Uploaded PDF */}
+                    <div className="rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/[0.08] dark:border-white/[0.1] overflow-hidden">
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-black/[0.06] dark:border-white/[0.08]">
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
+                          {extractionStatus === 'done' && extractedQuestions.length > 0
+                            ? `Extracted Questions (${extractedQuestions.length})`
+                            : 'Questions in PDF'}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <label htmlFor="local-pdf-marks" className="text-[11px] text-[#8E8E93] sr-only">
+                            Marks available
+                          </label>
+                          <select
+                            id="local-pdf-marks"
+                            aria-label="Marks available"
+                            value={marksAvailable}
+                            onChange={(e) => setMarksAvailable(Number(e.target.value))}
+                            className="h-6.5 rounded-full bg-black/[0.05] dark:bg-white/[0.1] px-2.5 text-[11px] font-semibold text-[#1D1D1F] dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0071E3] cursor-pointer"
+                          >
+                            {markOptions.map((m) => (
+                              <option key={m} value={m} className="bg-white dark:bg-[#1C1C1E]">
+                                {m} {m === 1 ? 'mark' : 'marks'}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      {!qpFile ? (
+                        <div className="px-3 py-2.5 text-[12px] text-[#6E6E73] dark:text-[#98989D]">
+                          Load a Question Paper PDF to extract its questions automatically.
+                        </div>
+                      ) : extractionStatus === 'loading' ? (
+                        <div className="px-3 py-3 flex items-center gap-2 text-[12px] text-[#6E6E73] dark:text-[#98989D]">
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0071E3] dark:text-[#0A84FF]" />
+                          <span>Scanning {qpFile.name} for questions...</span>
+                        </div>
+                      ) : extractedQuestions.length === 0 ? (
+                        <div className="px-3 py-2.5 text-[12px] text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
+                          No selectable question text found in this PDF (it may be scanned). Send the visible page or paste a screenshot crop to grade.
+                        </div>
+                      ) : (
+                        <div
+                          className="max-h-40 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.07]"
+                          role="listbox"
+                          aria-label="Extracted PDF questions"
+                        >
+                          {extractedQuestions.map((q) => {
+                            const active = selectedQuestionId === q.id;
+                            return (
+                              <button
+                                key={q.id}
+                                type="button"
+                                role="option"
+                                aria-selected={active}
+                                onClick={() => handleSelectExtractedQuestion(q)}
+                                className={`w-full px-3 py-2 text-left flex items-center gap-2.5 transition-colors cursor-pointer ${
+                                  active
+                                    ? 'bg-[#0071E3]/10 dark:bg-[#0A84FF]/18'
+                                    : 'hover:bg-black/[0.035] dark:hover:bg-white/[0.06]'
+                                }`}
+                              >
+                                <span
+                                  className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 tabular-nums ${
+                                    active
+                                      ? 'bg-[#0071E3] text-white dark:bg-[#0A84FF]'
+                                      : 'bg-black/[0.06] text-[#1D1D1F] dark:bg-white/[0.12] dark:text-white'
+                                  }`}
+                                >
+                                  {q.label}
+                                </span>
+                                <span className="text-[12px] text-[#1D1D1F] dark:text-[#E5E5EA] truncate flex-1 min-w-0">
+                                  {q.snippet}
+                                </span>
+                                <span className="font-mono text-[10.5px] text-[#6E6E73] dark:text-[#98989D] shrink-0 tabular-nums whitespace-nowrap">
+                                  p.{q.pageNumber}
+                                  {q.marks != null ? ` · ${q.marks}m` : ''}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
 
                     <textarea
                       value={questionText}
                       onChange={(e) => setQuestionText(e.target.value)}
-                      rows={2}
-                      placeholder="Optional: paste the question text from the PDF (or just attach a screenshot crop)..."
+                      rows={3}
+                      placeholder="Select a question above to auto-fill from the PDF, or paste text / attach a screenshot crop..."
                       className="w-full resize-none rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] p-3 text-[12.5px] text-[#1D1D1F] dark:text-white placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#0071E3]"
                     />
 

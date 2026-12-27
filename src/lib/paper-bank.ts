@@ -35,10 +35,10 @@ export interface PaperBankEntry {
 
 export interface PaperBankFilters {
   subject: SubjectCode;
-  component: string; // 'ALL' or componentNumber string '1'..'6'
-  session: 'ALL' | ExamSession;
-  year: string; // 'ALL' or '2016'..'2026'
-  variant: string; // 'ALL' | '1' | '2' | '3'
+  component: string | string[]; // 'ALL' or componentNumber string '1'..'6' or array of component numbers
+  session: 'ALL' | ExamSession | ExamSession[];
+  year: string | string[]; // 'ALL' or '2016'..'2026' or array of years
+  variant: string | string[] | number[]; // 'ALL' | '1' | '2' | '3' or array of variants
   completedOnly?: boolean;
   searchQuery?: string;
 }
@@ -208,18 +208,60 @@ export function filterPaperBank(
 ): PaperBankEntry[] {
   return entries.filter((entry) => {
     if (filters.subject && entry.subject !== filters.subject) return false;
-    if (filters.component !== 'ALL' && String(entry.componentNumber) !== filters.component) {
+
+    // Component filter (multi-select array or single string)
+    if (Array.isArray(filters.component)) {
+      if (
+        filters.component.length > 0 &&
+        !filters.component.includes('ALL') &&
+        !filters.component.includes(String(entry.componentNumber))
+      ) {
+        return false;
+      }
+    } else if (filters.component && filters.component !== 'ALL' && String(entry.componentNumber) !== filters.component) {
       return false;
     }
-    if (filters.session !== 'ALL' && entry.session !== filters.session) {
+
+    // Session filter (multi-select array or single session string)
+    if (Array.isArray(filters.session)) {
+      if (
+        filters.session.length > 0 &&
+        !filters.session.includes('ALL' as any) &&
+        !filters.session.includes(entry.session)
+      ) {
+        return false;
+      }
+    } else if (filters.session && filters.session !== 'ALL' && entry.session !== filters.session) {
       return false;
     }
-    if (filters.year !== 'ALL' && String(entry.year) !== filters.year) {
+
+    // Year filter (multi-select array or single year string)
+    if (Array.isArray(filters.year)) {
+      if (
+        filters.year.length > 0 &&
+        !filters.year.includes('ALL') &&
+        !filters.year.includes(String(entry.year))
+      ) {
+        return false;
+      }
+    } else if (filters.year && filters.year !== 'ALL' && String(entry.year) !== filters.year) {
       return false;
     }
-    if (filters.variant !== 'ALL' && String(entry.variant) !== filters.variant) {
+
+    // Variant filter (multi-select array or single variant string/number)
+    if (Array.isArray(filters.variant)) {
+      const stringVariants = filters.variant.map(String);
+      if (
+        stringVariants.length > 0 &&
+        !stringVariants.includes('ALL') &&
+        !stringVariants.includes(String(entry.variant))
+      ) {
+        return false;
+      }
+    } else if (filters.variant && filters.variant !== 'ALL' && String(entry.variant) !== String(filters.variant)) {
       return false;
     }
+
     if (filters.completedOnly && !completedSet.has(entry.id)) {
       return false;
     }
@@ -310,9 +352,12 @@ export function saveCompletedPaperIds(ids: string[]): void {
   }
 }
 
+const BASE_URL =
+  'https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload/';
+
 export function getDirectPdfUrl(entry: PaperBankEntry, resource: PaperResourceType): string {
   const fileName = entry.files[resource];
-  return `https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload/${fileName}`;
+  return `${BASE_URL}${fileName}`;
 }
 
 export function getBestExamHelpUrl(entry: PaperBankEntry, resource: PaperResourceType): string {

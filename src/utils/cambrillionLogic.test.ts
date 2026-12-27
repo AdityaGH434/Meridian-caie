@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CAIE_DOMAIN_ADAPTER, CAMBRILLION_PROMPTS } from '../lib/cambrillion-data';
+import { AS_DAILY_PROMPTS } from '../lib/cambrillion-prompts';
 import {
   MAX_SCORE,
   ODYSSEY_WAYPOINTS,
@@ -9,16 +10,20 @@ import {
   buildCambrillionShareCard,
   buildEndlessShareCard,
   buildPartyShareCard,
+  buildRandomRunShareCard,
   getDailySeedNumber,
   getMissedCambrillionPull,
   getThreeLearningAnswers,
   getVoyageWaypoint,
   isAllowedCambrillionInput,
+  isSafeTokenTypo,
   mapRecallPctToScore,
   mapScoreToTier,
   matchCambrillionEntry,
   pickDailyCambrillionRun,
   pickNextUnseenPrompt,
+  pickRandomAsRun,
+  pickSharedDailyRun,
   pickTopicPackRun,
 } from './cambrillionLogic';
 
@@ -36,9 +41,88 @@ test('Every CAIE subject has at least 16 Cambrillion prompts (64+ total) with 25
       assert.ok(p.entries.length >= 25, `${p.id} has only ${p.entries.length} entries (expected >= 25)`);
       assert.ok(p.entries.length <= 40, `${p.id} has ${p.entries.length} entries (expected <= 40)`);
       assert.ok(p.entries.some((e) => e.score <= 20), `${p.id} missing common 10-20 pt answer`);
-      assert.ok(p.entries.some((e) => e.score === 100), `${p.id} missing 100 pt Cambrillion pull`);
+      assert.ok(p.entries.some((e) => e.score === 100), `${p.id} missing 100 pt Prime Meridian pull`);
     }
   }
+});
+
+test('AS_DAILY_PROMPTS has 28+ broad AS-level prompts across all 4 subjects with calibrated rarity scores', () => {
+  assert.ok(AS_DAILY_PROMPTS.length >= 28, `Expected >= 28 AS prompts, got ${AS_DAILY_PROMPTS.length}`);
+  const ids = new Set<string>();
+  for (const p of AS_DAILY_PROMPTS) {
+    assert.ok(!ids.has(p.id), `Duplicate AS prompt id: ${p.id}`);
+    ids.add(p.id);
+    assert.ok(p.entries.length >= 20, `${p.id} has only ${p.entries.length} entries`);
+    assert.ok(p.entries.some((e) => e.score >= 10 && e.score <= 30), `${p.id} missing common 10-30 entry`);
+    assert.ok(p.entries.some((e) => e.score >= 80 && e.score <= 100), `${p.id} missing rare 80-100 entry`);
+  }
+  for (const subj of ['9701', '9702', '9708', '9709'] as const) {
+    assert.ok(
+      AS_DAILY_PROMPTS.filter((p) => p.subject === subj).length >= 7,
+      `Expected >= 7 AS prompts for ${subj}`
+    );
+  }
+});
+
+test('pickSharedDailyRun is identical worldwide per UTC date and spans all 4 AS subjects', () => {
+  const runA = pickSharedDailyRun(AS_DAILY_PROMPTS, '2026-12-27');
+  const runB = pickSharedDailyRun(AS_DAILY_PROMPTS, '2026-12-27');
+  const runNextDay = pickSharedDailyRun(AS_DAILY_PROMPTS, '2026-12-28');
+  assert.equal(runA.length, TOTAL_QUESTIONS);
+  assert.equal(new Set(runA.map((p) => p.id)).size, TOTAL_QUESTIONS);
+  assert.deepEqual(runA.map((p) => p.id), runB.map((p) => p.id));
+  assert.notDeepEqual(runA.map((p) => p.id), runNextDay.map((p) => p.id));
+  assert.equal(new Set(runA.map((p) => p.subject)).size, 4);
+
+  const randomRun = pickRandomAsRun(AS_DAILY_PROMPTS, runA.map((p) => p.id), 'seed-xyz');
+  assert.equal(randomRun.length, TOTAL_QUESTIONS);
+  assert.equal(new Set(randomRun.map((p) => p.id)).size, TOTAL_QUESTIONS);
+  for (const p of randomRun) {
+    assert.ok(!runA.some((d) => d.id === p.id), 'Random run should avoid today Daily 7 prompts');
+  }
+});
+
+test('Minor spelling errors are accepted while meaning-changing terms are strictly rejected', () => {
+  const chem1 = AS_DAILY_PROMPTS.find((p) => p.id === 'as-chem-1')!;
+  const chem2 = AS_DAILY_PROMPTS.find((p) => p.id === 'as-chem-2')!;
+  const chem5 = AS_DAILY_PROMPTS.find((p) => p.id === 'as-chem-5')!;
+  const phys3 = AS_DAILY_PROMPTS.find((p) => p.id === 'as-phys-3')!;
+  const econ6 = AS_DAILY_PROMPTS.find((p) => p.id === 'as-econ-6')!;
+
+  // Harmless typos accepted
+  assert.equal(matchCambrillionEntry(chem1, 'hyrdogen bonding')?.answer, 'hydrogen bonding');
+  assert.equal(matchCambrillionEntry(chem1, 'covalnt bonding')?.answer, 'covalent bonding');
+  assert.equal(matchCambrillionEntry(phys3, 'diffraciton')?.answer, 'diffraction');
+  assert.equal(matchCambrillionEntry(econ6, 'deflation')?.answer, 'deflation');
+
+  // Meaning-changing near-misses strictly rejected
+  assert.equal(isSafeTokenTypo('ethane', 'ethene'), false);
+  assert.equal(isSafeTokenTypo('ethene', 'ethyne'), false);
+  assert.equal(isSafeTokenTypo('nitrate', 'nitrite'), false);
+  assert.equal(isSafeTokenTypo('sulfate', 'sulfite'), false);
+  assert.equal(isSafeTokenTypo('alkane', 'alkene'), false);
+  assert.equal(isSafeTokenTypo('amine', 'amide'), false);
+  assert.equal(isSafeTokenTypo('proton', 'photon'), false);
+  assert.equal(isSafeTokenTypo('anode', 'cathode'), false);
+  assert.equal(isSafeTokenTypo('refraction', 'reflection'), false);
+  assert.equal(isSafeTokenTypo('disinflation', 'deflation'), false);
+  assert.equal(isSafeTokenTypo('pentane', 'pentene'), false);
+  assert.equal(isSafeTokenTypo('exothermic', 'endothermic'), false);
+
+  // Prompt-level safety: wrong compound rejected even if 1 letter from accepted entry
+  assert.equal(matchCambrillionEntry(chem5, 'barium sulfite'), null);
+  assert.equal(matchCambrillionEntry(chem5, 'strontium nitrite'), null);
+  assert.equal(matchCambrillionEntry(chem2, 'alkyne'), null);
+});
+
+test('Tier labels are original to Cambrillion Odyssey theme (no Krillion wording)', () => {
+  assert.equal(mapScoreToTier(100).label, 'PRIME MERIDIAN');
+  assert.equal(mapScoreToTier(90).label, 'CELESTIAL');
+  assert.equal(mapScoreToTier(70).label, 'DEEP WATER');
+  assert.equal(mapScoreToTier(50).label, 'UNCHARTED');
+  assert.equal(mapScoreToTier(30).label, 'OPEN SEA');
+  assert.equal(mapScoreToTier(10).label, 'HARBOUR');
+  assert.equal(mapScoreToTier(0).label, 'OFF COURSE');
 });
 
 test('isAllowedCambrillionInput rejects empty/single-char junk while allowing valid chemical symbols', () => {
@@ -99,7 +183,7 @@ test('Odyssey Meridian Voyage waypoints map every threshold accurately', () => {
   assert.equal(getVoyageWaypoint(999).progressPct, 100);
 });
 
-test('AI cache key, learning trio, share cards, and party podium format correctly', () => {
+test('AI cache key, learning trio, share cards, random run card, and party podium format correctly', () => {
   assert.equal(buildAiCacheKey('9701', 'chem-1', '  Oxalate  '), '9701:chem-1:oxalate');
 
   const p = CAMBRILLION_PROMPTS.find((x) => x.id === 'chem-1')!;
@@ -125,6 +209,10 @@ test('AI cache key, learning trio, share cards, and party podium format correctl
   assert.ok(card.text.includes(`⛵ Waypoint: Home Port • 110/${MAX_SCORE} pts`));
   assert.ok(card.text.includes('#Cambrillion'));
   assert.ok(card.text.includes('Best Pull: 💎 100 pts — sodium nitroprusside'));
+
+  const randomCard = buildRandomRunShareCard({ results: [rA, rB] });
+  assert.ok(randomCard.text.includes('Random Run (Practice — does not count toward Daily 7)'));
+  assert.ok(randomCard.text.includes(`110/${MAX_SCORE} pts`));
 
   const horizonCard = buildCambrillionShareCard({
     scopeLabel: '9701 Chem',

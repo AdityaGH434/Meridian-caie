@@ -17,6 +17,12 @@ import {
   stepZoomScale,
   type PageMetric,
 } from '../../utils/pdfViewerMath';
+import {
+  extractQuestionsFromPdfPages,
+  reconstructPageLines,
+  type ExtractedPdfQuestion,
+  type PdfPageLines,
+} from '../../utils/pdfQuestionExtractor';
 
 // Bundle the matching PDF.js worker through Vite so Safari, iPadOS, Chrome,
 // mobile, and offline Cloud Run deployments all resolve it with zero CORS/CDN errors.
@@ -31,7 +37,12 @@ export interface CapturedPdfPage {
 interface PdfCanvasViewerProps {
   file: File;
   paneLabel: 'QP' | 'MS';
+  targetPageRequest?: { page: number; nonce: number } | null;
   onSendPageToDecoder: (capture: CapturedPdfPage) => void;
+  onQuestionsExtracted?: (
+    questions: ExtractedPdfQuestion[],
+    status: 'loading' | 'done' | 'error'
+  ) => void;
 }
 
 interface PageMeta {
@@ -43,7 +54,9 @@ interface PageMeta {
 export function PdfCanvasViewer({
   file,
   paneLabel,
+  targetPageRequest,
   onSendPageToDecoder,
+  onQuestionsExtracted,
 }: PdfCanvasViewerProps) {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const pageWrapperRefs = useRef<Map<number, HTMLDivElement>>(new Map());
@@ -52,6 +65,8 @@ export function PdfCanvasViewer({
   const loadingTaskRef = useRef<pdfjsLib.PDFDocumentLoadingTask | null>(null);
   const renderGenerationRef = useRef(0);
   const activeTasksRef = useRef<pdfjsLib.RenderTask[]>([]);
+  const onQuestionsExtractedRef = useRef(onQuestionsExtracted);
+  onQuestionsExtractedRef.current = onQuestionsExtracted;
 
   const [pagesMeta, setPagesMeta] = useState<PageMeta[]>([]);
   const [numPages, setNumPages] = useState(0);
@@ -140,6 +155,33 @@ export function PdfCanvasViewer({
 
         if (scrollContainerRef.current) {
           scrollContainerRef.current.scrollTop = 0;
+        }
+
+        // Extract real questions from the PDF text layer without blocking canvas rendering
+        if (onQuestionsExtractedRef.current) {
+          onQuestionsExtractedRef.current([], 'loading');
+          void (async () => {
+            try {
+              const pageLines: PdfPageLines[] = [];
+              for (let i = 1; i <= doc.numPages; i += 1) {
+                if (cancelled) return;
+                const page = await doc.getPage(i);
+                const textContent = await page.getTextContent();
+                if (cancelled) return;
+                pageLines.push({
+                  pageNumber: i,
+                  lines: reconstructPageLines(textContent.items as Array<{ str?: string; transform?: number[]; hasEOL?: boolean }>),
+                });
+              }
+              if (cancelled) return;
+              const extracted = extractQuestionsFromPdfPages(pageLines);
+              onQuestionsExtractedRef.current?.(extracted, 'done');
+            } catch {
+              if (!cancelled) {
+                onQuestionsExtractedRef.current?.([], 'error');
+              }
+            }
+          })();
         }
       } catch (err) {
         if (cancelled) return;
@@ -296,6 +338,17 @@ export function PdfCanvasViewer({
   useEffect(() => {
     updateVisiblePage();
   }, [pagesMeta, zoomScale, containerWidth, updateVisiblePage]);
+
+  // Smoothly jump to a requested page (e.g. when clicking an extracted question in AI Decoder)
+  useEffect(() => {
+    if (!targetPageRequest || pagesMeta.length === 0) return;
+    const container = scrollContainerRef.current;
+    const wrapper = pageWrapperRefs.current.get(targetPageRequest.page);
+    if (!container || !wrapper) return;
+    const targetTop = Math.max(0, wrapper.offsetTop - 52);
+    container.scrollTo({ top: targetTop, behavior: 'smooth' });
+    setCurrentPage(targetPageRequest.page);
+  }, [targetPageRequest, pagesMeta]);
 
   const handleCaptureVisiblePage = () => {
     const canvas = canvasRefs.current.get(currentPage);

@@ -43,13 +43,14 @@ export function PaperBankView({
   onOpenLocalPdf,
   onOpenDecoderPrefill,
 }: PaperBankViewProps) {
-  const [componentFilter, setComponentFilter] = useState('ALL');
-  const [sessionFilter, setSessionFilter] = useState<'ALL' | ExamSession>('ALL');
-  const [yearFilter, setYearFilter] = useState('ALL');
-  const [variantFilter, setVariantFilter] = useState('ALL');
+  const [selectedComponents, setSelectedComponents] = useState<string[]>([]);
+  const [selectedSessions, setSelectedSessions] = useState<ExamSession[]>([]);
+  const [selectedYears, setSelectedYears] = useState<string[]>([]);
+  const [selectedVariants, setSelectedVariants] = useState<string[]>([]);
   const [completedOnly, setCompletedOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
+  const [openDropdown, setOpenDropdown] = useState<'component' | 'session' | 'year' | 'variant' | null>(null);
   const [completedIds, setCompletedIds] = useState<string[]>(() => loadCompletedPaperIds());
   const [openMoreMenuId, setOpenMoreMenuId] = useState<string | null>(null);
   const [copiedFileNameId, setCopiedFileNameId] = useState<string | null>(null);
@@ -58,7 +59,8 @@ export function PaperBankView({
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setComponentFilter('ALL');
+    setSelectedComponents([]);
+    setOpenDropdown(null);
     setOpenMoreMenuId(null);
   }, [activeSubject]);
 
@@ -66,10 +68,12 @@ export function PaperBankView({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpenMoreMenuId(null);
+        setOpenDropdown(null);
       }
     };
     const onClick = () => {
       setOpenMoreMenuId(null);
+      setOpenDropdown(null);
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('click', onClick);
@@ -95,10 +99,10 @@ export function PaperBankView({
         subjectPapers,
         {
           subject: activeSubject,
-          component: componentFilter,
-          session: sessionFilter,
-          year: yearFilter,
-          variant: variantFilter,
+          component: selectedComponents,
+          session: selectedSessions,
+          year: selectedYears,
+          variant: selectedVariants,
           completedOnly,
           searchQuery,
         },
@@ -107,10 +111,10 @@ export function PaperBankView({
     [
       subjectPapers,
       activeSubject,
-      componentFilter,
-      sessionFilter,
-      yearFilter,
-      variantFilter,
+      selectedComponents,
+      selectedSessions,
+      selectedYears,
+      selectedVariants,
       completedOnly,
       searchQuery,
       completedSet,
@@ -142,25 +146,45 @@ export function PaperBankView({
     });
   }, [filtered]);
 
-  const updateFilter = (fn: () => void) => {
-    fn();
-    setOpenMoreMenuId(null);
+  const toggleComponent = (val: string) => {
+    setSelectedComponents((prev) =>
+      prev.includes(val) ? prev.filter((v) => v !== val) : [...prev, val]
+    );
+  };
+
+  const toggleSession = (val: ExamSession) => {
+    setSelectedSessions((prev) =>
+      prev.includes(val) ? prev.filter((v) => v !== val) : [...prev, val]
+    );
+  };
+
+  const toggleYear = (val: string) => {
+    setSelectedYears((prev) =>
+      prev.includes(val) ? prev.filter((v) => v !== val) : [...prev, val]
+    );
+  };
+
+  const toggleVariant = (val: string) => {
+    setSelectedVariants((prev) =>
+      prev.includes(val) ? prev.filter((v) => v !== val) : [...prev, val]
+    );
   };
 
   const resetFilters = () => {
-    setComponentFilter('ALL');
-    setSessionFilter('ALL');
-    setYearFilter('ALL');
-    setVariantFilter('ALL');
+    setSelectedComponents([]);
+    setSelectedSessions([]);
+    setSelectedYears([]);
+    setSelectedVariants([]);
     setCompletedOnly(false);
     setSearchQuery('');
+    setOpenDropdown(null);
   };
 
   const hasActiveFilters =
-    componentFilter !== 'ALL' ||
-    sessionFilter !== 'ALL' ||
-    yearFilter !== 'ALL' ||
-    variantFilter !== 'ALL' ||
+    selectedComponents.length > 0 ||
+    selectedSessions.length > 0 ||
+    selectedYears.length > 0 ||
+    selectedVariants.length > 0 ||
     completedOnly ||
     searchQuery.trim().length > 0;
 
@@ -184,6 +208,72 @@ export function PaperBankView({
     }
   };
 
+  const componentButtonLabel = useMemo(() => {
+    if (selectedComponents.length === 0) return 'Component';
+    if (selectedComponents.length === 1) {
+      const spec = componentSpecs.find((c) => String(c.number) === selectedComponents[0]);
+      return spec ? spec.shortLabel : `Component (${selectedComponents.length})`;
+    }
+    return `Component (${selectedComponents.length})`;
+  }, [selectedComponents, componentSpecs]);
+
+  const sessionButtonLabel = useMemo(() => {
+    if (selectedSessions.length === 0) return 'Session';
+    if (selectedSessions.length === 1) {
+      if (selectedSessions[0] === 'Feb/March') return 'F/M';
+      if (selectedSessions[0] === 'May/June') return 'M/J';
+      if (selectedSessions[0] === 'Oct/Nov') return 'O/N';
+      return selectedSessions[0];
+    }
+    return `Session (${selectedSessions.length})`;
+  }, [selectedSessions]);
+
+  const yearButtonLabel = useMemo(() => {
+    if (selectedYears.length === 0) return 'Year';
+    if (selectedYears.length === 1) return selectedYears[0];
+    if (selectedYears.length === 2) {
+      const sorted = [...selectedYears].sort((a, b) => Number(b) - Number(a));
+      return `${sorted[0]}, ${sorted[1]}`;
+    }
+    return `Year (${selectedYears.length})`;
+  }, [selectedYears]);
+
+  const variantButtonLabel = useMemo(() => {
+    if (selectedVariants.length === 0) return 'Variant';
+    const sorted = [...selectedVariants].sort();
+    return `Variant ${sorted.join(', ')}`;
+  }, [selectedVariants]);
+
+  const componentOptions = useMemo(
+    () =>
+      componentSpecs.map((spec) => ({
+        value: String(spec.number),
+        label: `${spec.shortLabel} · ${spec.label}`,
+      })),
+    [componentSpecs]
+  );
+
+  const sessionOptions: Array<{ value: ExamSession; label: string }> = [
+    { value: 'Feb/March', label: 'Feb/March (F/M)' },
+    { value: 'May/June', label: 'May/June (M/J)' },
+    { value: 'Oct/Nov', label: 'Oct/Nov (O/N)' },
+  ];
+
+  const yearOptions = useMemo(
+    () =>
+      PAPER_BANK_YEARS.map((y) => ({
+        value: String(y),
+        label: String(y),
+      })),
+    []
+  );
+
+  const variantOptions = [
+    { value: '1', label: 'Variant 1' },
+    { value: '2', label: 'Variant 2' },
+    { value: '3', label: 'Variant 3' },
+  ];
+
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
       {/* Instant Multi-Filter Bar */}
@@ -195,83 +285,294 @@ export function PaperBankView({
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => updateFilter(() => setSearchQuery(e.target.value))}
+              onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search paper bank by code or filename"
               placeholder="Search code or file (e.g. 9701_s24_qp_22)..."
               className="w-full h-8.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-8 pr-3.5 text-[12.5px] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
             />
           </div>
 
-          {/* Pill Selectors */}
+          {/* Multi-Select Dropdowns */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {/* Component Multi-Select */}
             <div className="relative">
-              <select
+              <button
+                type="button"
                 aria-label="Filter by component"
-                value={componentFilter}
-                onChange={(e) => updateFilter(() => setComponentFilter(e.target.value))}
-                className="appearance-none h-8.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-3.5 pr-7 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-[#0071E3] cursor-pointer"
+                aria-haspopup="true"
+                aria-expanded={openDropdown === 'component'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpenDropdown((curr) => (curr === 'component' ? null : 'component'));
+                }}
+                className={`inline-flex h-8.5 items-center gap-1.5 rounded-full pl-3.5 pr-2.5 text-[12px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
+                  openDropdown === 'component'
+                    ? 'ring-2 ring-[#0071E3] dark:ring-[#0A84FF] border-transparent'
+                    : selectedComponents.length > 0
+                      ? 'bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 text-[#0071E3] dark:text-[#0A84FF] border-[#0071E3]/30 dark:border-[#0A84FF]/35'
+                      : 'bg-black/[0.04] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-[#F5F5F7] border-transparent hover:bg-black/[0.08] dark:hover:bg-white/[0.14]'
+                }`}
               >
-                <option value="ALL" className="bg-white dark:bg-[#1C1C1E]">Component</option>
-                {componentSpecs.map((spec) => (
-                  <option key={spec.number} value={String(spec.number)} className="bg-white dark:bg-[#1C1C1E]">
-                    {spec.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8E8E93]" />
+                <span>{componentButtonLabel}</span>
+                <ChevronDown
+                  className={`h-3 w-3 text-[#8E8E93] transition-transform duration-200 ${
+                    openDropdown === 'component' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {openDropdown === 'component' && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute left-0 top-full mt-1.5 z-40 min-w-[210px] max-h-72 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#1C1C1E]/95 border border-black/10 dark:border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.18)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
+                >
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={selectedComponents.length === 0}
+                    onClick={() => setSelectedComponents([])}
+                    className="w-full flex items-center justify-between px-3 py-1.5 text-left text-[12px] font-medium rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-[#1D1D1F] dark:text-[#F5F5F7]"
+                  >
+                    <span>All Components</span>
+                    {selectedComponents.length === 0 && (
+                      <Check className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF] shrink-0 ml-2" />
+                    )}
+                  </button>
+                  <div className="my-1 border-t border-black/5 dark:border-white/10" />
+                  {componentOptions.map((opt) => {
+                    const isSelected = selectedComponents.includes(opt.value);
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="menuitemcheckbox"
+                        aria-checked={isSelected}
+                        onClick={() => toggleComponent(opt.value)}
+                        className="w-full flex items-center justify-between px-3 py-1.5 text-left text-[12px] font-medium rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-[#1D1D1F] dark:text-[#F5F5F7]"
+                      >
+                        <span className="truncate">{opt.label}</span>
+                        {isSelected ? (
+                          <Check className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF] shrink-0 ml-2" />
+                        ) : (
+                          <span className="h-3.5 w-3.5 shrink-0 ml-2" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
+            {/* Session Multi-Select */}
             <div className="relative">
-              <select
+              <button
+                type="button"
                 aria-label="Filter by session"
-                value={sessionFilter}
-                onChange={(e) => updateFilter(() => setSessionFilter(e.target.value as 'ALL' | ExamSession))}
-                className="appearance-none h-8.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-3.5 pr-7 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-[#0071E3] cursor-pointer"
+                aria-haspopup="true"
+                aria-expanded={openDropdown === 'session'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpenDropdown((curr) => (curr === 'session' ? null : 'session'));
+                }}
+                className={`inline-flex h-8.5 items-center gap-1.5 rounded-full pl-3.5 pr-2.5 text-[12px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
+                  openDropdown === 'session'
+                    ? 'ring-2 ring-[#0071E3] dark:ring-[#0A84FF] border-transparent'
+                    : selectedSessions.length > 0
+                      ? 'bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 text-[#0071E3] dark:text-[#0A84FF] border-[#0071E3]/30 dark:border-[#0A84FF]/35'
+                      : 'bg-black/[0.04] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-[#F5F5F7] border-transparent hover:bg-black/[0.08] dark:hover:bg-white/[0.14]'
+                }`}
               >
-                {SESSIONS.map((s) => (
-                  <option key={s} value={s} className="bg-white dark:bg-[#1C1C1E]">
-                    {s === 'ALL' ? 'Session' : s}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8E8E93]" />
+                <span>{sessionButtonLabel}</span>
+                <ChevronDown
+                  className={`h-3 w-3 text-[#8E8E93] transition-transform duration-200 ${
+                    openDropdown === 'session' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {openDropdown === 'session' && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute left-0 top-full mt-1.5 z-40 min-w-[190px] max-h-72 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#1C1C1E]/95 border border-black/10 dark:border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.18)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
+                >
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={selectedSessions.length === 0}
+                    onClick={() => setSelectedSessions([])}
+                    className="w-full flex items-center justify-between px-3 py-1.5 text-left text-[12px] font-medium rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-[#1D1D1F] dark:text-[#F5F5F7]"
+                  >
+                    <span>All Sessions</span>
+                    {selectedSessions.length === 0 && (
+                      <Check className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF] shrink-0 ml-2" />
+                    )}
+                  </button>
+                  <div className="my-1 border-t border-black/5 dark:border-white/10" />
+                  {sessionOptions.map((opt) => {
+                    const isSelected = selectedSessions.includes(opt.value);
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="menuitemcheckbox"
+                        aria-checked={isSelected}
+                        onClick={() => toggleSession(opt.value)}
+                        className="w-full flex items-center justify-between px-3 py-1.5 text-left text-[12px] font-medium rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-[#1D1D1F] dark:text-[#F5F5F7]"
+                      >
+                        <span className="truncate">{opt.label}</span>
+                        {isSelected ? (
+                          <Check className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF] shrink-0 ml-2" />
+                        ) : (
+                          <span className="h-3.5 w-3.5 shrink-0 ml-2" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
+            {/* Year Multi-Select */}
             <div className="relative">
-              <select
+              <button
+                type="button"
                 aria-label="Filter by year"
-                value={yearFilter}
-                onChange={(e) => updateFilter(() => setYearFilter(e.target.value))}
-                className="appearance-none h-8.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-3.5 pr-7 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-[#0071E3] cursor-pointer"
+                aria-haspopup="true"
+                aria-expanded={openDropdown === 'year'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpenDropdown((curr) => (curr === 'year' ? null : 'year'));
+                }}
+                className={`inline-flex h-8.5 items-center gap-1.5 rounded-full pl-3.5 pr-2.5 text-[12px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
+                  openDropdown === 'year'
+                    ? 'ring-2 ring-[#0071E3] dark:ring-[#0A84FF] border-transparent'
+                    : selectedYears.length > 0
+                      ? 'bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 text-[#0071E3] dark:text-[#0A84FF] border-[#0071E3]/30 dark:border-[#0A84FF]/35'
+                      : 'bg-black/[0.04] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-[#F5F5F7] border-transparent hover:bg-black/[0.08] dark:hover:bg-white/[0.14]'
+                }`}
               >
-                <option value="ALL" className="bg-white dark:bg-[#1C1C1E]">Year</option>
-                {PAPER_BANK_YEARS.map((y) => (
-                  <option key={y} value={String(y)} className="bg-white dark:bg-[#1C1C1E]">
-                    {y}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8E8E93]" />
+                <span>{yearButtonLabel}</span>
+                <ChevronDown
+                  className={`h-3 w-3 text-[#8E8E93] transition-transform duration-200 ${
+                    openDropdown === 'year' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {openDropdown === 'year' && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute left-0 top-full mt-1.5 z-40 min-w-[150px] max-h-72 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#1C1C1E]/95 border border-black/10 dark:border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.18)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
+                >
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={selectedYears.length === 0}
+                    onClick={() => setSelectedYears([])}
+                    className="w-full flex items-center justify-between px-3 py-1.5 text-left text-[12px] font-medium rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-[#1D1D1F] dark:text-[#F5F5F7]"
+                  >
+                    <span>All Years</span>
+                    {selectedYears.length === 0 && (
+                      <Check className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF] shrink-0 ml-2" />
+                    )}
+                  </button>
+                  <div className="my-1 border-t border-black/5 dark:border-white/10" />
+                  {yearOptions.map((opt) => {
+                    const isSelected = selectedYears.includes(opt.value);
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="menuitemcheckbox"
+                        aria-checked={isSelected}
+                        onClick={() => toggleYear(opt.value)}
+                        className="w-full flex items-center justify-between px-3 py-1.5 text-left text-[12px] font-medium rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-[#1D1D1F] dark:text-[#F5F5F7]"
+                      >
+                        <span className="tabular-nums">{opt.label}</span>
+                        {isSelected ? (
+                          <Check className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF] shrink-0 ml-2" />
+                        ) : (
+                          <span className="h-3.5 w-3.5 shrink-0 ml-2" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
+            {/* Variant Multi-Select */}
             <div className="relative">
-              <select
+              <button
+                type="button"
                 aria-label="Filter by variant"
-                value={variantFilter}
-                onChange={(e) => updateFilter(() => setVariantFilter(e.target.value))}
-                className="appearance-none h-8.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-3.5 pr-7 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-[#0071E3] cursor-pointer"
+                aria-haspopup="true"
+                aria-expanded={openDropdown === 'variant'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpenDropdown((curr) => (curr === 'variant' ? null : 'variant'));
+                }}
+                className={`inline-flex h-8.5 items-center gap-1.5 rounded-full pl-3.5 pr-2.5 text-[12px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
+                  openDropdown === 'variant'
+                    ? 'ring-2 ring-[#0071E3] dark:ring-[#0A84FF] border-transparent'
+                    : selectedVariants.length > 0
+                      ? 'bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 text-[#0071E3] dark:text-[#0A84FF] border-[#0071E3]/30 dark:border-[#0A84FF]/35'
+                      : 'bg-black/[0.04] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-[#F5F5F7] border-transparent hover:bg-black/[0.08] dark:hover:bg-white/[0.14]'
+                }`}
               >
-                <option value="ALL" className="bg-white dark:bg-[#1C1C1E]">Variant</option>
-                <option value="1" className="bg-white dark:bg-[#1C1C1E]">Var 1</option>
-                <option value="2" className="bg-white dark:bg-[#1C1C1E]">Var 2</option>
-                <option value="3" className="bg-white dark:bg-[#1C1C1E]">Var 3</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8E8E93]" />
+                <span>{variantButtonLabel}</span>
+                <ChevronDown
+                  className={`h-3 w-3 text-[#8E8E93] transition-transform duration-200 ${
+                    openDropdown === 'variant' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {openDropdown === 'variant' && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute left-0 top-full mt-1.5 z-40 min-w-[160px] max-h-72 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#1C1C1E]/95 border border-black/10 dark:border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.18)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
+                >
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={selectedVariants.length === 0}
+                    onClick={() => setSelectedVariants([])}
+                    className="w-full flex items-center justify-between px-3 py-1.5 text-left text-[12px] font-medium rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-[#1D1D1F] dark:text-[#F5F5F7]"
+                  >
+                    <span>All Variants</span>
+                    {selectedVariants.length === 0 && (
+                      <Check className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF] shrink-0 ml-2" />
+                    )}
+                  </button>
+                  <div className="my-1 border-t border-black/5 dark:border-white/10" />
+                  {variantOptions.map((opt) => {
+                    const isSelected = selectedVariants.includes(opt.value);
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="menuitemcheckbox"
+                        aria-checked={isSelected}
+                        onClick={() => toggleVariant(opt.value)}
+                        className="w-full flex items-center justify-between px-3 py-1.5 text-left text-[12px] font-medium rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-[#1D1D1F] dark:text-[#F5F5F7]"
+                      >
+                        <span className="truncate">{opt.label}</span>
+                        {isSelected ? (
+                          <Check className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF] shrink-0 ml-2" />
+                        ) : (
+                          <span className="h-3.5 w-3.5 shrink-0 ml-2" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <button
               type="button"
-              onClick={() => updateFilter(() => setCompletedOnly((v) => !v))}
+              onClick={() => setCompletedOnly((v) => !v)}
               aria-pressed={completedOnly}
               className={`inline-flex h-8.5 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium transition-colors whitespace-nowrap cursor-pointer tabular-nums ${
                 completedOnly

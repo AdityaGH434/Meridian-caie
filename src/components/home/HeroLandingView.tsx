@@ -11,6 +11,7 @@ import {
   Lock,
   Search,
   CalendarClock,
+  Layers,
 } from 'lucide-react';
 import { getDailySeedDate } from '../../utils/krillionLogic';
 import {
@@ -18,14 +19,57 @@ import {
   getSimulatedLiveStudentCount,
 } from '../../utils/examCountdown';
 import { LiquidGlassCard } from '../ui/LiquidGlassCard';
+import type { SubjectCode } from '../../types/caie';
 
 interface HeroLandingViewProps {
+  activeSubject: SubjectCode;
   onOpenWorkspace: () => void;
+  onOpenTopicals: () => void;
   onOpenDecoder: () => void;
   onPlayCambrillion: () => void;
   onDropPdfFiles: (files: File[]) => void;
   onOpenCommandPalette: () => void;
 }
+
+const HERO_SUBJECT_EXAMPLES: Record<
+  SubjectCode,
+  {
+    fileExample: string;
+    cambrillionFormula: string;
+    m1Reason: string;
+    a1Reason: string;
+    marksLabel: string;
+  }
+> = {
+  '9701': {
+    fileExample: 'e.g. 9701_m24_qp_22.pdf',
+    cambrillionFormula: '[Cu(NH₃)₄(H₂O)₂]²⁺',
+    m1Reason: 'Correct lone-pair curly arrow origin',
+    a1Reason: 'Missing “delocalised electrons”',
+    marksLabel: '2/3 marks',
+  },
+  '9702': {
+    fileExample: 'e.g. 9702_m24_qp_22.pdf',
+    cambrillionFormula: 'fₒ = fₛ v / (v ± vₛ)',
+    m1Reason: 'Decomposed force to kg m s⁻²',
+    a1Reason: 'Left answer as derived unit Pa s',
+    marksLabel: '2/3 marks',
+  },
+  '9708': {
+    fileExample: 'e.g. 9708_m24_qp_22.pdf',
+    cambrillionFormula: 'PED = %ΔQd / %ΔP',
+    m1Reason: 'Linked elastic demand to substitutes',
+    a1Reason: 'Missing “ceteris paribus” condition',
+    marksLabel: '2/3 marks',
+  },
+  '9709': {
+    fileExample: 'e.g. 9709_m24_qp_12.pdf',
+    cambrillionFormula: 'S∞ = a / (1 − r)',
+    m1Reason: 'Substituted correct y and limits',
+    a1Reason: 'Omitted π in volume π∫ y² dx',
+    marksLabel: '2/3 marks',
+  },
+};
 
 const SPRING = {
   type: 'spring' as const,
@@ -41,7 +85,9 @@ const HOVER_SPRING = {
 };
 
 export function HeroLandingView({
+  activeSubject,
   onOpenWorkspace,
+  onOpenTopicals,
   onOpenDecoder,
   onPlayCambrillion,
   onDropPdfFiles,
@@ -54,6 +100,7 @@ export function HeroLandingView({
 
   const seedDate = getDailySeedDate();
   const countdown = useMemo(() => getNextExamCountdown(), []);
+  const subjectExample = HERO_SUBJECT_EXAMPLES[activeSubject];
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -137,9 +184,9 @@ export function HeroLandingView({
           </span>
         </div>
 
-        <h1 className="font-display text-[40px] sm:text-[56px] lg:text-[66px] font-bold tracking-[-0.038em] leading-[1.02] text-[#1D1D1F] dark:text-[#F5F5F7]">
+        <h1 className="font-display text-[40px] sm:text-[56px] lg:text-[66px] font-bold tracking-[-0.038em] leading-[1.06] text-[#1D1D1F] dark:text-[#F5F5F7]">
           Your A-Level workspace.
-          <span className="block bg-gradient-to-b from-[#1D1D1F] via-[#3A3A3C] to-[#6E6E73] dark:from-[#FFFFFF] dark:via-[#E5E5EA] dark:to-[#8E8E93] bg-clip-text text-transparent">
+          <span className="block pb-[0.14em] -mb-[0.14em] leading-[1.12] bg-gradient-to-b from-[#1D1D1F] via-[#3A3A3C] to-[#6E6E73] dark:from-[#FFFFFF] dark:via-[#E5E5EA] dark:to-[#8E8E93] bg-clip-text text-transparent">
             Reimagined.
           </span>
         </h1>
@@ -148,7 +195,7 @@ export function HeroLandingView({
           Drop your own past paper PDFs, decode strict Cambridge mark schemes with AI, and test your syllabus depth in Cambrillion.
         </p>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-6 flex flex-wrap items-start justify-center gap-3">
           <motion.button
             type="button"
             whileHover={{ y: -2, scale: 1.015 }}
@@ -161,17 +208,22 @@ export function HeroLandingView({
             <ArrowRight className="h-4 w-4" />
           </motion.button>
 
-          <motion.button
-            type="button"
-            whileHover={{ y: -2, scale: 1.015 }}
-            whileTap={{ scale: 0.985 }}
-            transition={HOVER_SPRING}
-            onClick={onPlayCambrillion}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0B0B0F] dark:bg-white text-white dark:text-[#0B0B0F] border border-white/15 dark:border-white/70 px-6 text-[14.5px] font-semibold shadow-[0_10px_24px_rgba(0,0,0,0.22),inset_0_1px_1px_rgba(255,255,255,0.2)] hover:opacity-95 transition-opacity whitespace-nowrap cursor-pointer"
-          >
-            <Diamond className="h-4 w-4 text-[#64D2FF] dark:text-[#0071E3]" />
-            <span>Play Today&apos;s Cambrillion</span>
-          </motion.button>
+          <div className="flex flex-col items-center">
+            <motion.button
+              type="button"
+              whileHover={{ y: -2, scale: 1.015 }}
+              whileTap={{ scale: 0.985 }}
+              transition={HOVER_SPRING}
+              onClick={onPlayCambrillion}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0B0B0F] dark:bg-white text-white dark:text-[#0B0B0F] border border-white/15 dark:border-white/70 px-6 text-[14.5px] font-semibold shadow-[0_10px_24px_rgba(0,0,0,0.22),inset_0_1px_1px_rgba(255,255,255,0.2)] hover:opacity-95 transition-opacity whitespace-nowrap cursor-pointer"
+            >
+              <Diamond className="h-4 w-4 text-[#64D2FF] dark:text-[#0071E3]" />
+              <span>Play Today&apos;s Cambrillion</span>
+            </motion.button>
+            <span className="mt-1.5 text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D] leading-tight">
+              Daily syllabus quiz game
+            </span>
+          </div>
 
           <motion.button
             type="button"
@@ -195,7 +247,7 @@ export function HeroLandingView({
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...SPRING, delay: 0.08 }}
-        className="relative z-10 w-full max-w-[1180px] mx-auto mt-9 lg:mt-10 grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5 px-1 items-stretch"
+        className="relative z-10 w-full max-w-[1180px] mx-auto mt-6 lg:mt-7 grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5 px-1 items-stretch"
       >
         {/* Card 1 — Drop Any PDF (Liquid Glass Light Card) */}
         <LiquidGlassCard
@@ -246,7 +298,7 @@ export function HeroLandingView({
               {isDragging ? 'Release to open PDF' : 'Drag a past paper .pdf here'}
             </div>
             <div className="mt-1 text-[11px] text-[#8E8E93] font-mono">
-              e.g. 9701_m24_qp_22.pdf
+              {subjectExample.fileExample}
             </div>
             {dropWarning && (
               <div className="mt-1.5 text-[11px] font-medium text-[#FF3B30] dark:text-[#FF453A]">
@@ -312,7 +364,7 @@ export function HeroLandingView({
           <div className="relative z-10 mt-4 rounded-[18px] bg-white/[0.065] backdrop-blur-md border border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] p-3.5 space-y-2.5">
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-mono text-[12px] font-semibold text-white/95 truncate">
-                [Cu(NH₃)₄(H₂O)₂]²⁺
+                {subjectExample.cambrillionFormula}
               </span>
               <span className="font-display text-[21px] font-bold bg-gradient-to-r from-[#64D2FF] via-[#BF5AF2] to-[#FFD60A] bg-clip-text text-transparent tabular-nums leading-none shrink-0">
                 100 pts
@@ -365,7 +417,7 @@ export function HeroLandingView({
                 M1
               </span>
               <span className="text-[#1D1D1F] dark:text-[#E5E5EA] truncate">
-                Correct lone-pair curly arrow origin
+                {subjectExample.m1Reason}
               </span>
             </div>
             <div className="flex items-center gap-2 text-[12px]">
@@ -374,7 +426,7 @@ export function HeroLandingView({
                 A1
               </span>
               <span className="text-[#6E6E73] dark:text-[#98989D] truncate">
-                Missing &ldquo;delocalised electrons&rdquo;
+                {subjectExample.a1Reason}
               </span>
             </div>
             <div className="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[11px] text-[#6E6E73] dark:text-[#98989D]">
@@ -383,7 +435,7 @@ export function HeroLandingView({
                 <span>Photo &amp; crop scan ready</span>
               </span>
               <span className="font-mono font-semibold text-[#1D1D1F] dark:text-white tabular-nums">
-                2/3 marks
+                {subjectExample.marksLabel}
               </span>
             </div>
           </div>
@@ -395,6 +447,27 @@ export function HeroLandingView({
             </span>
           </div>
         </LiquidGlassCard>
+      </motion.div>
+
+      {/* Quick-launch Practice Topicals pill on Bento strip */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ ...SPRING, delay: 0.14 }}
+        className="relative z-10 mt-4 flex items-center justify-center"
+      >
+        <button
+          type="button"
+          onClick={onOpenTopicals}
+          className="liquid-glass-pill group inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:border-[#0071E3]/45 dark:hover:border-[#0A84FF]/50 transition-all whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
+        >
+          <Layers className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#64D2FF]" />
+          <span className="font-semibold">Practice Topicals</span>
+          <span className="text-[#6E6E73] dark:text-[#98989D] hidden sm:inline">
+            · Chapter-by-chapter {activeSubject} questions
+          </span>
+          <ArrowRight className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#64D2FF] group-hover:translate-x-0.5 transition-transform" />
+        </button>
       </motion.div>
     </div>
   );

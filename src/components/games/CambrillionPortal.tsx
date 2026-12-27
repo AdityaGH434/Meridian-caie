@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,10 +9,12 @@ import {
   Diamond,
   Infinity as InfinityIcon,
   Layers,
+  Lock,
   Minus,
   Play,
   Plus,
   RotateCcw,
+  Shuffle,
   Sparkles,
   Trophy,
   Users,
@@ -24,6 +26,7 @@ import {
   type CambrillionPrompt,
   type TopicPack,
 } from '../../lib/cambrillion-data';
+import { AS_DAILY_PROMPTS } from '../../lib/cambrillion-prompts';
 import { SUBJECTS } from '../../data/subjects';
 import type { SubjectCode } from '../../types/caie';
 import { FormattedSciText } from '../ui/FormattedSciText';
@@ -34,9 +37,11 @@ import {
   buildCambrillionShareCard,
   buildEndlessShareCard,
   buildPartyShareCard,
+  buildRandomRunShareCard,
   getCachedAiVerdict,
   getDailySeedNumber,
   getMissedCambrillionPull,
+  getOfficialDailyRecord,
   getSeenPromptIds,
   getThreeLearningAnswers,
   getTodaySeed,
@@ -45,16 +50,20 @@ import {
   mapScoreToTier,
   markPromptSeen,
   matchCambrillionEntry,
-  pickDailyCambrillionRun,
   pickNextUnseenPrompt,
+  pickRandomAsRun,
+  pickSharedDailyRun,
   pickTopicPackRun,
+  saveOfficialDailyRecord,
   setCachedAiVerdict,
   type CambrillionRoundResult,
+  type OfficialDailyRecord,
   type PartyStanding,
 } from '../../utils/cambrillionLogic';
+import { computeSailDurationMs } from '../../utils/voyageSceneMath';
 import { cambrillionSynth } from '../../utils/cambrillionAudio';
 import { OdysseyLogoMark } from '../brand/OdysseyLogoMark';
-import { MeridianVoyageTrack } from './MeridianVoyageTrack';
+import { MeridianVoyageScene } from './MeridianVoyageScene';
 import { CambrillionConfetti } from './CambrillionConfetti';
 
 interface CambrillionPortalProps {
@@ -75,94 +84,15 @@ interface CambrillionPortalProps {
   ) => void;
 }
 
-type PortalMode = 'daily' | 'endless' | 'packs' | 'party';
+type PortalMode = 'daily' | 'random' | 'endless' | 'packs' | 'party';
 type PortalScreen = 'title' | 'arena' | 'summary';
-type ArenaBeat = 'input' | 'checking' | 'result';
+type ArenaBeat = 'input' | 'checking' | 'sailing' | 'result';
 
 const SUBJECT_CODES: SubjectCode[] = ['9701', '9702', '9708', '9709'];
 const DEFAULT_PLAYERS = ['Player 1', 'Player 2', 'Player 3', 'Player 4', 'Player 5', 'Player 6'];
 const SUSPENSE_DURATION_MS = 620;
 const ALL_PROMPTS = CAIE_DOMAIN_ADAPTER.prompts;
-const TOTAL_PROMPTS_COUNT = ALL_PROMPTS.length;
-const BASE_AURORA_BG = [
-  'radial-gradient(620px circle at 22% 18%, rgba(10, 132, 255, 0.24), transparent 72%)',
-  'radial-gradient(680px circle at 78% 72%, rgba(191, 90, 242, 0.19), transparent 72%)',
-  'radial-gradient(520px circle at 52% 48%, rgba(255, 214, 10, 0.11), transparent 74%)',
-  'radial-gradient(circle at center, transparent 42%, rgba(4, 4, 7, 0.74) 100%)',
-].join(', ');
-
-interface RoomAurora {
-  primary: string;
-  secondary: string;
-  accent: string;
-}
-
-function getRoomAurora(beat: ArenaBeat, screen: PortalScreen, score: number, valid: boolean, urgent: boolean): RoomAurora {
-  if (screen === 'arena' && beat === 'result') {
-    if (!valid || score <= 0) {
-      return {
-        primary: 'rgba(255, 69, 58, 0.34)',
-        secondary: 'rgba(180, 30, 45, 0.2)',
-        accent: 'rgba(255, 105, 97, 0.14)',
-      };
-    }
-    if (score >= 100) {
-      return {
-        primary: 'rgba(255, 214, 10, 0.34)',
-        secondary: 'rgba(191, 90, 242, 0.32)',
-        accent: 'rgba(100, 210, 255, 0.32)',
-      };
-    }
-    if (score >= 90) {
-      return {
-        primary: 'rgba(255, 214, 10, 0.32)',
-        secondary: 'rgba(255, 159, 10, 0.24)',
-        accent: 'rgba(191, 90, 242, 0.14)',
-      };
-    }
-    if (score >= 70) {
-      return {
-        primary: 'rgba(191, 90, 242, 0.32)',
-        secondary: 'rgba(94, 92, 230, 0.26)',
-        accent: 'rgba(100, 210, 255, 0.16)',
-      };
-    }
-    if (score >= 50) {
-      return {
-        primary: 'rgba(48, 209, 88, 0.28)',
-        secondary: 'rgba(10, 132, 255, 0.18)',
-        accent: 'rgba(100, 210, 255, 0.15)',
-      };
-    }
-    if (score >= 30) {
-      return {
-        primary: 'rgba(100, 210, 255, 0.28)',
-        secondary: 'rgba(10, 132, 255, 0.22)',
-        accent: 'rgba(94, 92, 230, 0.14)',
-      };
-    }
-    return {
-      primary: 'rgba(142, 142, 147, 0.22)',
-      secondary: 'rgba(72, 72, 74, 0.16)',
-      accent: 'rgba(100, 210, 255, 0.08)',
-    };
-  }
-
-  if (screen === 'arena' && urgent && beat === 'input') {
-    return {
-      primary: 'rgba(255, 69, 58, 0.26)',
-      secondary: 'rgba(255, 159, 10, 0.2)',
-      accent: 'rgba(94, 92, 230, 0.14)',
-    };
-  }
-
-  // Signature cosmic obsidian volumetric glow
-  return {
-    primary: 'rgba(10, 132, 255, 0.26)',
-    secondary: 'rgba(191, 90, 242, 0.2)',
-    accent: 'rgba(255, 214, 10, 0.12)',
-  };
-}
+const AS_PROMPTS_COUNT = AS_DAILY_PROMPTS.length;
 
 function getScoreTextGradient(score: number): string {
   if (score >= 100) {
@@ -188,6 +118,7 @@ export function CambrillionPortal({
   onCompleteGame,
   onOpenShareCard,
 }: CambrillionPortalProps) {
+  const prefersReduced = Boolean(useReducedMotion());
   const [mode, setMode] = useState<PortalMode>(() => (initialPackId ? 'packs' : 'daily'));
   const [allSubjectsMix, setAllSubjectsMix] = useState(false);
   const [screen, setScreen] = useState<PortalScreen>('title');
@@ -199,6 +130,12 @@ export function CambrillionPortal({
 
   const seedDate = useMemo(() => getTodaySeed(), []);
   const seedNumber = useMemo(() => getDailySeedNumber(seedDate), [seedDate]);
+  const [officialRecord, setOfficialRecord] = useState<OfficialDailyRecord | null>(() =>
+    getOfficialDailyRecord(seedDate)
+  );
+  const [viewingOfficialSummary, setViewingOfficialSummary] = useState(false);
+  const [randomSeed, setRandomSeed] = useState<string>(() => `${Date.now()}-init`);
+  const dailyCompletedToday = officialRecord !== null;
 
   const topicPacks: TopicPack[] = useMemo(
     () => CAIE_DOMAIN_ADAPTER.getTopicPacks(activeSubject, allSubjectsMix),
@@ -227,9 +164,14 @@ export function CambrillionPortal({
     [topicPacks, selectedPackId]
   );
 
-  const scopeLabel = allSubjectsMix
-    ? 'All Subjects'
-    : `${activeSubject} ${SUBJECTS[activeSubject].shortName}`;
+  const scopeLabel =
+    mode === 'daily'
+      ? `AS Daily 7 · ${seedDate} UTC`
+      : mode === 'random'
+        ? 'AS Random Run (Practice)'
+        : allSubjectsMix
+          ? 'All Subjects'
+          : `${activeSubject} ${SUBJECTS[activeSubject].shortName}`;
 
   // Party state
   const [playerCount, setPlayerCount] = useState(2);
@@ -252,35 +194,48 @@ export function CambrillionPortal({
   const [currentResult, setCurrentResult] = useState<CambrillionRoundResult | null>(null);
   const [tickerScore, setTickerScore] = useState(0);
   const [showConfetti, setShowConfetti] = useState(false);
-  const [voyagePulseKey, setVoyagePulseKey] = useState(0);
+  const [sailFromScore, setSailFromScore] = useState(0);
+  const [sailToScore, setSailToScore] = useState(0);
+  const [sailKey, setSailKey] = useState(0);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const deadlineRef = useRef(0);
   const rafTimerRef = useRef<number | null>(null);
   const rafTickerRef = useRef<number | null>(null);
   const shakeTimeoutRef = useRef<number | null>(null);
+  const sailTimeoutRef = useRef<number | null>(null);
   const soundToastRef = useRef<number | null>(null);
   const lastTickSecRef = useRef(QUESTION_TIME_LIMIT_SEC);
   const lastChimedTierRef = useRef(0);
   const completedRef = useRef(false);
+  const skipGuardAtRef = useRef(0);
 
   const subjectPromptPool = useMemo(
     () => (allSubjectsMix ? ALL_PROMPTS : ALL_PROMPTS.filter((p) => p.subject === activeSubject)),
     [activeSubject, allSubjectsMix]
   );
 
+  const dailyDeck = useMemo(
+    () => pickSharedDailyRun(AS_DAILY_PROMPTS, seedDate),
+    [seedDate]
+  );
+
   const deck = useMemo(() => {
+    if (mode === 'daily') {
+      return dailyDeck;
+    }
+    if (mode === 'random') {
+      return pickRandomAsRun(
+        AS_DAILY_PROMPTS,
+        dailyDeck.map((p) => p.id),
+        randomSeed
+      );
+    }
     if (mode === 'packs' && activePack) {
       return pickTopicPackRun(ALL_PROMPTS, activePack.promptIds, runNonce);
     }
-    return pickDailyCambrillionRun(
-      subjectPromptPool,
-      activeSubject,
-      allSubjectsMix,
-      seedDate,
-      runNonce
-    );
-  }, [mode, activePack, subjectPromptPool, activeSubject, allSubjectsMix, seedDate, runNonce]);
+    return pickSharedDailyRun(AS_DAILY_PROMPTS, seedDate);
+  }, [mode, dailyDeck, randomSeed, activePack, runNonce, seedDate]);
 
   const currentPrompt: CambrillionPrompt | null =
     mode === 'endless' ? endlessPrompt : (deck[qIndex] ?? null);
@@ -289,9 +244,11 @@ export function CambrillionPortal({
     if (rafTimerRef.current) cancelAnimationFrame(rafTimerRef.current);
     if (rafTickerRef.current) cancelAnimationFrame(rafTickerRef.current);
     if (shakeTimeoutRef.current) window.clearTimeout(shakeTimeoutRef.current);
+    if (sailTimeoutRef.current) window.clearTimeout(sailTimeoutRef.current);
     rafTimerRef.current = null;
     rafTickerRef.current = null;
     shakeTimeoutRef.current = null;
+    sailTimeoutRef.current = null;
   }, []);
 
   useEffect(
@@ -393,22 +350,41 @@ export function CambrillionPortal({
 
       if (t < 1) {
         rafTickerRef.current = requestAnimationFrame(tick);
-      } else {
-        setVoyagePulseKey((k) => k + 1);
-        if (target >= 100) {
-          setShowConfetti(true);
-          cambrillionSynth.playCambrillionFanfare();
-        } else if (target >= 80) {
-          setShowConfetti(true);
-          cambrillionSynth.playHighTierBurst();
-        }
       }
     };
     rafTickerRef.current = requestAnimationFrame(tick);
   }, []);
 
+  const skipSailing = useCallback(() => {
+    if (sailTimeoutRef.current) {
+      window.clearTimeout(sailTimeoutRef.current);
+      sailTimeoutRef.current = null;
+    }
+    skipGuardAtRef.current = performance.now();
+    if (currentResult) {
+      setTickerScore(currentResult.valid ? currentResult.score : 0);
+    }
+    setBeat('result');
+  }, [currentResult]);
+
   const finalizeRound = useCallback(
     (outcome: CambrillionRoundResult) => {
+      if (sailTimeoutRef.current) {
+        window.clearTimeout(sailTimeoutRef.current);
+        sailTimeoutRef.current = null;
+      }
+
+      const prevTotal =
+        mode === 'party'
+          ? (partyResults[playerTurn] ?? []).reduce((s, r) => s + r.score, 0)
+          : results.reduce((s, r) => s + r.score, 0);
+      const earned = outcome.valid ? outcome.score : 0;
+      const nextTotal = Math.min(MAX_SCORE, prevTotal + earned);
+
+      setSailFromScore(Math.min(MAX_SCORE, prevTotal));
+      setSailToScore(nextTotal);
+      setSailKey((k) => k + 1);
+
       setCurrentResult(outcome);
       if (mode === 'party') {
         setPartyResults((prev) =>
@@ -417,31 +393,51 @@ export function CambrillionPortal({
       } else {
         setResults((prev) => [...prev, outcome]);
       }
-      setBeat('result');
+
+      // Hide question card for ~2s sailing cutscene before showing result breakdown.
+      setBeat('sailing');
       setShowConfetti(false);
 
       if (outcome.valid && outcome.score > 0) {
-        startScoreTicker(outcome.score);
+        setTickerScore(outcome.score);
+        if (outcome.score >= 100) {
+          if (!prefersReduced) setShowConfetti(true);
+          cambrillionSynth.playCambrillionFanfare();
+        } else if (outcome.score >= 80) {
+          if (!prefersReduced) setShowConfetti(true);
+          cambrillionSynth.playHighTierBurst();
+        } else {
+          startScoreTicker(outcome.score);
+        }
       } else {
         setTickerScore(0);
         triggerShake();
         cambrillionSynth.playInvalidThud();
       }
+
+      const durationMs = computeSailDurationMs(outcome.score, outcome.valid, prefersReduced);
+      sailTimeoutRef.current = window.setTimeout(() => {
+        sailTimeoutRef.current = null;
+        setTickerScore(outcome.valid ? outcome.score : 0);
+        setBeat('result');
+      }, durationMs);
     },
-    [mode, playerTurn, startScoreTicker, triggerShake]
+    [mode, playerTurn, partyResults, results, prefersReduced, startScoreTicker, triggerShake]
   );
 
   // Switch back to Title Stage when mode or subject scope changes
   const switchMode = useCallback(
     (nextMode: PortalMode) => {
+      if (nextMode === 'random' && !dailyCompletedToday) return;
       clearTimers();
       setMode(nextMode);
+      setViewingOfficialSummary(false);
       setScreen('title');
       setBeat('input');
       setCurrentResult(null);
       setShowConfetti(false);
     },
-    [clearTimers]
+    [clearTimers, dailyCompletedToday]
   );
 
   const handleScopeChange = useCallback(
@@ -461,32 +457,57 @@ export function CambrillionPortal({
     [clearTimers, onSelectSubject]
   );
 
-  const launchGame = useCallback(() => {
-    cambrillionSynth.unlock();
-    cambrillionSynth.playLaunchWhoosh();
-    clearTimers();
-    setRunNonce((n) => n + 1);
-    setQIndex(0);
-    setPlayerTurn(0);
-    setResults([]);
-    setPartyResults(Array.from({ length: 6 }, () => []));
-    setCurrentResult(null);
-    setTickerScore(0);
-    setShowConfetti(false);
-    setAnswerInput('');
-    setInputError(null);
-    setCopiedInline(false);
-    completedRef.current = false;
-    setScreen('arena');
+  const launchModeRun = useCallback(
+    (targetMode: PortalMode) => {
+      if (targetMode === 'random' && !dailyCompletedToday) return;
+      if (targetMode === 'daily' && dailyCompletedToday) {
+        setMode('daily');
+        setViewingOfficialSummary(true);
+        setScreen('summary');
+        return;
+      }
+      cambrillionSynth.unlock();
+      cambrillionSynth.playLaunchWhoosh();
+      clearTimers();
+      setMode(targetMode);
+      setViewingOfficialSummary(false);
+      if (targetMode === 'random') {
+        setRandomSeed(`${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+      }
+      setRunNonce((n) => n + 1);
+      setQIndex(0);
+      setPlayerTurn(0);
+      setResults([]);
+      setPartyResults(Array.from({ length: 6 }, () => []));
+      setCurrentResult(null);
+      setTickerScore(0);
+      setSailFromScore(0);
+      setSailToScore(0);
+      setShowConfetti(false);
+      setAnswerInput('');
+      setInputError(null);
+      setCopiedInline(false);
+      completedRef.current = false;
+      setScreen('arena');
 
-    if (mode === 'endless') {
-      void loadNextEndlessPrompt([]);
-    } else {
-      setBeat('input');
-      setTimeLeftMs(QUESTION_TIME_LIMIT_SEC * 1000);
-      lastTickSecRef.current = QUESTION_TIME_LIMIT_SEC;
+      if (targetMode === 'endless') {
+        void loadNextEndlessPrompt([]);
+      } else {
+        setBeat('input');
+        setTimeLeftMs(QUESTION_TIME_LIMIT_SEC * 1000);
+        lastTickSecRef.current = QUESTION_TIME_LIMIT_SEC;
+      }
+    },
+    [clearTimers, dailyCompletedToday, loadNextEndlessPrompt]
+  );
+
+  const launchGame = useCallback(() => {
+    if (mode === 'daily' && dailyCompletedToday) {
+      launchModeRun('random');
+      return;
     }
-  }, [clearTimers, mode, loadNextEndlessPrompt]);
+    launchModeRun(mode);
+  }, [mode, dailyCompletedToday, launchModeRun]);
 
   // Enter key launches from Title Stage
   useEffect(() => {
@@ -510,10 +531,15 @@ export function CambrillionPortal({
 
     deadlineRef.current = performance.now() + QUESTION_TIME_LIMIT_SEC * 1000;
     lastTickSecRef.current = QUESTION_TIME_LIMIT_SEC;
+    let lastTenths = QUESTION_TIME_LIMIT_SEC * 10;
 
     const tick = (now: number) => {
       const rem = Math.max(0, deadlineRef.current - now);
-      setTimeLeftMs(rem);
+      const tenths = Math.ceil(rem / 100);
+      if (tenths !== lastTenths || rem <= 0) {
+        lastTenths = tenths;
+        setTimeLeftMs(rem);
+      }
 
       const secCeil = Math.ceil(rem / 1000);
       if (secCeil <= 5 && secCeil >= 1 && secCeil < lastTickSecRef.current) {
@@ -602,7 +628,42 @@ export function CambrillionPortal({
       if (!completedRef.current) {
         completedRef.current = true;
         const total = results.reduce((sum, r) => sum + r.score, 0);
-        onCompleteGame(total, Math.max(20, Math.round(total * 0.4)));
+        const xpEarned = Math.max(20, Math.round(total * 0.4));
+
+        if (mode === 'daily') {
+          const card = buildCambrillionShareCard({
+            scopeLabel: `AS Daily 7 · Seed #${seedNumber}`,
+            dateLabel: `${seedDate} UTC`,
+            results,
+          });
+          const saved = saveOfficialDailyRecord({
+            seedDate,
+            seedNumber,
+            totalScore: card.totalScore,
+            xpEarned,
+            grid: card.grid,
+            shareText: card.text,
+            results: results.map((r) => ({
+              promptId: r.prompt.id,
+              subject: r.prompt.subject,
+              category: r.prompt.category,
+              userAnswer: r.userAnswer,
+              canonical: r.canonical,
+              score: r.score,
+              valid: r.valid,
+              reason: r.reason,
+              note: r.note,
+            })),
+            completedAt: Date.now(),
+          });
+          setOfficialRecord(saved);
+          setViewingOfficialSummary(true);
+          onCompleteGame(saved.totalScore, xpEarned);
+        } else if (mode === 'random') {
+          // Random runs are practice-only: never touch official Daily 7 score, best score, or share card.
+        } else {
+          onCompleteGame(total, xpEarned);
+        }
       }
       return;
     }
@@ -620,20 +681,28 @@ export function CambrillionPortal({
     qIndex,
     partyResults,
     onCompleteGame,
+    seedDate,
+    seedNumber,
   ]);
 
-  // Space / Enter advances from Result explosion
+  // Space / Enter skips sailing or advances from Result card
   useEffect(() => {
-    if (screen !== 'arena' || beat !== 'result') return;
+    if (screen !== 'arena') return;
+    if (beat !== 'sailing' && beat !== 'result') return;
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Space' || e.key === 'Enter') {
         e.preventDefault();
+        if (beat === 'sailing') {
+          skipSailing();
+          return;
+        }
+        if (performance.now() - skipGuardAtRef.current < 160) return;
         advanceNextPrompt();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [screen, beat, advanceNextPrompt]);
+  }, [screen, beat, skipSailing, advanceNextPrompt]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -796,35 +865,38 @@ export function CambrillionPortal({
     [mode, partyResults, playerTurn, results]
   );
 
-  const liveVoyageScore = Math.max(
-    0,
-    Math.min(
-      MAX_SCORE,
-      screen === 'arena' && beat === 'result' && currentResult?.valid
-        ? activePlayerScore - currentResult.score + tickerScore
-        : activePlayerScore
-    )
-  );
+  const summarySceneScore = useMemo(() => {
+    if (mode === 'party' && !viewingOfficialSummary) {
+      return Math.max(
+        0,
+        ...partyResults
+          .slice(0, playerCount)
+          .map((list) => list.reduce((s, r) => s + r.score, 0))
+      );
+    }
+    if ((viewingOfficialSummary || mode === 'daily') && officialRecord) {
+      return officialRecord.totalScore;
+    }
+    return results.reduce((sum, r) => sum + r.score, 0);
+  }, [mode, viewingOfficialSummary, partyResults, playerCount, officialRecord, results]);
+
+  const liveVoyageScore = useMemo(() => {
+    if (screen === 'title') {
+      return mode === 'daily' && officialRecord ? Math.min(MAX_SCORE, officialRecord.totalScore) : 0;
+    }
+    if (screen === 'summary') {
+      return Math.min(MAX_SCORE, summarySceneScore);
+    }
+    if (beat === 'sailing' || beat === 'result') {
+      return Math.min(MAX_SCORE, sailToScore);
+    }
+    return Math.min(MAX_SCORE, activePlayerScore);
+  }, [screen, mode, officialRecord, summarySceneScore, beat, sailToScore, activePlayerScore]);
 
   const secondsLeft = timeLeftMs / 1000;
   const timerPct = Math.max(0, Math.min(100, (timeLeftMs / (QUESTION_TIME_LIMIT_SEC * 1000)) * 100));
   const timerUrgent = screen === 'arena' && beat === 'input' && secondsLeft < 7.0;
   const timerAmber = screen === 'arena' && beat === 'input' && secondsLeft < 13.0 && !timerUrgent;
-  const resultScoreForTint = currentResult?.valid ? tickerScore : 0;
-  const showTintAurora = (screen === 'arena' && beat === 'result') || timerUrgent;
-  const aurora = useMemo(
-    () => getRoomAurora(beat, screen, resultScoreForTint, Boolean(currentResult?.valid), timerUrgent),
-    [beat, screen, resultScoreForTint, currentResult?.valid, timerUrgent]
-  );
-  const tintAuroraBg = useMemo(
-    () =>
-      [
-        `radial-gradient(620px circle at 22% 18%, ${aurora.primary}, transparent 72%)`,
-        `radial-gradient(680px circle at 78% 72%, ${aurora.secondary}, transparent 72%)`,
-        `radial-gradient(520px circle at 52% 48%, ${aurora.accent}, transparent 74%)`,
-      ].join(', '),
-    [aurora.primary, aurora.secondary, aurora.accent]
-  );
 
   const currentTier = useMemo(
     () => mapScoreToTier(currentResult?.valid ? tickerScore : 0),
@@ -845,7 +917,21 @@ export function CambrillionPortal({
     }
   };
 
+  const handleCopyOfficialDaily = () => {
+    if (!officialRecord) return;
+    void copyShareCardText(
+      officialRecord.shareText,
+      `${officialRecord.totalScore} / ${MAX_SCORE}`,
+      officialRecord.grid,
+      officialRecord.xpEarned
+    );
+  };
+
   const handleCopySummary = () => {
+    if (viewingOfficialSummary || (mode === 'daily' && officialRecord)) {
+      handleCopyOfficialDaily();
+      return;
+    }
     const dateLabel = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     if (mode === 'party') {
       const standings: PartyStanding[] = Array.from({ length: playerCount }, (_, i) => ({
@@ -860,6 +946,17 @@ export function CambrillionPortal({
         `${top?.score ?? 0} / ${MAX_SCORE}`,
         (top?.results ?? []).map((r) => mapScoreToTier(r.score).emoji).join(''),
         Math.max(20, Math.round((top?.score ?? 0) * 0.4))
+      );
+      return;
+    }
+
+    if (mode === 'random') {
+      const card = buildRandomRunShareCard({ results });
+      void copyShareCardText(
+        card.text,
+        `${card.totalScore} / ${MAX_SCORE}`,
+        card.grid,
+        0
       );
       return;
     }
@@ -894,32 +991,23 @@ export function CambrillionPortal({
       role="application"
       aria-label="Cambrillion Full-Screen Game Portal"
     >
-      {/* GPU-Friendly Pre-Faded Radial Ambient Backdrop (zero CSS blur, zero background repaint) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 overflow-hidden"
-        style={{ backgroundImage: BASE_AURORA_BG, transform: 'translateZ(0)' }}
-      >
-        <div
-          className={`absolute inset-0 transition-opacity duration-500 will-change-[opacity] ${
-            showTintAurora ? 'opacity-100' : 'opacity-0'
-          }`}
-          style={{
-            backgroundColor: '#040407',
-            backgroundImage: `${tintAuroraBg}, radial-gradient(circle at center, transparent 42%, rgba(4,4,7,0.74) 100%)`,
-            transform: 'translateZ(0)',
-          }}
-        />
-        {/* Suspense dimming overlay (opacity-only GPU transition) */}
-        <div
-          className={`absolute inset-0 bg-black transition-opacity duration-200 will-change-[opacity] ${
-            screen === 'arena' && beat === 'checking' ? 'opacity-55' : 'opacity-0'
-          }`}
-        />
-      </div>
+      {/* Full-Screen Meridian Voyage Ocean Scene (SVG + Framer Motion, compositor-only) */}
+      <MeridianVoyageScene
+        score={liveVoyageScore}
+        sailFromScore={sailFromScore}
+        lastEarned={currentResult?.valid ? currentResult.score : 0}
+        lastValid={Boolean(currentResult?.valid)}
+        isSailing={screen === 'arena' && beat === 'sailing'}
+        sailKey={sailKey}
+        screen={screen}
+        showReadabilityScrim={screen !== 'arena' || beat !== 'sailing'}
+        urgent={timerUrgent}
+        checking={screen === 'arena' && beat === 'checking'}
+        onSkipSail={skipSailing}
+      />
 
-      {/* Full-Width Top-Edge 25.0s Plasma Countdown Bar (GPU scaleX transform) */}
-      <div className="relative z-30 h-[4px] w-full bg-white/[0.08] shrink-0 overflow-hidden">
+      {/* Full-Width Top-Edge 25.0s Plasma Countdown Bar (GPU scaleX transform; runs strictly on input) */}
+      <div className="relative z-30 h-[4px] w-full bg-white/[0.12] shrink-0 overflow-hidden">
         <div
           className={`h-full w-full origin-left will-change-transform transition-colors duration-200 ${
             timerUrgent
@@ -930,9 +1018,9 @@ export function CambrillionPortal({
           }`}
           style={{
             transform: `scaleX(${
-              screen === 'arena' ? (beat === 'result' ? 0 : timerPct / 100) : 1
+              screen === 'arena' ? (beat === 'input' ? timerPct / 100 : beat === 'checking' ? timerPct / 100 : 0) : 1
             }) translateZ(0)`,
-            opacity: screen === 'arena' ? 1 : 0.28,
+            opacity: screen === 'arena' && (beat === 'input' || beat === 'checking') ? 1 : 0.2,
           }}
         />
       </div>
@@ -958,20 +1046,27 @@ export function CambrillionPortal({
         >
           {(
             [
-              { id: 'daily', label: 'Daily 7', icon: Calendar },
-              { id: 'endless', label: 'Endless', icon: InfinityIcon },
-              { id: 'packs', label: 'Topic Packs', icon: Layers },
-              { id: 'party', label: 'Party (2–6)', icon: Users },
+              { id: 'daily', label: 'Daily 7', icon: Calendar, locked: false },
+              { id: 'random', label: 'Random Run', icon: Shuffle, locked: !dailyCompletedToday },
+              { id: 'endless', label: 'Endless', icon: InfinityIcon, locked: false },
+              { id: 'packs', label: 'Topic Packs', icon: Layers, locked: false },
+              { id: 'party', label: 'Party (2–6)', icon: Users, locked: false },
             ] as const
-          ).map(({ id, label, icon: Icon }) => {
+          ).map(({ id, label, icon: Icon, locked }) => {
             const active = mode === id;
             return (
               <button
                 key={id}
                 type="button"
+                disabled={locked}
+                title={locked ? "Complete today's Daily 7 to unlock Random Run" : undefined}
                 onClick={() => switchMode(id)}
-                className={`relative inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full transition-colors whitespace-nowrap cursor-pointer ${
-                  active ? 'text-white' : 'text-white/55 hover:text-white/90'
+                className={`relative inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full transition-colors whitespace-nowrap ${
+                  locked
+                    ? 'text-white/30 cursor-not-allowed'
+                    : active
+                      ? 'text-white cursor-pointer'
+                      : 'text-white/55 hover:text-white/90 cursor-pointer'
                 }`}
               >
                 {active && (
@@ -981,54 +1076,62 @@ export function CambrillionPortal({
                     className="absolute inset-0 rounded-full bg-white/[0.16] border border-white/[0.16] shadow-[0_2px_10px_rgba(0,0,0,0.4)] will-change-transform"
                   />
                 )}
-                <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
+                {locked ? (
+                  <Lock className="relative z-10 h-3 w-3 shrink-0" />
+                ) : (
+                  <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
+                )}
                 <span className="relative z-10">{label}</span>
               </button>
             );
           })}
         </nav>
 
-        {/* Top-Right Subject Filter, Sound Toggle & XP */}
+        {/* Top-Right Subject Filter (hidden in Daily 7 & Random Run), Sound Toggle & XP */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <div
-            className="hidden lg:inline-flex items-center p-0.5 rounded-full bg-[#0E121B]/82 border border-white/[0.13] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] text-[11px] font-semibold"
-            role="group"
-            aria-label="Filter Cambrillion subject"
-          >
-            {([...SUBJECT_CODES, 'ALL'] as const).map((code) => {
-              const active = code === 'ALL' ? allSubjectsMix : !allSubjectsMix && activeSubject === code;
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => handleScopeChange(code)}
-                  className={`h-7 px-2.5 rounded-full transition-colors whitespace-nowrap cursor-pointer ${
-                    active
-                      ? 'bg-[#0A84FF] text-white shadow-[0_0_12px_rgba(10,132,255,0.45)]'
-                      : 'text-white/55 hover:text-white'
-                  }`}
-                >
-                  {code === 'ALL' ? 'All' : code}
-                </button>
-              );
-            })}
-          </div>
+          {mode !== 'daily' && mode !== 'random' && (
+            <>
+              <div
+                className="hidden lg:inline-flex items-center p-0.5 rounded-full bg-[#0E121B]/82 border border-white/[0.13] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] text-[11px] font-semibold"
+                role="group"
+                aria-label="Filter Cambrillion subject"
+              >
+                {([...SUBJECT_CODES, 'ALL'] as const).map((code) => {
+                  const active = code === 'ALL' ? allSubjectsMix : !allSubjectsMix && activeSubject === code;
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => handleScopeChange(code)}
+                      className={`h-7 px-2.5 rounded-full transition-colors whitespace-nowrap cursor-pointer ${
+                        active
+                          ? 'bg-[#0A84FF] text-white shadow-[0_0_12px_rgba(10,132,255,0.45)]'
+                          : 'text-white/55 hover:text-white'
+                      }`}
+                    >
+                      {code === 'ALL' ? 'All' : code}
+                    </button>
+                  );
+                })}
+              </div>
 
-          <select
-            aria-label="Select Cambrillion subject"
-            value={allSubjectsMix ? 'ALL' : activeSubject}
-            onChange={(e) => handleScopeChange(e.target.value as SubjectCode | 'ALL')}
-            className="lg:hidden h-9 rounded-full bg-[#0E121B]/88 border border-white/[0.14] px-2.5 text-[11.5px] font-semibold text-white focus:outline-none focus:ring-2 focus:ring-[#64D2FF] cursor-pointer"
-          >
-            {SUBJECT_CODES.map((code) => (
-              <option key={code} value={code} className="bg-[#0B0B0F] text-white">
-                {code}
-              </option>
-            ))}
-            <option value="ALL" className="bg-[#0B0B0F] text-white">
-              All
-            </option>
-          </select>
+              <select
+                aria-label="Select Cambrillion subject"
+                value={allSubjectsMix ? 'ALL' : activeSubject}
+                onChange={(e) => handleScopeChange(e.target.value as SubjectCode | 'ALL')}
+                className="lg:hidden h-9 rounded-full bg-[#0E121B]/88 border border-white/[0.14] px-2.5 text-[11.5px] font-semibold text-white focus:outline-none focus:ring-2 focus:ring-[#64D2FF] cursor-pointer"
+              >
+                {SUBJECT_CODES.map((code) => (
+                  <option key={code} value={code} className="bg-[#0B0B0F] text-white">
+                    {code}
+                  </option>
+                ))}
+                <option value="ALL" className="bg-[#0B0B0F] text-white">
+                  All
+                </option>
+              </select>
+            </>
+          )}
 
           <button
             type="button"
@@ -1058,21 +1161,28 @@ export function CambrillionPortal({
         <div className="inline-flex items-center p-0.5 rounded-full bg-[#0E121B]/82 border border-white/[0.13] text-[11px] font-semibold">
           {(
             [
-              { id: 'daily', label: 'Daily 7' },
-              { id: 'endless', label: 'Endless' },
-              { id: 'packs', label: 'Packs' },
-              { id: 'party', label: 'Party' },
+              { id: 'daily', label: 'Daily 7', locked: false },
+              { id: 'random', label: 'Random', locked: !dailyCompletedToday },
+              { id: 'endless', label: 'Endless', locked: false },
+              { id: 'packs', label: 'Packs', locked: false },
+              { id: 'party', label: 'Party', locked: false },
             ] as const
-          ).map(({ id, label }) => (
+          ).map(({ id, label, locked }) => (
             <button
               key={id}
               type="button"
+              disabled={locked}
               onClick={() => switchMode(id)}
-              className={`h-7 px-2.5 rounded-full transition-colors whitespace-nowrap cursor-pointer ${
-                mode === id ? 'bg-white/[0.16] text-white' : 'text-white/55'
+              className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-full transition-colors whitespace-nowrap ${
+                locked
+                  ? 'text-white/30 cursor-not-allowed'
+                  : mode === id
+                    ? 'bg-white/[0.16] text-white cursor-pointer'
+                    : 'text-white/55 cursor-pointer'
               }`}
             >
-              {label}
+              {locked && <Lock className="h-2.5 w-2.5 shrink-0" />}
+              <span>{label}</span>
             </button>
           ))}
         </div>
@@ -1089,42 +1199,50 @@ export function CambrillionPortal({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 1.015 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="flex-1 min-h-0 flex flex-col items-center justify-center px-4 sm:px-6 pb-6 text-center gap-5 sm:gap-6 will-change-transform"
+              className="flex-1 min-h-0 flex flex-col items-center justify-start pt-[1.5vh] sm:pt-[2.5vh] lg:pt-[3vh] px-4 sm:px-6 pb-[14vh] sm:pb-[16vh] overflow-y-auto text-center gap-2.5 sm:gap-3.5 will-change-transform"
             >
               {/* Animated Iridescent Diamond / Odyssey Compass Emblem (zero CSS blur overhead) */}
               <motion.div
-                animate={{ y: [0, -6, 0] }}
+                animate={{ y: [0, -5, 0] }}
                 transition={{ repeat: Infinity, duration: 4.5, ease: 'easeInOut' }}
                 className="relative flex items-center justify-center will-change-transform"
                 style={{ transform: 'translateZ(0)' }}
               >
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute h-44 w-44 rounded-full"
+                  className="pointer-events-none absolute h-36 w-36 rounded-full"
                   style={{
                     background:
                       'radial-gradient(circle, rgba(100,210,255,0.42) 0%, rgba(191,90,242,0.24) 36%, rgba(10,132,255,0.12) 56%, transparent 72%)',
                   }}
                 />
-                <div className="relative h-16 w-16 sm:h-20 sm:w-20 rounded-[22px] bg-[#0B0D14]/94 border border-white/25 flex items-center justify-center shadow-[0_12px_36px_rgba(10,132,255,0.34),inset_0_1px_0_rgba(255,255,255,0.16)]">
-                  <Diamond className="h-8 w-8 sm:h-10 sm:w-10 text-[#64D2FF] drop-shadow-[0_0_12px_rgba(100,210,255,0.85)]" />
+                <div className="relative h-14 w-14 sm:h-16 sm:w-16 rounded-[20px] bg-[#0B0D14]/94 border border-white/25 flex items-center justify-center shadow-[0_12px_36px_rgba(10,132,255,0.34),inset_0_1px_0_rgba(255,255,255,0.16)]">
+                  <Diamond className="h-7 w-7 sm:h-8 sm:w-8 text-[#64D2FF] drop-shadow-[0_0_12px_rgba(100,210,255,0.85)]" />
                 </div>
               </motion.div>
 
               <div className="space-y-2.5 max-w-4xl">
-                <div className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] border border-white/[0.12] px-3.5 py-1 text-[11.5px] font-mono font-semibold tracking-[0.06em] text-white/75 tabular-nums">
+                <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full bg-white/[0.06] border border-white/[0.12] px-3.5 py-1 text-[11.5px] font-mono font-semibold tracking-[0.06em] text-white/75 tabular-nums">
                   <span className="text-[#64D2FF]">
                     {mode === 'daily'
-                      ? `DAILY SEED #${seedNumber}`
-                      : mode === 'endless'
-                        ? 'ENDLESS ARCHIVE'
-                        : mode === 'packs'
-                          ? 'TOPIC PACK RUN'
-                          : 'PASS & PLAY PARTY'}
+                      ? `DAILY 7 · SEED #${seedNumber}`
+                      : mode === 'random'
+                        ? 'RANDOM RUN · PRACTICE'
+                        : mode === 'endless'
+                          ? 'ENDLESS ARCHIVE'
+                          : mode === 'packs'
+                            ? 'TOPIC PACK RUN'
+                            : 'PASS & PLAY PARTY'}
                   </span>
                   <span className="text-white/30">•</span>
-                  <span>{scopeLabel}</span>
-                  {bestScore !== null && (
+                  <span>
+                    {mode === 'daily'
+                      ? `${seedDate} UTC`
+                      : mode === 'random'
+                        ? 'AS All-Subject Mix'
+                        : scopeLabel}
+                  </span>
+                  {bestScore !== null && mode !== 'daily' && (
                     <>
                       <span className="text-white/30">•</span>
                       <span className="text-[#FFD60A]">BEST {bestScore}/{MAX_SCORE}</span>
@@ -1143,7 +1261,7 @@ export function CambrillionPortal({
                 </h1>
 
                 <p className="text-[14px] sm:text-[17px] text-white/60 max-w-xl mx-auto font-medium">
-                  Name the rarest valid answer on the Cambridge syllabus. Survive 25 seconds. Sail to{' '}
+                  Chart the rarest valid answer across AS Chemistry, Physics, Economics & Maths. Beat the 25-second clock to reach{' '}
                   <span className="text-[#FFD60A] font-semibold">The Prime Meridian</span>.
                 </p>
               </div>
@@ -1216,22 +1334,101 @@ export function CambrillionPortal({
                 </div>
               )}
 
-              {/* Primary Glowing PLAY CTA */}
-              <div className="flex flex-col items-center gap-2.5 pt-1">
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.045, y: -2 }}
-                  whileTap={{ scale: 0.96 }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-                  onClick={launchGame}
-                  className="group relative inline-flex h-14 sm:h-16 items-center gap-3 rounded-full bg-gradient-to-r from-[#0A84FF] via-[#5E5CE6] to-[#64D2FF] px-10 sm:px-14 text-[17px] sm:text-[19px] font-black tracking-[0.08em] text-white shadow-[0_0_46px_rgba(10,132,255,0.52),0_0_18px_rgba(100,210,255,0.32)] hover:shadow-[0_0_60px_rgba(100,210,255,0.72)] transition-shadow cursor-pointer will-change-transform"
-                >
-                  <Play className="h-5 w-5 fill-current" />
-                  <span>PLAY</span>
-                </motion.button>
-                <span className="text-[11px] font-mono tracking-[0.04em] text-zinc-400 pb-[env(safe-area-inset-bottom)]">
-                  Press Enter to launch · {TOTAL_PROMPTS_COUNT} curated prompts
-                </span>
+              {/* Locked Official Daily 7 Status Card (shown after completing Daily 7 today) */}
+              {mode === 'daily' && officialRecord && (
+                <div className="w-full max-w-md rounded-2xl bg-[#0D111B]/88 border border-[#64D2FF]/30 px-5 py-3.5 shadow-[0_12px_36px_rgba(10,132,255,0.18)] space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-mono font-bold tracking-[0.06em] uppercase">
+                    <span className="text-[#30D158]">Official Daily 7 Complete</span>
+                    <span className="text-white/50">{officialRecord.seedDate} UTC</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="text-left">
+                      <div className="font-display text-2xl font-black text-white tabular-nums leading-none">
+                        {officialRecord.totalScore}
+                        <span className="text-sm font-semibold text-white/45 ml-1">/ {MAX_SCORE}</span>
+                      </div>
+                      <div className="text-[12px] text-[#FFD60A] font-medium mt-0.5">
+                        {getVoyageWaypoint(officialRecord.totalScore).current.name}
+                      </div>
+                    </div>
+                    <div className="text-lg tracking-wider" aria-label="Official Daily 7 tier grid">
+                      {officialRecord.grid}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Primary Glowing CTA */}
+              <div className="flex flex-col items-center gap-3 pt-1">
+                {mode === 'daily' && officialRecord ? (
+                  <>
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.045, y: -2 }}
+                      whileTap={{ scale: 0.96 }}
+                      transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                      onClick={() => launchModeRun('random')}
+                      className="group relative inline-flex h-14 sm:h-16 items-center gap-3 rounded-full bg-gradient-to-r from-[#0A84FF] via-[#5E5CE6] to-[#64D2FF] px-9 sm:px-12 text-[16px] sm:text-[18px] font-black tracking-[0.04em] text-white shadow-[0_0_46px_rgba(10,132,255,0.52),0_0_18px_rgba(100,210,255,0.32)] hover:shadow-[0_0_60px_rgba(100,210,255,0.72)] transition-shadow cursor-pointer will-change-transform"
+                    >
+                      <Shuffle className="h-5 w-5" />
+                      <span>Play Random Run</span>
+                    </motion.button>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleCopyOfficialDaily}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/[0.1] hover:bg-white/[0.16] border border-white/[0.14] px-4 text-[12px] font-semibold text-white transition-colors cursor-pointer"
+                      >
+                        {copiedInline ? <Check className="h-3.5 w-3.5 text-[#30D158]" /> : <Copy className="h-3.5 w-3.5" />}
+                        <span>{copiedInline ? 'Copied Official Card!' : 'Copy Official Daily 7 Card'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setViewingOfficialSummary(true);
+                          setScreen('summary');
+                        }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] px-4 text-[12px] font-semibold text-white/80 hover:text-white transition-colors cursor-pointer"
+                      >
+                        <span>View Daily 7 Breakdown</span>
+                      </button>
+                    </div>
+                    <span className="text-[11px] font-mono tracking-[0.04em] text-zinc-400 pb-[env(safe-area-inset-bottom)]">
+                      Random runs never change your official Daily 7 score or share card
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.045, y: -2 }}
+                      whileTap={{ scale: 0.96 }}
+                      transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                      onClick={launchGame}
+                      className="group relative inline-flex h-14 sm:h-16 items-center gap-3 rounded-full bg-gradient-to-r from-[#0A84FF] via-[#5E5CE6] to-[#64D2FF] px-10 sm:px-14 text-[17px] sm:text-[19px] font-black tracking-[0.06em] text-white shadow-[0_0_46px_rgba(10,132,255,0.52),0_0_18px_rgba(100,210,255,0.32)] hover:shadow-[0_0_60px_rgba(100,210,255,0.72)] transition-shadow cursor-pointer will-change-transform"
+                    >
+                      {mode === 'random' ? (
+                        <Shuffle className="h-5 w-5" />
+                      ) : (
+                        <Play className="h-5 w-5 fill-current" />
+                      )}
+                      <span>
+                        {mode === 'daily'
+                          ? 'PLAY DAILY 7'
+                          : mode === 'random'
+                            ? 'Play Random Run'
+                            : 'PLAY'}
+                      </span>
+                    </motion.button>
+                    <span className="text-[11px] font-mono tracking-[0.04em] text-zinc-400 pb-[env(safe-area-inset-bottom)]">
+                      {mode === 'daily'
+                        ? `One shared UTC seed worldwide · Finish Daily 7 to unlock Random Run · ${AS_PROMPTS_COUNT} AS prompts`
+                        : mode === 'random'
+                          ? `Practice mode · Does not change today's official Daily 7 score or share card`
+                          : `Press Enter to launch · ${ALL_PROMPTS.length} curated prompts`}
+                    </span>
+                  </>
+                )}
               </div>
             </motion.section>
           )}
@@ -1244,16 +1441,29 @@ export function CambrillionPortal({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="flex-1 min-h-0 flex flex-col justify-between px-4 sm:px-6 lg:px-10 pt-2 sm:pt-4 lg:pt-6 pb-6 will-change-transform"
+              className="flex-1 min-h-0 flex flex-col justify-between px-4 sm:px-6 lg:px-10 pt-2 sm:pt-4 lg:pt-6 pb-8 will-change-transform"
             >
-              {/* Center Arena (upper-center safe for iPad on-screen keyboard) */}
-              <div className="flex-1 min-h-0 flex flex-col items-center justify-start lg:justify-center gap-3 sm:gap-5 max-w-5xl w-full mx-auto pt-2 sm:pt-4 lg:pt-0">
+              {/* Center Arena (hidden during ~2s sailing cutscene so the ocean fills the screen) */}
+              <AnimatePresence mode="wait">
+                {beat !== 'sailing' && (
+              <motion.div
+                key={`arena-card-${beat === 'result' ? 'result' : qIndex}`}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: prefersReduced ? 0.12 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+                className={`flex-1 min-h-0 flex flex-col items-center justify-start lg:justify-center gap-3 sm:gap-5 max-w-5xl w-full mx-auto pt-2 sm:pt-4 lg:pt-0 ${
+                  beat === 'result' ? 'pb-6 overflow-y-auto' : 'pb-[28vh] sm:pb-[34vh]'
+                }`}
+              >
                 {/* Round Meta Row */}
                 <div className="w-full flex flex-wrap items-center justify-center gap-2 sm:gap-3">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] border border-white/[0.14] px-3.5 py-1 font-mono text-[11.5px] font-bold tracking-[0.06em] text-white tabular-nums">
                     {mode === 'endless'
                       ? `ENDLESS STREAK #${endlessStreak}`
-                      : `ROUND ${qIndex + 1} / ${TOTAL_QUESTIONS}`}
+                      : mode === 'random'
+                        ? `RANDOM ${qIndex + 1} / ${TOTAL_QUESTIONS}`
+                        : `VOYAGE ${qIndex + 1} / ${TOTAL_QUESTIONS}`}
                   </span>
 
                   {mode === 'party' && (
@@ -1375,7 +1585,10 @@ export function CambrillionPortal({
                           {inputError}
                         </span>
                       ) : (
-                        <span className="text-[11.5px] font-mono text-white/35">
+                        <span
+                          className="text-[11.5px] font-mono text-white/75"
+                          style={{ textShadow: '0 1px 8px rgba(4,7,18,0.9)' }}
+                        >
                           Press Enter to lock in
                         </span>
                       )}
@@ -1437,12 +1650,12 @@ export function CambrillionPortal({
                       </p>
                     </div>
 
-                    {/* Valid: Glowing Gold "100 PT PRIME MERIDIAN PULL" Badge */}
+                    {/* Valid: Glowing Gold "Prime Meridian" Pull */}
                     {currentResult.valid && currentResult.missedPull && (
                       <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-2xl bg-[#FFD60A]/12 border border-[#FFD60A]/40 px-4 py-2 text-[12px] sm:text-[13px] shadow-[0_0_28px_rgba(255,214,10,0.16)]">
                         <span className="font-mono font-black tracking-[0.06em] text-[#FFD60A]">
                           {currentResult.score >= 100
-                            ? 'ANOTHER 100 PT GEM:'
+                            ? 'ANOTHER 100 PT CHART TOPPER:'
                             : '100 PT PRIME MERIDIAN PULL:'}
                         </span>
                         <span className="font-bold text-white">
@@ -1451,7 +1664,7 @@ export function CambrillionPortal({
                       </div>
                     )}
 
-                    {/* Invalid: 3 Valid Syllabus Answers (10pt Common → 100pt Prime Meridian) */}
+                    {/* Invalid: 3 Valid Syllabus Answers (Harbour → Prime Meridian) */}
                     {!currentResult.valid && (
                       <div className="w-full max-w-2xl grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
                         {currentResult.learningTrio.map((item) => (
@@ -1469,7 +1682,7 @@ export function CambrillionPortal({
                                       : 'text-white/50'
                                 }
                               >
-                                {item.score >= 100 ? 'PRIME MERIDIAN' : item.score >= 50 ? 'RARE' : 'COMMON'}
+                                {item.score >= 100 ? 'PRIME MERIDIAN' : item.score >= 50 ? 'UNCHARTED' : 'HARBOUR'}
                               </span>
                               <span className="text-white tabular-nums">{item.score} pts</span>
                             </div>
@@ -1498,12 +1711,9 @@ export function CambrillionPortal({
                     </button>
                   </motion.div>
                 )}
-              </div>
-
-              {/* Bottom Dock: Wide Odyssey Meridian Voyage Horizon Arc (0 -> 700 pts) */}
-              <div className="w-full max-w-5xl mx-auto pt-2 sm:pt-3 pb-[env(safe-area-inset-bottom)] shrink-0">
-                <MeridianVoyageTrack score={liveVoyageScore} pulseKey={voyagePulseKey} compact />
-              </div>
+              </motion.div>
+                )}
+              </AnimatePresence>
             </motion.section>
           )}
 
@@ -1518,7 +1728,31 @@ export function CambrillionPortal({
               className="flex-1 min-h-0 flex flex-col items-center justify-center px-4 sm:px-6 overflow-y-auto pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
             >
               {(() => {
-                const isParty = mode === 'party';
+                const isParty = mode === 'party' && !viewingOfficialSummary;
+                const isOfficialDailyView =
+                  (viewingOfficialSummary || mode === 'daily') && officialRecord !== null;
+                const isRandomSummary = mode === 'random' && !viewingOfficialSummary;
+
+                const summaryRows = isOfficialDailyView
+                  ? officialRecord.results.map((r) => ({
+                      key: r.promptId,
+                      canonical: r.canonical,
+                      userAnswer: r.userAnswer,
+                      score: r.score,
+                      valid: r.valid,
+                      reason: r.reason,
+                      subject: r.subject,
+                    }))
+                  : results.map((r, idx) => ({
+                      key: `${r.prompt.id}-${idx}`,
+                      canonical: r.canonical,
+                      userAnswer: r.userAnswer,
+                      score: r.score,
+                      valid: r.valid,
+                      reason: r.reason,
+                      subject: r.prompt.subject,
+                    }));
+
                 const partyStandings: PartyStanding[] = isParty
                   ? Array.from({ length: playerCount }, (_, i) => ({
                       name: playerNames[i]?.trim() || `Player ${i + 1}`,
@@ -1529,11 +1763,13 @@ export function CambrillionPortal({
 
                 const displayScore = isParty
                   ? (partyStandings[0]?.score ?? 0)
-                  : results.reduce((sum, r) => sum + r.score, 0);
+                  : isOfficialDailyView
+                    ? officialRecord.totalScore
+                    : results.reduce((sum, r) => sum + r.score, 0);
                 const { current: finalWaypoint } = getVoyageWaypoint(
                   Math.min(MAX_SCORE, displayScore)
                 );
-                const validPulls = (isParty ? partyStandings[0]?.results ?? [] : results).filter(
+                const validPulls = (isParty ? partyStandings[0]?.results ?? [] : summaryRows).filter(
                   (r) => r.valid && r.score > 0
                 );
                 const bestPull =
@@ -1544,15 +1780,19 @@ export function CambrillionPortal({
                 return (
                   <div className="w-full max-w-2xl rounded-[28px] bg-[#0B0D14]/94 border border-white/[0.14] p-5 sm:p-7 space-y-5 shadow-[0_24px_70px_rgba(0,0,0,0.62),inset_0_1px_0_rgba(255,255,255,0.08)]">
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                      <div>
-                        <div className="inline-flex items-center gap-1.5 text-[11.5px] font-mono font-bold tracking-[0.06em] uppercase text-[#64D2FF]">
-                          {isParty ? <Trophy className="h-3.5 w-3.5 text-[#FFD60A]" /> : <Diamond className="h-3.5 w-3.5" />}
+                      <div className="min-w-0">
+                        <div className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold tracking-[0.06em] uppercase text-[#64D2FF] whitespace-nowrap">
+                          {isParty ? <Trophy className="h-3.5 w-3.5 text-[#FFD60A] shrink-0" /> : isRandomSummary ? <Shuffle className="h-3.5 w-3.5 text-[#DA8FFF] shrink-0" /> : <Diamond className="h-3.5 w-3.5 shrink-0" />}
                           <span>
                             {isParty
                               ? `${partyStandings[0]?.name} Wins`
-                              : mode === 'endless'
-                                ? `Endless Run · ${results.length} Rounds`
-                                : `Voyage Complete · Seed #${seedNumber}`}
+                              : isOfficialDailyView
+                                ? `Official Daily 7 · Seed #${officialRecord.seedNumber} • ${officialRecord.seedDate} UTC`
+                                : isRandomSummary
+                                  ? 'Random Run · Practice Only'
+                                  : mode === 'endless'
+                                    ? `Endless Run · ${results.length} Rounds`
+                                    : `Voyage Complete · Seed #${seedNumber}`}
                           </span>
                         </div>
                         <div className="font-display text-5xl sm:text-6xl font-black tracking-tight text-white tabular-nums leading-none mt-1">
@@ -1566,36 +1806,74 @@ export function CambrillionPortal({
                         <p className="text-[13px] text-white/65 mt-1">
                           Furthest Waypoint:{' '}
                           <strong className="text-[#FFD60A]">{finalWaypoint.name}</strong>
+                          {isRandomSummary && (
+                            <span className="block text-[11.5px] text-white/45 mt-0.5">
+                              Does not change today&apos;s official Daily 7 score or share card.
+                            </span>
+                          )}
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap sm:flex-col lg:flex-row items-stretch sm:items-end gap-2 shrink-0">
                         <button
                           type="button"
                           onClick={handleCopySummary}
                           className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0A84FF] hover:bg-[#409CFF] px-5 text-[13px] font-bold text-white shadow-[0_0_24px_rgba(10,132,255,0.45)] transition-colors cursor-pointer"
                         >
                           {copiedInline ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                          <span>{copiedInline ? 'Copied Card!' : 'Copy #Cambrillion Card'}</span>
+                          <span>
+                            {copiedInline
+                              ? 'Copied Card!'
+                              : isOfficialDailyView
+                                ? 'Copy Daily 7 Card'
+                                : isRandomSummary
+                                  ? 'Copy Practice Card'
+                                  : 'Copy #Cambrillion Card'}
+                          </span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={launchGame}
-                          className="inline-flex h-11 items-center gap-1.5 rounded-full bg-white/[0.1] hover:bg-white/[0.16] border border-white/[0.14] px-4 text-[13px] font-semibold text-white transition-colors cursor-pointer"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          <span>Play Again</span>
-                        </button>
+
+                        {dailyCompletedToday && (isOfficialDailyView || isRandomSummary) ? (
+                          <button
+                            type="button"
+                            onClick={() => launchModeRun('random')}
+                            className="inline-flex h-11 items-center gap-1.5 rounded-full bg-white/[0.12] hover:bg-white/[0.18] border border-white/[0.16] px-4 text-[13px] font-bold text-white transition-colors cursor-pointer"
+                          >
+                            <Shuffle className="h-3.5 w-3.5 text-[#64D2FF]" />
+                            <span>Play Random Run</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={launchGame}
+                            className="inline-flex h-11 items-center gap-1.5 rounded-full bg-white/[0.1] hover:bg-white/[0.16] border border-white/[0.14] px-4 text-[13px] font-semibold text-white transition-colors cursor-pointer"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            <span>Play Again</span>
+                          </button>
+                        )}
                       </div>
                     </div>
 
-                    <MeridianVoyageTrack score={Math.min(MAX_SCORE, displayScore)} pulseKey={voyagePulseKey} compact />
+                    {isRandomSummary && officialRecord && (
+                      <div className="rounded-2xl bg-white/[0.04] border border-white/[0.1] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                        <span className="text-white/70 tabular-nums">
+                          Official Daily 7 remains <strong className="text-white">{officialRecord.totalScore}/{MAX_SCORE} pts</strong> ({officialRecord.grid})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setViewingOfficialSummary(true)}
+                          className="text-[#64D2FF] hover:text-white font-semibold cursor-pointer"
+                        >
+                          View Official Card →
+                        </button>
+                      </div>
+                    )}
 
                     {bestPull && (
                       <div className="rounded-2xl bg-gradient-to-r from-[#0A84FF]/15 via-[#BF5AF2]/15 to-[#FFD60A]/15 border border-white/[0.12] px-4 py-3 flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <div className="text-[10.5px] font-mono font-bold uppercase tracking-[0.06em] text-white/55">
-                            Best Pull
+                            Top Charted Pull
                           </div>
                           <div className="text-[15px] font-bold text-white truncate">
                             {mapScoreToTier(bestPull.score).emoji} {bestPull.canonical}
@@ -1628,11 +1906,11 @@ export function CambrillionPortal({
                         ))}
                       </div>
                     ) : (
-                      <div className="max-h-40 overflow-y-auto divide-y divide-white/[0.08] border-y border-white/[0.08]">
-                        {results.map((r, idx) => {
+                      <div className="max-h-72 overflow-y-auto divide-y divide-white/[0.08] border-y border-white/[0.08]">
+                        {summaryRows.map((r, idx) => {
                           const tier = mapScoreToTier(r.score);
                           return (
-                            <div key={`${r.prompt.id}-${idx}`} className="py-2 flex items-center justify-between gap-3 text-[12.5px]">
+                            <div key={r.key} className="py-2 flex items-center justify-between gap-3 text-[12.5px]">
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <span className="font-mono text-[11px] text-white/40 w-5 shrink-0">
                                   Q{idx + 1}
@@ -1658,9 +1936,9 @@ export function CambrillionPortal({
         </AnimatePresence>
       </main>
 
-      {/* 56-Particle Full-Viewport Confetti & Light-Streak Burst (80–100 pts) */}
+      {/* 56-Particle Full-Viewport Confetti & Light-Streak Burst (shown on result card after ship burst finishes) */}
       <CambrillionConfetti
-        active={screen === 'arena' && beat === 'result' && showConfetti}
+        active={screen === 'arena' && !prefersReduced && beat === 'result' && showConfetti}
         isPerfect={Boolean(currentResult?.valid && currentResult.score >= 100)}
       />
     </div>

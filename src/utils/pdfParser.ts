@@ -1,6 +1,6 @@
 import type { ExamSession, PastPaper, RecentLocalPdf, SubjectCode } from '../types/caie';
 import { SUBJECTS } from '../data/subjects';
-import { computeThresholdPct } from './caieLogic';
+import { FULL_PAPER_BANK } from '../lib/paper-bank';
 
 export interface ParsedCambridgePdf {
   fileName: string;
@@ -47,74 +47,39 @@ function resolveThreshold(
   year: number | null,
   paperMajor: string | null,
   variant: number | null,
-  papers: PastPaper[]
+  _papers: PastPaper[]
 ): Pick<
   ParsedCambridgePdf,
   'thresholdA' | 'maxMarks' | 'thresholdPct' | 'thresholdLabel' | 'thresholdIsExact'
 > {
-  if (!subject) {
-    return {
-      thresholdA: null,
-      maxMarks: null,
-      thresholdPct: null,
-      thresholdLabel: null,
-      thresholdIsExact: false,
-    };
-  }
-
-  const subjectPapers = papers.filter((p) => p.subject === subject);
-  if (subjectPapers.length === 0) {
-    return {
-      thresholdA: null,
-      maxMarks: null,
-      thresholdPct: null,
-      thresholdLabel: null,
-      thresholdIsExact: false,
-    };
-  }
-
-  // Exact match by session + year + paper major + variant
-  if (session && year && paperMajor) {
-    const exact = subjectPapers.find((p) => {
-      const pMajor = p.paperCode.split('/')[1]?.[0];
-      return (
-        p.session === session &&
-        p.year === year &&
-        pMajor === paperMajor &&
-        (variant == null || p.variant === variant)
-      );
-    });
-    if (exact) {
-      const pct = computeThresholdPct(exact.thresholdA, exact.maxMarks);
+  if (subject && session && year && paperMajor && variant != null) {
+    const verified = FULL_PAPER_BANK.find(
+      (entry) =>
+        entry.subject === subject &&
+        entry.session === session &&
+        entry.year === year &&
+        entry.componentNumber === Number(paperMajor) &&
+        entry.variant === variant &&
+        entry.hasVerifiedThreshold &&
+        entry.verifiedThresholdA != null &&
+        entry.thresholdAPct != null
+    );
+    if (verified && verified.verifiedThresholdA != null && verified.thresholdAPct != null) {
       return {
-        thresholdA: exact.thresholdA,
-        maxMarks: exact.maxMarks,
-        thresholdPct: pct,
-        thresholdLabel: `Grade A: ${exact.thresholdA}/${exact.maxMarks} (${pct}%)`,
+        thresholdA: verified.verifiedThresholdA,
+        maxMarks: verified.maxMarks,
+        thresholdPct: verified.thresholdAPct,
+        thresholdLabel: `Grade A: ${verified.verifiedThresholdA}/${verified.maxMarks} (${verified.thresholdAPct}%)`,
         thresholdIsExact: true,
       };
     }
   }
 
-  // Fallback: component average from bundled papers
-  const sameMajor = paperMajor
-    ? subjectPapers.filter((p) => p.paperCode.split('/')[1]?.[0] === paperMajor)
-    : [];
-  const pool = sameMajor.length > 0 ? sameMajor : subjectPapers;
-  const avgPct = Math.round(
-    pool.reduce((sum, p) => sum + computeThresholdPct(p.thresholdA, p.maxMarks), 0) / pool.length
-  );
-  const avgMax = pool[0].maxMarks;
-  const estA = Math.round((avgPct / 100) * avgMax);
-
   return {
-    thresholdA: estA,
-    maxMarks: avgMax,
-    thresholdPct: avgPct,
-    thresholdLabel:
-      sameMajor.length > 0
-        ? `Avg P${paperMajor} Grade A: ~${avgPct}%`
-        : `Avg ${subject} Grade A: ~${avgPct}%`,
+    thresholdA: null,
+    maxMarks: null,
+    thresholdPct: null,
+    thresholdLabel: null,
     thresholdIsExact: false,
   };
 }
