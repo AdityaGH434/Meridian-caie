@@ -126,3 +126,73 @@ test('Zero dangling topicId or 9709 component references across app datasets', (
     assert.ok(getSyllabusTopicById(tid), `Default weakTopic invalid topicId ${tid}`);
   }
 });
+
+test('AS and A2 9701 revision notes cover Topics 1–37 with Cambridge spelling and untouched other subjects', () => {
+  const as9701 = getTopicsByLevel('9701', 'AS');
+  assert.equal(as9701.length, 22);
+
+  for (const topic of as9701) {
+    assert.ok(
+      topic.revisionNotes && topic.revisionNotes.length > 0,
+      `Missing revisionNotes on AS topic ${topic.id}`
+    );
+    const serialized = JSON.stringify(topic.revisionNotes);
+    assert.ok(
+      !/sulphur/i.test(serialized),
+      `Non-Cambridge spelling "sulphur" found in ${topic.id}`
+    );
+    assert.ok(
+      !/n_total|p_total|ˣ_yA/.test(serialized),
+      `Unformatted subscript token found in ${topic.id}`
+    );
+  }
+
+  const a29701 = getTopicsByLevel('9701', 'A2');
+  assert.equal(a29701.length, 15);
+  for (const topic of a29701) {
+    assert.ok(
+      topic.revisionNotes && topic.revisionNotes.length > 0,
+      `Missing revisionNotes on A2 topic ${topic.id}`
+    );
+    const serialized = JSON.stringify(topic.revisionNotes);
+    assert.ok(
+      !/sulphur/i.test(serialized),
+      `Non-Cambridge spelling "sulphur" found in ${topic.id}`
+    );
+  }
+
+  for (const code of ['9702', '9708', '9709'] as const) {
+    for (const topic of CAIE_SYLLABUS[code]) {
+      assert.equal(topic.revisionNotes, undefined, `Non-9701 topic ${topic.id} should remain untouched`);
+    }
+  }
+
+  const chem15Notes = JSON.stringify(getSyllabusTopicById('9701-15')!.revisionNotes);
+  assert.ok(chem15Notes.includes('SOCl₂'), 'Topic 15 notes missing updated reagent SOCl₂');
+  assert.ok(chem15Notes.includes('KCl'), 'Topic 15 notes missing updated reagent KCl');
+
+  const chem16Notes = JSON.stringify(getSyllabusTopicById('9701-16')!.revisionNotes);
+  assert.ok(chem16Notes.includes('SOCl₂'), 'Topic 16 notes missing updated reagent SOCl₂');
+  assert.ok(chem16Notes.includes('KCl'), 'Topic 16 notes missing updated reagent KCl');
+
+  const chem23Notes = JSON.stringify(getSyllabusTopicById('9701-23')!.revisionNotes);
+  assert.ok(chem23Notes.includes('Born–Haber'), 'Topic 23 notes missing Born–Haber');
+
+  const chem24Notes = JSON.stringify(getSyllabusTopicById('9701-24')!.revisionNotes);
+  assert.ok(chem24Notes.includes('Nernst'), 'Topic 24 notes missing Nernst');
+
+  const chem25Notes = JSON.stringify(getSyllabusTopicById('9701-25')!.revisionNotes);
+  assert.ok(chem25Notes.includes('K_sp') || chem25Notes.includes('Kₛₚ'), 'Topic 25 notes missing Ksp');
+
+  const chem28Notes = JSON.stringify(getSyllabusTopicById('9701-28')!.revisionNotes);
+  assert.ok(chem28Notes.includes('EDTA⁴⁻'), 'Topic 28 notes missing EDTA⁴⁻');
+
+  const chem32Notes = JSON.stringify(getSyllabusTopicById('9701-32')!.revisionNotes);
+  assert.ok(chem32Notes.includes('2,4,6-tribromophenol'), 'Topic 32 notes missing 2,4,6-tribromophenol');
+
+  const chem37Notes = JSON.stringify(getSyllabusTopicById('9701-37')!.revisionNotes);
+  assert.ok(chem37Notes.includes('TMS'), 'Topic 37 notes missing TMS');
+  assert.ok(chem37Notes.includes('CDCl₃'), 'Topic 37 notes missing CDCl₃');
+  assert.ok(chem37Notes.includes('D₂O'), 'Topic 37 notes missing D₂O');
+});
+

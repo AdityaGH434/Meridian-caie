@@ -12,6 +12,71 @@ export type DifficultyTier =
   | 'Standard'
   | 'Accessible';
 
+export type ChemistryDiagramId =
+  | 'electric-deflection'
+  | 'atomic-orbitals'
+  | 'ie-period3'
+  | 'vsepr-shapes'
+  | 'sigma-pi-overlap'
+  | 'enthalpy-profile'
+  | 'hess-cycle'
+  | 'titration-curves'
+  | 'boltzmann-distribution'
+  | 'period3-trends'
+  | 'isomerism-types'
+  | 'electrophilic-addition'
+  | 'sn1-sn2'
+  | 'nucleophilic-addition'
+  | 'organic-synthesis-map'
+  | 'ir-mass-spec'
+  | 'born-haber-cycle'
+  | 'solution-hydration-cycle'
+  | 'electrochemical-cell'
+  | 'kinetics-order-graphs'
+  | 'd-orbital-shapes'
+  | 'd-orbital-splitting'
+  | 'complex-stereoisomers'
+  | 'benzene-electrophilic-sub'
+  | 'acyl-chloride-add-elim'
+  | 'amino-acid-electrophoresis'
+  | 'a2-organic-synthesis-map'
+  | 'nmr-chemical-shifts';
+
+export interface RevisionDefinition {
+  term: string;
+  text: string;
+  keywords: string[];
+}
+
+export interface RevisionTable {
+  caption?: string;
+  headers: string[];
+  rows: string[][];
+}
+
+export interface RevisionMechanismStep {
+  title: string;
+  equation?: string;
+  detail: string;
+  dipolesAndArrows?: string;
+}
+
+export interface SyllabusSubtopicNote {
+  code: string;
+  title: string;
+  summary?: string;
+  definitions?: RevisionDefinition[];
+  equations?: { label: string; expr: string; note?: string }[];
+  points?: string[];
+  table?: RevisionTable;
+  mechanism?: {
+    name: string;
+    reagents: string;
+    steps: RevisionMechanismStep[];
+  };
+  diagramIds?: ChemistryDiagramId[];
+}
+
 export interface SyllabusTopic {
   id: string;
   subject: SubjectCode;
@@ -24,6 +89,7 @@ export interface SyllabusTopic {
   examinerTraps: string[];
   requiredKeywords: string[];
   recommendedPackId?: string;
+  revisionNotes?: SyllabusSubtopicNote[];
 }
 
 export type SyllabusEntry = SyllabusTopic;

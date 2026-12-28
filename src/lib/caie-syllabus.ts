@@ -1,6 +1,8 @@
 import type { SubjectCode, SyllabusTopic } from '../types/caie';
+import { CHEMISTRY_9701_AS_NOTES } from './chemistry-as-notes';
+import { CHEMISTRY_9701_A2_NOTES } from './chemistry-a2-notes';
 
-export const CAIE_SYLLABUS_9701: SyllabusTopic[] = [
+const RAW_CAIE_SYLLABUS_9701: SyllabusTopic[] = [
   // ── AS Level (Topics 1–22) ─────────────────────────────────────────────────
   {
     id: '9701-1',
@@ -2571,6 +2573,16 @@ export const CAIE_SYLLABUS_9708: SyllabusTopic[] = [
     recommendedPackId: 'pack-macro-econ',
   },
 ];
+
+export const CAIE_SYLLABUS_9701: SyllabusTopic[] = RAW_CAIE_SYLLABUS_9701.map((topic) => {
+  if (topic.level === 'AS' && CHEMISTRY_9701_AS_NOTES[topic.id]) {
+    return { ...topic, revisionNotes: CHEMISTRY_9701_AS_NOTES[topic.id] };
+  }
+  if (topic.level === 'A2' && CHEMISTRY_9701_A2_NOTES[topic.id]) {
+    return { ...topic, revisionNotes: CHEMISTRY_9701_A2_NOTES[topic.id] };
+  }
+  return topic;
+});
 
 export const CAIE_SYLLABUS: Record<SubjectCode, SyllabusTopic[]> = {
   '9701': CAIE_SYLLABUS_9701,

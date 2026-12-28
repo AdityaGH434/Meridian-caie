@@ -91,6 +91,7 @@ export function MarkSchemeDecoder({
 
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [isCameraReady, setIsCameraReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -104,11 +105,15 @@ export function MarkSchemeDecoder({
   const loadMenuRef = useRef<HTMLDivElement | null>(null);
 
   const stopCamera = useCallback(() => {
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
     setCameraOpen(false);
+    setIsCameraReady(false);
   }, []);
 
   // Apply incoming prefill once per monotonic request ID (supports resending the exact same page twice without overwriting later edits on tab switches)
@@ -177,6 +182,7 @@ export function MarkSchemeDecoder({
 
   const openCamera = async () => {
     setCameraError(null);
+    setIsCameraReady(false);
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError('Camera access is not supported in this browser. Use Upload Photo instead.');
       return;
@@ -184,13 +190,16 @@ export function MarkSchemeDecoder({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
+        audio: false,
       });
       streamRef.current = stream;
       setCameraOpen(true);
-      requestAnimationFrame(() => {
+      requestAnimationFrame(async () => {
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
+          try {
+            await videoRef.current.play();
+          } catch {}
         }
       });
     } catch {
@@ -821,14 +830,22 @@ export function MarkSchemeDecoder({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="relative aspect-video bg-black">
+            <div className="relative aspect-video bg-black flex items-center justify-center">
               <video
                 ref={videoRef}
                 playsInline
                 muted
                 autoPlay
+                onLoadedMetadata={() => setIsCameraReady(true)}
+                onPlaying={() => setIsCameraReady(true)}
                 className="h-full w-full object-cover"
               />
+              {!isCameraReady && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 text-white text-[13px] gap-2">
+                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  <span>Starting camera...</span>
+                </div>
+              )}
             </div>
             <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-white/10">
               <button

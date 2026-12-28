@@ -120,6 +120,7 @@ export function LocalPdfWorkspace({
   // Camera state (permission ONLY requested when user explicitly clicks Open Camera)
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [isCameraReady, setIsCameraReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
@@ -194,11 +195,15 @@ export function LocalPdfWorkspace({
   }, [msFile]);
 
   const stopCamera = useCallback(() => {
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
     setCameraOpen(false);
+    setIsCameraReady(false);
   }, []);
 
   // Clean up camera & toast timer on unmount
@@ -283,6 +288,7 @@ export function LocalPdfWorkspace({
     setCameraError(null);
     setRightTab('decoder');
     setMobilePane('right');
+    setIsCameraReady(false);
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError('Camera access is not supported here. Paste (⌘V) or upload a crop instead.');
       return;
@@ -290,13 +296,16 @@ export function LocalPdfWorkspace({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
+        audio: false,
       });
       streamRef.current = stream;
       setCameraOpen(true);
-      requestAnimationFrame(() => {
+      requestAnimationFrame(async () => {
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
+          try {
+            await videoRef.current.play();
+          } catch {}
         }
       });
     } catch {
@@ -1191,20 +1200,34 @@ export function LocalPdfWorkspace({
                   <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-3.5">
                     {/* Camera live preview when explicitly opened */}
                     {cameraOpen && (
-                      <div className="rounded-[16px] overflow-hidden border border-black/[0.1] dark:border-white/[0.15] bg-black relative">
-                        <video ref={videoRef} playsInline muted className="w-full max-h-52 object-cover" />
+                      <div className="rounded-[16px] overflow-hidden border border-black/[0.1] dark:border-white/[0.15] bg-black relative flex items-center justify-center">
+                        <video
+                          ref={videoRef}
+                          playsInline
+                          muted
+                          autoPlay
+                          onLoadedMetadata={() => setIsCameraReady(true)}
+                          onPlaying={() => setIsCameraReady(true)}
+                          className="w-full max-h-52 object-cover"
+                        />
+                        {!isCameraReady && (
+                          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 text-white text-[12px] gap-1.5">
+                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                            <span>Starting camera...</span>
+                          </div>
+                        )}
                         <div className="absolute bottom-2.5 inset-x-0 flex items-center justify-center gap-2">
                           <button
                             type="button"
                             onClick={takeCameraSnapshot}
-                            className="rounded-full bg-white px-4 py-1.5 text-[12px] font-semibold text-[#1D1D1F] shadow-lg"
+                            className="rounded-full bg-white px-4 py-1.5 text-[12px] font-semibold text-[#1D1D1F] shadow-lg cursor-pointer"
                           >
                             Capture Photo
                           </button>
                           <button
                             type="button"
                             onClick={stopCamera}
-                            className="rounded-full bg-black/70 px-3 py-1.5 text-[12px] font-medium text-white"
+                            className="rounded-full bg-black/70 px-3 py-1.5 text-[12px] font-medium text-white cursor-pointer"
                           >
                             Cancel
                           </button>
