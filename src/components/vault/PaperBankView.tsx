@@ -43,6 +43,12 @@ interface PaperBankViewProps {
 
 const EMPTY_COMPLETED_SET = new Set<string>();
 const RESOURCE_TYPES = ['qp', 'ms', 'er', 'gt'] as const;
+const RESOURCE_TITLES: Record<(typeof RESOURCE_TYPES)[number], string> = {
+  qp: 'Question Paper',
+  ms: 'Mark Scheme',
+  er: 'Examiner Report',
+  gt: 'Grade Thresholds',
+};
 
 function getEntrySessionKey(id: string | null): string | null {
   if (!id) return null;
@@ -272,7 +278,8 @@ const PaperBankRow = memo(function PaperBankRow({
               href={getDirectPdfUrl(entry, res)}
               target="_blank"
               rel="noopener noreferrer"
-              title={`Open direct ${res.toUpperCase()} for ${entry.paperCode}`}
+              title={RESOURCE_TITLES[res]}
+              aria-label={`Open ${RESOURCE_TITLES[res]} for ${entry.paperCode}`}
               className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-0.5 ${
                 res === 'ms'
                   ? 'bg-[#0071E3]/10 dark:bg-[#0A84FF]/20 text-[#0071E3] dark:text-[#64D2FF] hover:bg-[#0071E3] hover:text-white dark:hover:bg-[#0A84FF] dark:hover:text-white'
@@ -524,7 +531,7 @@ export const PaperBankView = memo(function PaperBankView({
   if (prevSubject !== activeSubject) {
     setPrevSubject(activeSubject);
     setSelectedComponents([]);
-    if (activeSubject !== '9701') {
+    if (activeSubject !== '9701' && activeSubject !== '9702') {
       setSelectedVariants((prev) => prev.filter((v) => v === '1' || v === '2' || v === '3'));
     }
     setOpenDropdown(null);
@@ -821,11 +828,22 @@ export const PaperBankView = memo(function PaperBankView({
             { value: '4', label: 'Variant 4 (P3)' },
             { value: '5', label: 'Variant 5 (P3)' },
           ]
-        : [
-            { value: '1', label: 'Variant 1' },
-            { value: '2', label: 'Variant 2' },
-            { value: '3', label: 'Variant 3' },
-          ],
+        : activeSubject === '9702'
+          ? [
+              { value: '1', label: 'Variant 1' },
+              { value: '2', label: 'Variant 2' },
+              { value: '3', label: 'Variant 3' },
+              { value: '4', label: 'Variant 4 (P3)' },
+              { value: '5', label: 'Variant 5 (P3)' },
+              { value: '6', label: 'Variant 6 (P3)' },
+              { value: '7', label: 'Variant 7 (P3)' },
+              { value: '8', label: 'Variant 8 (P3)' },
+            ]
+          : [
+              { value: '1', label: 'Variant 1' },
+              { value: '2', label: 'Variant 2' },
+              { value: '3', label: 'Variant 3' },
+            ],
     [activeSubject]
   );
 
@@ -1406,6 +1424,11 @@ export const PaperBankView = memo(function PaperBankView({
         </div>
       </div>
 
+      {/* Subtle Acronym Legend Above Paper Bank List */}
+      <div className="px-1.5 text-[11.5px] text-[#6E6E73] dark:text-[#98989D] shrink-0">
+        QP: Question Paper · MS: Mark Scheme · ER: Examiner Report · GT: Grade Thresholds
+      </div>
+
       {/* Main Grouped Apple Session Cards Container */}
       <div ref={containerRef} className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1">
         {filtered.length === 0 ? (
@@ -1416,7 +1439,7 @@ export const PaperBankView = memo(function PaperBankView({
             <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] max-w-sm mx-auto">
               {gtTierFilter !== 'ALL'
                 ? `No verified Grade Threshold papers match "${gtTierFilter === 'lower' ? 'Lower GT (Tougher)' : gtTierFilter === 'higher' ? 'Higher GT' : 'Standard GT'}" for ${activeSubject} with the current filters.`
-                : activeSubject === '9701'
+                : activeSubject === '9701' || activeSubject === '9702'
                   ? `Note: Feb/March uses Variant 2 (Paper 33 Practical uses Variant 3), and Oct/Nov Practical excludes Variant 2. Try clearing filters to see all ${subjectPapers.length} ${activeSubject} papers (2016–2026).`
                   : `Note: Feb/March sessions only use Variant 2. Try clearing filters to see all ${subjectPapers.length} ${activeSubject} papers (2016–2026).`}
             </p>

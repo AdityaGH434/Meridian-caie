@@ -118,21 +118,21 @@ export function SyllabusTopicDrawer({
             e.stopPropagation();
             onClose();
           }}
-          className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label={`Syllabus details for ${topic.code} ${topic.title}`}
         >
-          <motion.aside
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 420, damping: 38, mass: 0.8 }}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 34, mass: 0.8 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[680px] h-full bg-white dark:bg-zinc-900 border-l border-black/10 dark:border-white/10 shadow-2xl flex flex-col"
+            className="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 border border-black/10 dark:border-white/10 shadow-2xl p-6 space-y-6"
           >
             {/* Header */}
-            <div className="shrink-0 px-6 py-5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-start justify-between gap-4">
+            <div className="pb-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-start justify-between gap-4">
               <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
                   <span className="font-mono px-2 py-0.5 rounded-full bg-black/[0.06] dark:bg-white/[0.12] text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -157,7 +157,7 @@ export function SyllabusTopicDrawer({
                     {topic.examWeight} Yield
                   </span>
                 </div>
-                <h2 className="font-display text-[20px] leading-snug font-bold tracking-tight text-[#1D1D1F] dark:text-white">
+                <h2 className="font-display text-[22px] leading-snug font-bold tracking-tight text-[#1D1D1F] dark:text-white">
                   {topic.code}. {topic.title}
                 </h2>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -175,15 +175,15 @@ export function SyllabusTopicDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Close syllabus drawer"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.05] dark:bg-white/[0.1] text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white transition-colors"
+                aria-label="Close syllabus modal"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.05] dark:bg-white/[0.1] text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Scrollable Body */}
-            <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-6">
+            {/* Body */}
+            <div className="space-y-6">
               {/* Sub-topics */}
               <section className="space-y-2.5">
                 <div className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
@@ -461,8 +461,8 @@ export function SyllabusTopicDrawer({
 
             </div>
 
-            {/* Pinned Action Footer */}
-            <div className="shrink-0 px-6 py-4 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC]/90 dark:bg-[#141416]/90 space-y-2">
+            {/* Action Footer */}
+            <div className="pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -482,7 +482,7 @@ export function SyllabusTopicDrawer({
                     );
                     onClose();
                   }}
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#1D1D1F] dark:bg-white px-4 text-[12.5px] font-semibold text-white dark:text-[#1D1D1F] hover:opacity-90 transition-opacity"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#1D1D1F] dark:bg-white px-4 text-[12.5px] font-semibold text-white dark:text-[#1D1D1F] hover:opacity-90 transition-opacity cursor-pointer"
                 >
                   <Diamond className="h-3.5 w-3.5" />
                   <span>Play Cambrillion Pack</span>
@@ -496,14 +496,14 @@ export function SyllabusTopicDrawer({
                     onFilterTopicals(topic.id);
                     onClose();
                   }}
-                  className="w-full inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-black/[0.045] dark:bg-white/[0.08] px-4 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.08] dark:hover:bg-white/[0.14] transition-colors"
+                  className="w-full inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-black/[0.045] dark:bg-white/[0.08] px-4 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.08] dark:hover:bg-white/[0.14] transition-colors cursor-pointer"
                 >
                   <span>View Topical Questions in Vault</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
-          </motion.aside>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>

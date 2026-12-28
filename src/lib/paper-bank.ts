@@ -41,7 +41,7 @@ export interface PaperBankEntry {
   sessionCode: SessionCode;
   year: number;
   yr2: string;
-  variant: 1 | 2 | 3 | 4 | 5;
+  variant: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   maxMarks: number;
   hasVerifiedThreshold: boolean;
   verifiedThresholdA: number | null;
@@ -131,16 +131,49 @@ export const SUBJECT_COMPONENT_SPECS: Record<SubjectCode, readonly ComponentSpec
   ],
 };
 
+const VERIFIED_9702_P3_VARIANTS_BY_SESSION: ReadonlyMap<
+  string,
+  readonly (1 | 2 | 3 | 4 | 5 | 6 | 7 | 8)[]
+> = (() => {
+  const grouped = new Map<string, Array<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8>>();
+  for (const key of Object.keys(VERIFIED_THRESHOLDS)) {
+    const match = /^9702_([msw]\d{2})_3(\d)$/.exec(key);
+    if (!match) continue;
+    const sessKey = match[1];
+    const variant = Number(match[2]) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+    if (variant < 1 || variant > 8) continue;
+    const list = grouped.get(sessKey) ?? [];
+    if (!list.includes(variant)) {
+      list.push(variant);
+    }
+    grouped.set(sessKey, list);
+  }
+  for (const list of grouped.values()) {
+    list.sort((a, b) => a - b);
+  }
+  return grouped;
+})();
+
 function getComponentVariants(
   subject: SubjectCode,
   componentNumber: number,
   sessionChar: SessionChar,
+  yr2: string,
   defaultVariants: readonly (1 | 2 | 3)[]
-): readonly (1 | 2 | 3 | 4 | 5)[] {
+): readonly (1 | 2 | 3 | 4 | 5 | 6 | 7 | 8)[] {
   if (subject === '9701' && componentNumber === 3) {
     if (sessionChar === 'm') return [3];
     if (sessionChar === 'w') return [1, 3, 4, 5];
     return [1, 2, 3, 4, 5];
+  }
+  if (subject === '9702' && componentNumber === 3) {
+    const verifiedVariants = VERIFIED_9702_P3_VARIANTS_BY_SESSION.get(
+      `${sessionChar}${yr2}`
+    );
+    if (verifiedVariants && verifiedVariants.length > 0) {
+      return verifiedVariants;
+    }
+    return defaultVariants;
   }
   return defaultVariants;
 }
@@ -162,7 +195,13 @@ function generatePaperBank(): PaperBankEntry[] {
       for (const subject of subjects) {
         const specs = SUBJECT_COMPONENT_SPECS[subject];
         for (const comp of specs) {
-          const variants = getComponentVariants(subject, comp.number, sess.char, sess.variants);
+          const variants = getComponentVariants(
+            subject,
+            comp.number,
+            sess.char,
+            yr2,
+            sess.variants
+          );
           for (const variant of variants) {
             const compVar = `${comp.number}${variant}`;
             const id = `${subject}_${sess.char}${yr2}_${compVar}`;

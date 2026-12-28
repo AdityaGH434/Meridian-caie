@@ -11,6 +11,7 @@ import {
   type VaultJumpRequest,
   type VaultSection,
 } from './components/vault/ResourceVault';
+import { SyllabusWorkspace } from './components/syllabus/SyllabusWorkspace';
 import {
   MarkSchemeDecoder,
   type DecoderPrefill,
@@ -58,6 +59,7 @@ export default function App() {
     Record<Exclude<WorkspaceId, 'blitz'>, boolean>
   >({
     vault: false,
+    syllabus: false,
     decoder: false,
     studio: false,
   });
@@ -68,6 +70,7 @@ export default function App() {
   const underlyingWorkspace: Exclude<WorkspaceId, 'blitz'> =
     state.activeWorkspace === 'blitz' ? lastStudyWorkspace : state.activeWorkspace;
   const isVaultActive = !showHero && !cambrillionActive && underlyingWorkspace === 'vault';
+  const isSyllabusActive = !showHero && !cambrillionActive && underlyingWorkspace === 'syllabus';
   const isDecoderActive = !showHero && !cambrillionActive && underlyingWorkspace === 'decoder';
   const isStudioActive = !showHero && !cambrillionActive && underlyingWorkspace === 'studio';
 
@@ -494,6 +497,7 @@ export default function App() {
                 triggerVaultJump({ section: 'paperbank' });
                 handleLaunchFromHero('vault');
               }}
+              onOpenSyllabus={() => handleLaunchFromHero('syllabus')}
               onOpenVaultSection={(section, topicId) => {
                 triggerVaultJump({ section, topicId });
                 handleLaunchFromHero('vault');
@@ -542,6 +546,27 @@ export default function App() {
                   onRecordWeakTopic={handleRecordDecoderResult}
                   onPaperCompleted={handlePaperCompleted}
                   onLaunchCambrillionPack={handleLaunchCambrillionPack}
+                />
+              </div>
+            )}
+
+            {(visitedWorkspaces.syllabus || underlyingWorkspace === 'syllabus') && (
+              <div
+                aria-hidden={!isSyllabusActive || undefined}
+                inert={!isSyllabusActive || undefined}
+                className={
+                  underlyingWorkspace === 'syllabus'
+                    ? 'flex-1 min-h-0 flex flex-col animate-workspace-enter'
+                    : 'hidden'
+                }
+              >
+                <SyllabusWorkspace
+                  activeSubject={state.activeSubject}
+                  isActive={isSyllabusActive}
+                  onSelectSubject={handleSelectSubject}
+                  onOpenDecoderPrefill={handleOpenDecoderPrefill}
+                  onLaunchCambrillionPack={handleLaunchCambrillionPack}
+                  onOpenTopicalInVault={handleOpenTopicalInVault}
                 />
               </div>
             )}
@@ -628,11 +653,13 @@ export default function App() {
               initialPackId={packJump?.id}
               packRequestId={packJump?.req}
               exitLabel={
-                lastStudyWorkspace === 'decoder'
-                  ? 'Decoder'
-                  : lastStudyWorkspace === 'studio'
-                    ? 'Studio'
-                    : 'Vault'
+                lastStudyWorkspace === 'syllabus'
+                  ? 'Syllabus'
+                  : lastStudyWorkspace === 'decoder'
+                    ? 'Decoder'
+                    : lastStudyWorkspace === 'studio'
+                      ? 'Studio'
+                      : 'Vault'
               }
               onSelectSubject={handleSelectSubject}
               onExitPortal={() => handleSelectWorkspace(lastStudyWorkspace)}

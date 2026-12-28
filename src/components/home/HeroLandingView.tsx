@@ -16,6 +16,7 @@ interface HeroLandingViewProps {
   activeSubject: SubjectCode;
   onSelectSubject: (code: SubjectCode) => void;
   onOpenWorkspace: () => void;
+  onOpenSyllabus: () => void;
   onOpenVaultSection: (section: VaultSection, topicId?: string) => void;
   onOpenTopicals: () => void;
   onOpenDecoder: () => void;
@@ -67,6 +68,7 @@ function DeferredSlot({
 export function HeroLandingView({
   onSelectSubject,
   onOpenWorkspace,
+  onOpenSyllabus,
   onOpenVaultSection,
   onOpenDecoder,
   onPlayCambrillion,
@@ -360,7 +362,7 @@ export function HeroLandingView({
               2016–2026 Paper Bank
             </h2>
             <p className="mt-4 text-lg sm:text-xl text-[#141414]/80 dark:text-[#F5F5F7]/85 font-normal leading-relaxed">
-              QP, MS, ER and GT links, 2016–2026.
+              Question papers, mark schemes, examiner reports, and grade thresholds (2016–2026).
             </p>
             <div className="mt-8">
               <button
@@ -556,7 +558,7 @@ export function HeroLandingView({
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onOpenVaultSection('syllabus')} className="hover:text-white transition-colors cursor-pointer">
+                <button type="button" onClick={onOpenSyllabus} className="hover:text-white transition-colors cursor-pointer">
                   Syllabus Chapter Traps
                 </button>
               </li>

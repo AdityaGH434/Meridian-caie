@@ -2,6 +2,10 @@ import { motion } from 'framer-motion';
 import { Flame, Moon, Search, Sun } from 'lucide-react';
 import type { WorkspaceId } from '../../types/caie';
 import { OdysseyLogoMark } from '../brand/OdysseyLogoMark';
+import {
+  LiquidGlassSegmentedControl,
+  type SegmentedPillItem,
+} from '../ui/LiquidGlassSegmentedControl';
 
 interface TopNavProps {
   activeWorkspace: WorkspaceId;
@@ -15,8 +19,9 @@ interface TopNavProps {
   onToggleTheme: () => void;
 }
 
-const WORKSPACES: Array<{ id: WorkspaceId; label: string }> = [
+const WORKSPACES: ReadonlyArray<SegmentedPillItem<WorkspaceId>> = [
   { id: 'vault', label: 'Vault' },
+  { id: 'syllabus', label: 'Syllabus' },
   { id: 'decoder', label: 'Decoder' },
   { id: 'blitz', label: 'Cambrillion' },
   { id: 'studio', label: 'Studio' },
@@ -39,6 +44,8 @@ export function TopNav({
   onSelectWorkspace,
   onToggleTheme,
 }: TopNavProps) {
+  const committedWorkspace = heroMode ? null : activeWorkspace;
+
   return (
     <header className="sticky top-0 z-40 shrink-0 liquid-glass-bar">
       <div className="max-w-[1400px] mx-auto px-3 sm:px-6 h-12 flex items-center justify-between gap-2 sm:gap-4">
@@ -58,39 +65,18 @@ export function TopNav({
           <span>Meridian CAIE</span>
         </button>
 
-        {/* Zone 2: Center Optical Liquid Glass Segmented Pill Switcher (Desktop md+) */}
-        <nav
-          aria-label="Workspaces"
-          className="hidden md:inline-flex items-center p-1 rounded-full optical-glass-dock shrink-0"
-        >
-          {WORKSPACES.map((ws) => {
-            const active = !heroMode && activeWorkspace === ws.id;
-            return (
-              <button
-                key={ws.id}
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                onClick={() => onSelectWorkspace(ws.id)}
-                className={`relative px-3.5 py-1 text-[12px] rounded-full whitespace-nowrap shrink-0 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] ${
-                  active
-                    ? 'font-semibold text-[#1D1D1F] dark:text-white'
-                    : 'font-medium text-[#48484A] hover:text-[#1D1D1F] dark:text-[#C7C7CC] dark:hover:text-white'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="topnav-active-pill"
-                    transition={SPRING}
-                    className="absolute inset-0 rounded-full optical-glass-pill"
-                  />
-                )}
-                <span className="relative z-10">{ws.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        {/* Zone 2: Center Liquid Glass Floating-Lens Segmented Pill Switcher (Desktop md+) */}
+        <LiquidGlassSegmentedControl
+          as="nav"
+          ariaLabel="Workspaces"
+          ariaMode="current"
+          items={WORKSPACES}
+          value={committedWorkspace}
+          onChange={onSelectWorkspace}
+          trackClassName="hidden md:inline-flex items-center p-1 rounded-full shrink-0"
+          buttonClassName="px-3.5 py-1 text-[12px] whitespace-nowrap shrink-0"
+        />
 
-        {/* Zone 3: Subject Pill Selector + Streak + Theme Toggle */}
         {/* Zone 3: Quick Switcher + Streak + Theme Toggle */}
         <div className="flex items-center gap-2 shrink-0">
           {/* Spotlight Command-K Trigger (hide duplicate on <sm in Hero where pill is inline) */}
@@ -145,37 +131,17 @@ export function TopNav({
       </div>
 
       {/* Mobile compact workspace segmented row (<md) */}
-      <div className="md:hidden px-4 pb-2 pt-0.5 flex justify-center">
-        <nav
-          aria-label="Mobile workspaces"
-          className="inline-flex w-full max-w-sm items-center p-1 rounded-full optical-glass-dock"
-        >
-          {WORKSPACES.map((ws) => {
-            const active = !heroMode && activeWorkspace === ws.id;
-            return (
-              <button
-                key={ws.id}
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                onClick={() => onSelectWorkspace(ws.id)}
-                className={`relative flex-1 py-1 text-[11.5px] rounded-full whitespace-nowrap transition-colors ${
-                  active
-                    ? 'font-semibold text-[#1D1D1F] dark:text-white'
-                    : 'font-medium text-[#48484A] dark:text-[#C7C7CC]'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="topnav-mobile-active-pill"
-                    transition={SPRING}
-                    className="absolute inset-0 rounded-full optical-glass-pill"
-                  />
-                )}
-                <span className="relative z-10">{ws.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+      <div className="md:hidden px-2.5 sm:px-4 pb-2 pt-0.5 flex justify-center">
+        <LiquidGlassSegmentedControl
+          as="nav"
+          ariaLabel="Mobile workspaces"
+          ariaMode="current"
+          items={WORKSPACES}
+          value={committedWorkspace}
+          onChange={onSelectWorkspace}
+          trackClassName="inline-flex w-full max-w-md items-center justify-between p-1 rounded-full"
+          buttonClassName="px-2 min-[380px]:px-3 py-1 text-[11px] min-[380px]:text-[11.5px] whitespace-nowrap"
+        />
       </div>
     </header>
   );

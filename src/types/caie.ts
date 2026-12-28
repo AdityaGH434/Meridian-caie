@@ -1,6 +1,6 @@
 export type SubjectCode = '9701' | '9702' | '9709' | '9708';
 
-export type WorkspaceId = 'vault' | 'decoder' | 'blitz' | 'studio';
+export type WorkspaceId = 'vault' | 'syllabus' | 'decoder' | 'blitz' | 'studio';
 
 export type ExamSession = 'Feb/March' | 'May/June' | 'Oct/Nov';
 

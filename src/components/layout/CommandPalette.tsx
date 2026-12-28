@@ -135,6 +135,15 @@ export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps
         action: { type: 'workspace', workspace: 'vault' },
       },
       {
+        id: 'ws-syllabus',
+        group: 'Jump To',
+        title: 'Syllabus & Revision Notes',
+        subtitle: 'Official sub-topics, revision notes, diagrams & examiner traps',
+        keywords: 'syllabus chapters notes diagrams traps as a2',
+        icon: BookOpen,
+        action: { type: 'workspace', workspace: 'syllabus' },
+      },
+      {
         id: 'ws-decoder',
         group: 'Jump To',
         title: 'AI Mark-Scheme Decoder',
