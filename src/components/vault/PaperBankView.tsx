@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpDown,
@@ -12,10 +12,14 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import {
+  GROUPED_SESSIONS_BY_SUBJECT,
   PAPER_BANK_BY_SUBJECT,
+  PAPER_BANK_ENTRY_BY_ID,
   PAPER_BANK_YEARS,
   SUBJECT_COMPONENT_SPECS,
+  SUBJECT_HAS_UNVERIFIED,
   filterPaperBank,
+  groupPaperBankBySession,
   sortPaperBank,
   loadCompletedPaperIds,
   saveCompletedPaperIds,
@@ -37,14 +41,451 @@ interface PaperBankViewProps {
   onPaperCompleted?: (paperId: string) => void;
 }
 
-const SESSIONS: Array<'ALL' | ExamSession> = [
-  'ALL',
-  'Feb/March',
-  'May/June',
-  'Oct/Nov',
-];
+const EMPTY_COMPLETED_SET = new Set<string>();
+const RESOURCE_TYPES = ['qp', 'ms', 'er', 'gt'] as const;
 
-export function PaperBankView({
+function getEntrySessionKey(id: string | null): string | null {
+  if (!id) return null;
+  const entry = PAPER_BANK_ENTRY_BY_ID.get(id);
+  return entry ? `${entry.session} ${entry.year}` : null;
+}
+
+interface PaperBankRowProps {
+  entry: PaperBankEntry;
+  solved: boolean;
+  showSessionInMeta: boolean;
+  moreMenuOpen: boolean;
+  thresholdOpen: boolean;
+  thresholdVisible: boolean;
+  isCopied: boolean;
+  onToggleCompleted: (paperId: string) => void;
+  onToggleMoreMenu: (paperId: string) => void;
+  onCloseMoreMenu: () => void;
+  onToggleThreshold: (paperId: string) => void;
+  onEnterThreshold: (paperId: string) => void;
+  onLeaveThreshold: (paperId: string) => void;
+  onOpenErTraps: (entry: PaperBankEntry) => void;
+  onCopyFileName: (entry: PaperBankEntry) => void;
+  onOpenLocalPdf: () => void;
+}
+
+const PaperBankRow = memo(function PaperBankRow({
+  entry,
+  solved,
+  showSessionInMeta,
+  moreMenuOpen,
+  thresholdOpen,
+  thresholdVisible,
+  isCopied,
+  onToggleCompleted,
+  onToggleMoreMenu,
+  onCloseMoreMenu,
+  onToggleThreshold,
+  onEnterThreshold,
+  onLeaveThreshold,
+  onOpenErTraps,
+  onCopyFileName,
+  onOpenLocalPdf,
+}: PaperBankRowProps) {
+  const thresholdPillClass =
+    entry.thresholdTier === 'lower'
+      ? 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:bg-rose-500/16 dark:border-rose-400/30 dark:text-rose-300 hover:bg-rose-500/18 dark:hover:bg-rose-500/24'
+      : entry.thresholdTier === 'higher'
+        ? 'bg-sky-500/10 border-sky-500/25 text-sky-800 dark:bg-sky-500/16 dark:border-sky-400/30 dark:text-sky-300 hover:bg-sky-500/18 dark:hover:bg-sky-500/24'
+        : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-800 dark:bg-emerald-500/16 dark:border-emerald-400/30 dark:text-emerald-300 hover:bg-emerald-500/18 dark:hover:bg-emerald-500/24';
+
+  const tierShortTag =
+    entry.thresholdTier === 'lower'
+      ? 'Lower GT'
+      : entry.thresholdTier === 'higher'
+        ? 'Higher GT'
+        : null;
+
+  return (
+    <div
+      className={`relative py-3.5 px-5 last:rounded-b-[22px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-black/[0.015] dark:hover:bg-white/[0.03] hover:z-20 focus-within:z-20 transition-colors ${
+        moreMenuOpen || thresholdVisible ? 'z-30' : ''
+      }`}
+    >
+      {/* Left: Checkbox + Code + Filename + Component Label */}
+      <div className="flex items-center gap-3.5 min-w-0">
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={solved}
+          aria-label={`Mark ${entry.paperCode} completed`}
+          onClick={() => onToggleCompleted(entry.id)}
+          className={`inline-flex h-5 w-5 items-center justify-center rounded-[6px] border transition-colors cursor-pointer shrink-0 ${
+            solved
+              ? 'bg-emerald-600 border-emerald-600 text-white'
+              : 'bg-white/70 dark:bg-white/[0.08] border-black/20 dark:border-white/25 hover:border-emerald-500'
+          }`}
+        >
+          {solved && <Check className="h-3.5 w-3.5 stroke-[2.6]" />}
+        </button>
+
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span
+              className={`font-mono text-[13.5px] font-semibold ${
+                solved
+                  ? 'text-emerald-700 dark:text-emerald-400 line-through decoration-emerald-500/45'
+                  : 'text-[#1D1D1F] dark:text-[#F5F5F7]'
+              }`}
+            >
+              {entry.paperCode}
+            </span>
+            <span className="text-[#8E8E93] text-[11px]" aria-hidden="true">•</span>
+            <span className="font-mono text-[11.5px] text-[#6E6E73] dark:text-[#98989D] truncate">
+              {entry.files.qp}
+            </span>
+          </div>
+          <div className="text-[11px] text-[#8E8E93] dark:text-[#8E8E93] mt-0.5">
+            {showSessionInMeta
+              ? `${entry.componentLabel} · ${entry.session} ${entry.year} · Var ${entry.variant}`
+              : `${entry.componentLabel} · Var ${entry.variant}`}
+          </div>
+        </div>
+      </div>
+
+      {/* Right: Verified Threshold or Official GT Badge + QP|MS|ER|GT Direct Links + ER Traps + ••• Menu */}
+      <div className="flex flex-wrap items-center gap-2.5 shrink-0 pl-8 sm:pl-0">
+        {/* Threshold or Official GT Badge */}
+        {entry.hasVerifiedThreshold &&
+        entry.verifiedThresholdA != null &&
+        entry.verifiedThresholds ? (
+          <div
+            className="relative"
+            onMouseEnter={() => onEnterThreshold(entry.id)}
+            onMouseLeave={() => onLeaveThreshold(entry.id)}
+            onFocus={() => onEnterThreshold(entry.id)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                onLeaveThreshold(entry.id);
+              }
+            }}
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleThreshold(entry.id);
+              }}
+              aria-expanded={thresholdOpen}
+              aria-label={`Grade A threshold ${entry.verifiedThresholdA} out of ${entry.maxMarks} (${entry.thresholdAPct}%) for ${entry.paperCode}`}
+              title={`Max ${entry.verifiedThresholds.max} · A: ${entry.verifiedThresholds.a} · B: ${entry.verifiedThresholds.b} · C: ${entry.verifiedThresholds.c} · D: ${entry.verifiedThresholds.d} · E: ${entry.verifiedThresholds.e}`}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11.5px] font-semibold tabular-nums transition-colors cursor-pointer ${thresholdPillClass}`}
+            >
+              <span>
+                A: {entry.verifiedThresholdA}/{entry.maxMarks} ({entry.thresholdAPct}%)
+              </span>
+              {tierShortTag && (
+                <span className="opacity-85 font-sans text-[10.5px] font-semibold">
+                  · {tierShortTag}
+                </span>
+              )}
+            </button>
+
+            {thresholdVisible && (
+              <div
+                role="region"
+                aria-label={`Threshold breakdown for ${entry.paperCode}`}
+                onClick={(e) => e.stopPropagation()}
+                className="absolute left-0 top-full mt-1.5 z-40 w-[252px] rounded-[14px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border border-black/10 dark:border-white/15 shadow-xl p-2.5"
+              >
+                <div className="flex items-center justify-between text-[10.5px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1.5">
+                  <span className="font-mono">{entry.paperCode}</span>
+                  <span className="font-mono tabular-nums">
+                    Max {entry.verifiedThresholds.max}
+                  </span>
+                </div>
+                <div className="grid grid-cols-5 gap-1 text-center font-mono">
+                  {(
+                    [
+                      ['A', entry.verifiedThresholds.a],
+                      ['B', entry.verifiedThresholds.b],
+                      ['C', entry.verifiedThresholds.c],
+                      ['D', entry.verifiedThresholds.d],
+                      ['E', entry.verifiedThresholds.e],
+                    ] as const
+                  ).map(([grade, mark]) => (
+                    <div
+                      key={grade}
+                      className="rounded-lg bg-black/[0.04] dark:bg-white/[0.07] py-1 px-1"
+                    >
+                      <div className="text-[10px] font-bold text-[#6E6E73] dark:text-[#98989D]">
+                        {grade}
+                      </div>
+                      <div className="text-[12px] font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        {mark}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {entry.thresholdComponentAvgPct != null &&
+                  entry.thresholdDeltaPct != null &&
+                  entry.thresholdTier != null && (
+                    <div className="mt-2 pt-1.5 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[10.5px] font-mono tabular-nums text-[#6E6E73] dark:text-[#98989D]">
+                      <span>
+                        {entry.shortComponent} avg: {entry.thresholdComponentAvgPct}%
+                      </span>
+                      <span
+                        className={
+                          entry.thresholdTier === 'lower'
+                            ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                            : entry.thresholdTier === 'higher'
+                              ? 'text-sky-600 dark:text-sky-400 font-semibold'
+                              : 'font-semibold'
+                        }
+                      >
+                        {entry.thresholdDeltaPct > 0
+                          ? `+${entry.thresholdDeltaPct}%`
+                          : `${entry.thresholdDeltaPct}%`}{' '}
+                        ·{' '}
+                        {entry.thresholdTier === 'lower'
+                          ? 'Tougher'
+                          : entry.thresholdTier === 'higher'
+                            ? 'Higher'
+                            : 'Standard'}
+                      </span>
+                    </div>
+                  )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <a
+            href={getDirectPdfUrl(entry, 'gt')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full border px-3 py-1 font-mono text-[11.5px] font-semibold bg-purple-500/10 border-purple-500/25 text-purple-700 dark:bg-purple-500/16 dark:border-purple-400/30 dark:text-purple-300 hover:underline transition-colors"
+          >
+            <span>Official GT ↗</span>
+          </a>
+        )}
+
+        {/* QP | MS | ER | GT Direct PDF Links in New Tab */}
+        <div className="inline-flex items-center gap-1">
+          {RESOURCE_TYPES.map((res) => (
+            <a
+              key={res}
+              href={getDirectPdfUrl(entry, res)}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={`Open direct ${res.toUpperCase()} for ${entry.paperCode}`}
+              className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-0.5 ${
+                res === 'ms'
+                  ? 'bg-[#0071E3]/10 dark:bg-[#0A84FF]/20 text-[#0071E3] dark:text-[#64D2FF] hover:bg-[#0071E3] hover:text-white dark:hover:bg-[#0A84FF] dark:hover:text-white'
+                  : res === 'gt'
+                    ? 'bg-[#AF52DE]/10 dark:bg-[#BF5AF2]/18 text-[#7D2CA8] dark:text-[#DA8FFF] hover:bg-[#AF52DE] hover:text-white dark:hover:bg-[#BF5AF2] dark:hover:text-white'
+                    : 'bg-black/[0.045] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.1] dark:hover:bg-white/[0.16]'
+              }`}
+            >
+              <span>{res.toUpperCase()}</span>
+            </a>
+          ))}
+        </div>
+
+        {/* ER Traps Button */}
+        <button
+          type="button"
+          onClick={() => onOpenErTraps(entry)}
+          className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 hover:bg-amber-500/22 border border-amber-500/25 px-3 py-1 text-[11.5px] font-semibold text-amber-800 dark:text-amber-300 transition-colors cursor-pointer"
+        >
+          <AlertTriangle className="h-3.5 w-3.5" />
+          <span>ER Traps</span>
+        </button>
+
+        {/* Subtle ••• More Options Menu */}
+        <div className="relative">
+          <button
+            type="button"
+            aria-label={`More options for ${entry.paperCode}`}
+            aria-expanded={moreMenuOpen}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleMoreMenu(entry.id);
+            }}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/[0.04] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white transition-colors cursor-pointer"
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </button>
+
+          {moreMenuOpen && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              role="menu"
+              className="absolute right-0 top-full mt-1.5 z-30 w-[240px] rounded-[16px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border border-black/[0.1] dark:border-white/[0.16] shadow-xl p-1.5 space-y-1"
+            >
+              <a
+                href={getBestExamHelpUrl(entry, 'qp')}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full flex items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.1] transition-colors"
+              >
+                <span>BestExamHelp Mirror</span>
+                <ExternalLink className="h-3.5 w-3.5 opacity-75" />
+              </a>
+              <button
+                type="button"
+                onClick={() => onCopyFileName(entry)}
+                className="w-full flex items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.1] transition-colors text-left cursor-pointer"
+              >
+                <span>{isCopied ? 'Copied Filename!' : 'Copy Filename'}</span>
+                <Copy className="h-3.5 w-3.5 opacity-75" />
+              </button>
+              <div className="h-[1px] bg-black/[0.06] dark:bg-white/[0.08] my-1" />
+              <button
+                type="button"
+                onClick={() => {
+                  onCloseMoreMenu();
+                  onOpenLocalPdf();
+                }}
+                className="w-full flex items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-[12px] font-semibold text-[#0071E3] dark:text-[#64D2FF] hover:bg-[#0071E3]/10 transition-colors text-left cursor-pointer"
+              >
+                <span>Load into Split-Screen</span>
+                <FileUp className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+});
+
+interface PaperBankSessionCardProps {
+  sectionKey: string;
+  sectionTitle: string;
+  entries: PaperBankEntry[];
+  showSessionInMeta: boolean;
+  isMounted: boolean;
+  estimatedRowHeight: number;
+  getCachedBodyHeight: (sectionKey: string) => number | undefined;
+  setCachedBodyHeight: (sectionKey: string, height: number) => void;
+  registerCardEl: (sectionKey: string, el: HTMLDivElement | null) => void;
+  completedSet: Set<string>;
+  cardMoreMenuId: string | null;
+  cardThresholdId: string | null;
+  cardHoveredId: string | null;
+  cardCopiedId: string | null;
+  onToggleCompleted: (paperId: string) => void;
+  onToggleMoreMenu: (paperId: string) => void;
+  onCloseMoreMenu: () => void;
+  onToggleThreshold: (paperId: string) => void;
+  onEnterThreshold: (paperId: string) => void;
+  onLeaveThreshold: (paperId: string) => void;
+  onOpenErTraps: (entry: PaperBankEntry) => void;
+  onCopyFileName: (entry: PaperBankEntry) => void;
+  onOpenLocalPdf: () => void;
+}
+
+const PaperBankSessionCard = memo(function PaperBankSessionCard({
+  sectionKey,
+  sectionTitle,
+  entries,
+  showSessionInMeta,
+  isMounted,
+  estimatedRowHeight,
+  getCachedBodyHeight,
+  setCachedBodyHeight,
+  registerCardEl,
+  completedSet,
+  cardMoreMenuId,
+  cardThresholdId,
+  cardHoveredId,
+  cardCopiedId,
+  onToggleCompleted,
+  onToggleMoreMenu,
+  onCloseMoreMenu,
+  onToggleThreshold,
+  onEnterThreshold,
+  onLeaveThreshold,
+  onOpenErTraps,
+  onCopyFileName,
+  onOpenLocalPdf,
+}: PaperBankSessionCardProps) {
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    if (isMounted && bodyRef.current) {
+      const h = bodyRef.current.offsetHeight;
+      if (h > 0) {
+        setCachedBodyHeight(sectionKey, h);
+      }
+    }
+  }, [isMounted, sectionKey, entries.length, setCachedBodyHeight]);
+
+  const setOuterRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      registerCardEl(sectionKey, el);
+    },
+    [registerCardEl, sectionKey]
+  );
+
+  const placeholderHeight =
+    getCachedBodyHeight(sectionKey) ?? entries.length * estimatedRowHeight;
+
+  return (
+    <div
+      ref={setOuterRef}
+      data-section-key={sectionKey}
+      className="rounded-[22px] bg-white/90 dark:bg-zinc-900/88 border border-black/[0.06] dark:border-white/[0.1] shadow-[0_12px_36px_-10px_rgba(0,0,0,0.06)]"
+    >
+      {/* Section / Session Card Header */}
+      <div className="px-5 py-3 rounded-t-[22px] border-b border-black/[0.05] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] flex items-center justify-between gap-2">
+        <span className="font-display text-[14.5px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
+          {sectionTitle}
+        </span>
+        <span className="font-mono text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] shrink-0">
+          {entries.length} {entries.length === 1 ? 'paper' : 'papers'}
+        </span>
+      </div>
+
+      {/* Breathable Horizontal Pill Rows (mounted only when near viewport) */}
+      {isMounted ? (
+        <div
+          ref={bodyRef}
+          className="divide-y divide-black/[0.04] dark:divide-white/[0.06]"
+        >
+          {entries.map((entry) => {
+            const solved = completedSet.has(entry.id);
+            const moreMenuOpen = cardMoreMenuId === entry.id;
+            const thresholdOpen = cardThresholdId === entry.id;
+            const thresholdVisible = thresholdOpen || cardHoveredId === entry.id;
+            const isCopied = cardCopiedId === entry.id;
+
+            return (
+              <PaperBankRow
+                key={entry.id}
+                entry={entry}
+                solved={solved}
+                showSessionInMeta={showSessionInMeta}
+                moreMenuOpen={moreMenuOpen}
+                thresholdOpen={thresholdOpen}
+                thresholdVisible={thresholdVisible}
+                isCopied={isCopied}
+                onToggleCompleted={onToggleCompleted}
+                onToggleMoreMenu={onToggleMoreMenu}
+                onCloseMoreMenu={onCloseMoreMenu}
+                onToggleThreshold={onToggleThreshold}
+                onEnterThreshold={onEnterThreshold}
+                onLeaveThreshold={onLeaveThreshold}
+                onOpenErTraps={onOpenErTraps}
+                onCopyFileName={onCopyFileName}
+                onOpenLocalPdf={onOpenLocalPdf}
+              />
+            );
+          })}
+        </div>
+      ) : (
+        <div aria-hidden="true" style={{ height: placeholderHeight }} />
+      )}
+    </div>
+  );
+});
+
+export const PaperBankView = memo(function PaperBankView({
   activeSubject,
   isActive = true,
   onOpenLocalPdf,
@@ -68,10 +509,20 @@ export function PaperBankView({
   const [copiedFileNameId, setCopiedFileNameId] = useState<string | null>(null);
   const [erTrapEntry, setErTrapEntry] = useState<PaperBankEntry | null>(null);
 
+  const [visibleSectionKeys, setVisibleSectionKeys] = useState<Set<string> | null>(null);
+  const [prevSubject, setPrevSubject] = useState<SubjectCode>(activeSubject);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const completedIdsRef = useRef<string[]>(completedIds);
+  completedIdsRef.current = completedIds;
+  const cardElementsRef = useRef<Map<string, HTMLDivElement>>(new Map());
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const intersectingKeysRef = useRef<Set<string>>(new Set());
+  const measuredBodyHeightsRef = useRef<Map<string, number>>(new Map());
 
-  useEffect(() => {
+  // Reset subject-specific filters synchronously during render to avoid a double-render/commit pass
+  if (prevSubject !== activeSubject) {
+    setPrevSubject(activeSubject);
     setSelectedComponents([]);
     if (activeSubject !== '9701') {
       setSelectedVariants((prev) => prev.filter((v) => v === '1' || v === '2' || v === '3'));
@@ -80,7 +531,7 @@ export function PaperBankView({
     setOpenMoreMenuId(null);
     setOpenThresholdId(null);
     setHoveredThresholdId(null);
-  }, [activeSubject]);
+  }
 
   useEffect(() => {
     if (!isActive) {
@@ -123,74 +574,65 @@ export function PaperBankView({
 
   const subjectPapers = PAPER_BANK_BY_SUBJECT[activeSubject];
   const componentSpecs = SUBJECT_COMPONENT_SPECS[activeSubject];
-
-  const subjectHasUnverified = useMemo(
-    () =>
-      subjectPapers.some(
-        (entry) => !entry.hasVerifiedThreshold || entry.thresholdAPctExact == null
-      ),
-    [subjectPapers]
-  );
+  const subjectHasUnverified = SUBJECT_HAS_UNVERIFIED[activeSubject];
 
   const solvedCountForSubject = useMemo(
     () => subjectPapers.reduce((acc, p) => (completedSet.has(p.id) ? acc + 1 : acc), 0),
     [subjectPapers, completedSet]
   );
 
-  const filtered = useMemo(
-    () =>
-      filterPaperBank(
-        subjectPapers,
-        {
-          subject: activeSubject,
-          component: selectedComponents,
-          session: selectedSessions,
-          year: selectedYears,
-          variant: selectedVariants,
-          gtTier: gtTierFilter,
-          completedOnly,
-          searchQuery,
-        },
-        completedSet
-      ),
-    [
-      subjectPapers,
-      activeSubject,
-      selectedComponents,
-      selectedSessions,
-      selectedYears,
-      selectedVariants,
-      gtTierFilter,
-      completedOnly,
-      searchQuery,
-      completedSet,
-    ]
-  );
+  const hasFilterCriteria =
+    selectedComponents.length > 0 ||
+    selectedSessions.length > 0 ||
+    selectedYears.length > 0 ||
+    selectedVariants.length > 0 ||
+    gtTierFilter !== 'ALL' ||
+    completedOnly ||
+    searchQuery.trim().length > 0;
 
-  // Group filtered papers by Exam Session & Year (used for default Newest First view)
-  const groupedSessions = useMemo(() => {
-    const map = new Map<string, PaperBankEntry[]>();
-    for (const entry of filtered) {
-      const key = `${entry.session} ${entry.year}`;
-      if (!map.has(key)) {
-        map.set(key, []);
-      }
-      map.get(key)!.push(entry);
+  // Only include completedSet in filtering dependency when completedOnly is active
+  const filterCompletedSet = completedOnly ? completedSet : EMPTY_COMPLETED_SET;
+
+  const filtered = useMemo(() => {
+    if (!hasFilterCriteria) {
+      return subjectPapers;
     }
+    return filterPaperBank(
+      subjectPapers,
+      {
+        subject: activeSubject,
+        component: selectedComponents,
+        session: selectedSessions,
+        year: selectedYears,
+        variant: selectedVariants,
+        gtTier: gtTierFilter,
+        completedOnly,
+        searchQuery,
+      },
+      filterCompletedSet
+    );
+  }, [
+    hasFilterCriteria,
+    subjectPapers,
+    activeSubject,
+    selectedComponents,
+    selectedSessions,
+    selectedYears,
+    selectedVariants,
+    gtTierFilter,
+    completedOnly,
+    searchQuery,
+    filterCompletedSet,
+  ]);
 
-    const sessionRank = (s: string) => {
-      if (s.includes('Oct/Nov')) return 3;
-      if (s.includes('May/June')) return 2;
-      return 1;
-    };
-
-    return Array.from(map.entries()).sort(([_aKey, aList], [_bKey, bList]) => {
-      const aYear = aList[0]?.year || 0;
-      const bYear = bList[0]?.year || 0;
-      if (aYear !== bYear) return bYear - aYear;
-      return sessionRank(_bKey) - sessionRank(_aKey);
-    });
-  }, [filtered]);
+  // Group filtered papers by Exam Session & Year (O(1) precomputed reference when unfiltered)
+  const groupedSessions = useMemo(() => {
+    if (sortBy !== 'newest') return [];
+    if (filtered === subjectPapers) {
+      return GROUPED_SESSIONS_BY_SUBJECT[activeSubject];
+    }
+    return groupPaperBankBySession(filtered);
+  }, [sortBy, filtered, subjectPapers, activeSubject]);
 
   // Flat GT-sorted sections (Verified sorted by A%, unverified cleanly grouped at bottom)
   const gtSortedSections = useMemo(() => {
@@ -241,29 +683,52 @@ export function PaperBankView({
     setOpenDropdown(null);
   };
 
-  const hasActiveFilters =
-    selectedComponents.length > 0 ||
-    selectedSessions.length > 0 ||
-    selectedYears.length > 0 ||
-    selectedVariants.length > 0 ||
-    gtTierFilter !== 'ALL' ||
-    sortBy !== 'newest' ||
-    completedOnly ||
-    searchQuery.trim().length > 0;
+  const hasActiveFilters = hasFilterCriteria || sortBy !== 'newest';
 
-  const toggleCompleted = (paperId: string) => {
-    const alreadyCompleted = completedIds.includes(paperId);
-    const next = alreadyCompleted
-      ? completedIds.filter((id) => id !== paperId)
-      : [...completedIds, paperId];
-    setCompletedIds(next);
-    saveCompletedPaperIds(next);
-    if (!alreadyCompleted) {
-      onPaperCompleted?.(paperId);
-    }
-  };
+  const toggleCompleted = useCallback(
+    (paperId: string) => {
+      const prev = completedIdsRef.current;
+      const alreadyCompleted = prev.includes(paperId);
+      const next = alreadyCompleted
+        ? prev.filter((id) => id !== paperId)
+        : [...prev, paperId];
+      completedIdsRef.current = next;
+      setCompletedIds(next);
+      saveCompletedPaperIds(next);
+      if (!alreadyCompleted) {
+        onPaperCompleted?.(paperId);
+      }
+    },
+    [onPaperCompleted]
+  );
 
-  const handleCopyFileName = async (entry: PaperBankEntry) => {
+  const handleToggleMoreMenu = useCallback((paperId: string) => {
+    setOpenThresholdId(null);
+    setOpenMoreMenuId((prev) => (prev === paperId ? null : paperId));
+  }, []);
+
+  const handleCloseMoreMenu = useCallback(() => {
+    setOpenMoreMenuId(null);
+  }, []);
+
+  const handleToggleThreshold = useCallback((paperId: string) => {
+    setOpenMoreMenuId(null);
+    setOpenThresholdId((prev) => (prev === paperId ? null : paperId));
+  }, []);
+
+  const handleEnterThreshold = useCallback((paperId: string) => {
+    setHoveredThresholdId(paperId);
+  }, []);
+
+  const handleLeaveThreshold = useCallback((paperId: string) => {
+    setHoveredThresholdId((prev) => (prev === paperId ? null : prev));
+  }, []);
+
+  const handleOpenErTraps = useCallback((entry: PaperBankEntry) => {
+    setErTrapEntry(entry);
+  }, []);
+
+  const handleCopyFileName = useCallback(async (entry: PaperBankEntry) => {
     try {
       await navigator.clipboard.writeText(entry.files.qp);
       setCopiedFileNameId(entry.id);
@@ -272,7 +737,7 @@ export function PaperBankView({
     } catch {
       // ignore
     }
-  };
+  }, []);
 
   const componentButtonLabel = useMemo(() => {
     if (selectedComponents.length === 0) return 'Component';
@@ -363,6 +828,155 @@ export function PaperBankView({
           ],
     [activeSubject]
   );
+
+  const sectionsToRender = useMemo(() => {
+    const CHUNK_SIZE = 25;
+    if (gtSortedSections) {
+      const sections: Array<readonly [string, string, PaperBankEntry[], boolean]> = [];
+      const pushChunked = (baseTitle: string, keyPrefix: string, list: PaperBankEntry[]) => {
+        if (list.length <= CHUNK_SIZE) {
+          sections.push([keyPrefix, baseTitle, list, true]);
+          return;
+        }
+        for (let i = 0; i < list.length; i += CHUNK_SIZE) {
+          const slice = list.slice(i, i + CHUNK_SIZE);
+          const rangeTitle = `${baseTitle} (${i + 1}–${i + slice.length} of ${list.length})`;
+          sections.push([`${keyPrefix}:${i}`, rangeTitle, slice, true]);
+        }
+      };
+      if (gtSortedSections.verifiedEntries.length > 0) {
+        pushChunked(
+          sortBy === 'lowest_gt'
+            ? 'Lowest Grade A % · Toughest First'
+            : 'Highest Grade A % · Highest Cutoff First',
+          `gt-${sortBy}`,
+          gtSortedSections.verifiedEntries
+        );
+      }
+      if (subjectHasUnverified && gtSortedSections.unverifiedEntries.length > 0) {
+        pushChunked(
+          'Official GT Archive (Unverified Cutoff)',
+          'gt-unverified',
+          gtSortedSections.unverifiedEntries
+        );
+      }
+      return sections;
+    }
+    return groupedSessions.map(
+      ([sessionTitle, entries]) => [sessionTitle, sessionTitle, entries, false] as const
+    );
+  }, [gtSortedSections, groupedSessions, sortBy, subjectHasUnverified]);
+
+  const listGenerationKey = useMemo(
+    () =>
+      `${activeSubject}|${sortBy}|${gtTierFilter}|${completedOnly ? 1 : 0}|${searchQuery}|${selectedComponents.join(',')}|${selectedSessions.join(',')}|${selectedYears.join(',')}|${selectedVariants.join(',')}`,
+    [
+      activeSubject,
+      sortBy,
+      gtTierFilter,
+      completedOnly,
+      searchQuery,
+      selectedComponents,
+      selectedSessions,
+      selectedYears,
+      selectedVariants,
+    ]
+  );
+
+  const [prevListGenKey, setPrevListGenKey] = useState(listGenerationKey);
+  if (prevListGenKey !== listGenerationKey) {
+    setPrevListGenKey(listGenerationKey);
+    setVisibleSectionKeys(null);
+  }
+
+  useLayoutEffect(() => {
+    measuredBodyHeightsRef.current.clear();
+    if (containerRef.current) {
+      containerRef.current.scrollTop = 0;
+    }
+  }, [listGenerationKey]);
+
+  const registerCardEl = useCallback((sectionKey: string, el: HTMLDivElement | null) => {
+    const prev = cardElementsRef.current.get(sectionKey);
+    if (prev && prev !== el) {
+      observerRef.current?.unobserve(prev);
+      cardElementsRef.current.delete(sectionKey);
+    }
+    if (el) {
+      cardElementsRef.current.set(sectionKey, el);
+      observerRef.current?.observe(el);
+    }
+  }, []);
+
+  const getCachedBodyHeight = useCallback(
+    (sectionKey: string) => measuredBodyHeightsRef.current.get(sectionKey),
+    []
+  );
+
+  const setCachedBodyHeight = useCallback((sectionKey: string, height: number) => {
+    measuredBodyHeightsRef.current.set(sectionKey, height);
+  }, []);
+
+  useEffect(() => {
+    if (!isActive || typeof IntersectionObserver === 'undefined') return;
+    const rootEl = containerRef.current;
+    if (!rootEl) return;
+
+    const intersecting = intersectingKeysRef.current;
+    intersecting.clear();
+
+    const observer = new IntersectionObserver(
+      (obsEntries) => {
+        let changed = false;
+        for (const obsEntry of obsEntries) {
+          const key = (obsEntry.target as HTMLElement).dataset.sectionKey;
+          if (!key) continue;
+          if (obsEntry.isIntersecting) {
+            if (!intersecting.has(key)) {
+              intersecting.add(key);
+              changed = true;
+            }
+          } else if (intersecting.has(key)) {
+            intersecting.delete(key);
+            changed = true;
+          }
+        }
+        if (changed) {
+          setVisibleSectionKeys(new Set(intersecting));
+        }
+      },
+      {
+        root: rootEl,
+        rootMargin: '650px 0px',
+        threshold: 0,
+      }
+    );
+
+    observerRef.current = observer;
+    for (const el of cardElementsRef.current.values()) {
+      observer.observe(el);
+    }
+
+    return () => {
+      observer.disconnect();
+      if (observerRef.current === observer) {
+        observerRef.current = null;
+      }
+      intersecting.clear();
+    };
+  }, [isActive, listGenerationKey]);
+
+  const estimatedRowHeight =
+    typeof window !== 'undefined' && window.innerWidth < 640 ? 104 : 67;
+
+  const openMoreMenuSessionKey =
+    sortBy === 'newest' ? getEntrySessionKey(openMoreMenuId) : null;
+  const openThresholdSessionKey =
+    sortBy === 'newest' ? getEntrySessionKey(openThresholdId) : null;
+  const hoveredSessionKey =
+    sortBy === 'newest' ? getEntrySessionKey(hoveredThresholdId) : null;
+  const copiedSessionKey =
+    sortBy === 'newest' ? getEntrySessionKey(copiedFileNameId) : null;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
@@ -815,334 +1429,80 @@ export function PaperBankView({
             </button>
           </div>
         ) : (
-          (gtSortedSections
-            ? [
-                ...(gtSortedSections.verifiedEntries.length > 0
-                  ? [
-                      [
-                        sortBy === 'lowest_gt'
-                          ? 'Lowest Grade A % · Toughest First'
-                          : 'Highest Grade A % · Highest Cutoff First',
-                        gtSortedSections.verifiedEntries,
-                        true,
-                      ] as const,
-                    ]
-                  : []),
-                ...(subjectHasUnverified && gtSortedSections.unverifiedEntries.length > 0
-                  ? [
-                      [
-                        'Official GT Archive (Unverified Cutoff)',
-                        gtSortedSections.unverifiedEntries,
-                        true,
-                      ] as const,
-                    ]
-                  : []),
-              ]
-            : groupedSessions.map(
-                ([sessionTitle, entries]) => [sessionTitle, entries, false] as const
-              )
-          ).map(([sectionTitle, entries, showSessionInMeta]) => (
-            <div
-              key={sectionTitle}
-              className="rounded-[22px] bg-white/90 dark:bg-zinc-900/88 border border-black/[0.06] dark:border-white/[0.1] shadow-[0_12px_36px_-10px_rgba(0,0,0,0.06)]"
-            >
-              {/* Section / Session Card Header */}
-              <div className="px-5 py-3 rounded-t-[22px] border-b border-black/[0.05] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] flex items-center justify-between gap-2">
-                <span className="font-display text-[14.5px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  {sectionTitle}
-                </span>
-                <span className="font-mono text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] shrink-0">
-                  {entries.length} {entries.length === 1 ? 'paper' : 'papers'}
-                </span>
-              </div>
+          sectionsToRender.map(([sectionKey, sectionTitle, entries, showSessionInMeta], idx) => {
+            const cardMoreMenuId = !openMoreMenuId
+              ? null
+              : showSessionInMeta
+                ? entries.some((e) => e.id === openMoreMenuId)
+                  ? openMoreMenuId
+                  : null
+                : openMoreMenuSessionKey === sectionTitle
+                  ? openMoreMenuId
+                  : null;
+            const cardThresholdId = !openThresholdId
+              ? null
+              : showSessionInMeta
+                ? entries.some((e) => e.id === openThresholdId)
+                  ? openThresholdId
+                  : null
+                : openThresholdSessionKey === sectionTitle
+                  ? openThresholdId
+                  : null;
+            const cardHoveredId = !hoveredThresholdId
+              ? null
+              : showSessionInMeta
+                ? entries.some((e) => e.id === hoveredThresholdId)
+                  ? hoveredThresholdId
+                  : null
+                : hoveredSessionKey === sectionTitle
+                  ? hoveredThresholdId
+                  : null;
+            const cardCopiedId = !copiedFileNameId
+              ? null
+              : showSessionInMeta
+                ? entries.some((e) => e.id === copiedFileNameId)
+                  ? copiedFileNameId
+                  : null
+                : copiedSessionKey === sectionTitle
+                  ? copiedFileNameId
+                  : null;
 
-              {/* Breathable Horizontal Pill Rows */}
-              <div className="divide-y divide-black/[0.04] dark:divide-white/[0.06]">
-                {entries.map((entry) => {
-                  const solved = completedSet.has(entry.id);
-                  const moreMenuOpen = openMoreMenuId === entry.id;
-                  const thresholdOpen = openThresholdId === entry.id;
-                  const thresholdVisible = thresholdOpen || hoveredThresholdId === entry.id;
-                  const isCopied = copiedFileNameId === entry.id;
+            const isMounted =
+              filtered.length <= 45 ||
+              Boolean(cardMoreMenuId || cardThresholdId || cardHoveredId) ||
+              (visibleSectionKeys === null
+                ? idx < 2
+                : visibleSectionKeys.has(sectionKey) || (idx < 2 && visibleSectionKeys.size === 0));
 
-                  const thresholdPillClass =
-                    entry.thresholdTier === 'lower'
-                      ? 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:bg-rose-500/16 dark:border-rose-400/30 dark:text-rose-300 hover:bg-rose-500/18 dark:hover:bg-rose-500/24'
-                      : entry.thresholdTier === 'higher'
-                        ? 'bg-sky-500/10 border-sky-500/25 text-sky-800 dark:bg-sky-500/16 dark:border-sky-400/30 dark:text-sky-300 hover:bg-sky-500/18 dark:hover:bg-sky-500/24'
-                        : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-800 dark:bg-emerald-500/16 dark:border-emerald-400/30 dark:text-emerald-300 hover:bg-emerald-500/18 dark:hover:bg-emerald-500/24';
-
-                  const tierShortTag =
-                    entry.thresholdTier === 'lower'
-                      ? 'Lower GT'
-                      : entry.thresholdTier === 'higher'
-                        ? 'Higher GT'
-                        : null;
-
-                  return (
-                    <div
-                      key={entry.id}
-                      className={`relative py-3.5 px-5 last:rounded-b-[22px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-black/[0.015] dark:hover:bg-white/[0.03] hover:z-20 focus-within:z-20 transition-colors ${
-                        moreMenuOpen || thresholdVisible ? 'z-30' : ''
-                      }`}
-                    >
-                      {/* Left: Checkbox + Code + Filename + Component Label */}
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <button
-                          type="button"
-                          role="checkbox"
-                          aria-checked={solved}
-                          aria-label={`Mark ${entry.paperCode} completed`}
-                          onClick={() => toggleCompleted(entry.id)}
-                          className={`inline-flex h-5 w-5 items-center justify-center rounded-[6px] border transition-colors cursor-pointer shrink-0 ${
-                            solved
-                              ? 'bg-emerald-600 border-emerald-600 text-white'
-                              : 'bg-white/70 dark:bg-white/[0.08] border-black/20 dark:border-white/25 hover:border-emerald-500'
-                          }`}
-                        >
-                          {solved && <Check className="h-3.5 w-3.5 stroke-[2.6]" />}
-                        </button>
-
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <span
-                              className={`font-mono text-[13.5px] font-semibold ${
-                                solved
-                                  ? 'text-emerald-700 dark:text-emerald-400 line-through decoration-emerald-500/45'
-                                  : 'text-[#1D1D1F] dark:text-[#F5F5F7]'
-                              }`}
-                            >
-                              {entry.paperCode}
-                            </span>
-                            <span className="text-[#8E8E93] text-[11px]" aria-hidden="true">•</span>
-                            <span className="font-mono text-[11.5px] text-[#6E6E73] dark:text-[#98989D] truncate">
-                              {entry.files.qp}
-                            </span>
-                          </div>
-                          <div className="text-[11px] text-[#8E8E93] dark:text-[#8E8E93] mt-0.5">
-                            {showSessionInMeta
-                              ? `${entry.componentLabel} · ${entry.session} ${entry.year} · Var ${entry.variant}`
-                              : `${entry.componentLabel} · Var ${entry.variant}`}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Right: Verified Threshold or Official GT Badge + QP|MS|ER|GT Direct Links + ER Traps + ••• Menu */}
-                      <div className="flex flex-wrap items-center gap-2.5 shrink-0 pl-8 sm:pl-0">
-                        {/* Threshold or Official GT Badge */}
-                        {entry.hasVerifiedThreshold &&
-                        entry.verifiedThresholdA != null &&
-                        entry.verifiedThresholds ? (
-                          <div
-                            className="relative"
-                            onMouseEnter={() => setHoveredThresholdId(entry.id)}
-                            onMouseLeave={() =>
-                              setHoveredThresholdId((prev) => (prev === entry.id ? null : prev))
-                            }
-                            onFocus={() => setHoveredThresholdId(entry.id)}
-                            onBlur={(e) => {
-                              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                                setHoveredThresholdId((prev) => (prev === entry.id ? null : prev));
-                              }
-                            }}
-                          >
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setOpenMoreMenuId(null);
-                                setOpenThresholdId((prev) =>
-                                  prev === entry.id ? null : entry.id
-                                );
-                              }}
-                              aria-expanded={thresholdOpen}
-                              aria-label={`Grade A threshold ${entry.verifiedThresholdA} out of ${entry.maxMarks} (${entry.thresholdAPct}%) for ${entry.paperCode}`}
-                              title={`Max ${entry.verifiedThresholds.max} · A: ${entry.verifiedThresholds.a} · B: ${entry.verifiedThresholds.b} · C: ${entry.verifiedThresholds.c} · D: ${entry.verifiedThresholds.d} · E: ${entry.verifiedThresholds.e}`}
-                              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11.5px] font-semibold tabular-nums transition-colors cursor-pointer ${thresholdPillClass}`}
-                            >
-                              <span>
-                                A: {entry.verifiedThresholdA}/{entry.maxMarks} ({entry.thresholdAPct}%)
-                              </span>
-                              {tierShortTag && (
-                                <span className="opacity-85 font-sans text-[10.5px] font-semibold">
-                                  · {tierShortTag}
-                                </span>
-                              )}
-                            </button>
-
-                            {thresholdVisible && (
-                              <div
-                                role="region"
-                                aria-label={`Threshold breakdown for ${entry.paperCode}`}
-                                onClick={(e) => e.stopPropagation()}
-                                className="absolute left-0 top-full mt-1.5 z-40 w-[252px] rounded-[14px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border border-black/10 dark:border-white/15 shadow-xl p-2.5"
-                              >
-                                <div className="flex items-center justify-between text-[10.5px] font-semibold text-[#6E6E73] dark:text-[#98989D] mb-1.5">
-                                  <span className="font-mono">{entry.paperCode}</span>
-                                  <span className="font-mono tabular-nums">
-                                    Max {entry.verifiedThresholds.max}
-                                  </span>
-                                </div>
-                                <div className="grid grid-cols-5 gap-1 text-center font-mono">
-                                  {(
-                                    [
-                                      ['A', entry.verifiedThresholds.a],
-                                      ['B', entry.verifiedThresholds.b],
-                                      ['C', entry.verifiedThresholds.c],
-                                      ['D', entry.verifiedThresholds.d],
-                                      ['E', entry.verifiedThresholds.e],
-                                    ] as const
-                                  ).map(([grade, mark]) => (
-                                    <div
-                                      key={grade}
-                                      className="rounded-lg bg-black/[0.04] dark:bg-white/[0.07] py-1 px-1"
-                                    >
-                                      <div className="text-[10px] font-bold text-[#6E6E73] dark:text-[#98989D]">
-                                        {grade}
-                                      </div>
-                                      <div className="text-[12px] font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
-                                        {mark}
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                                {entry.thresholdComponentAvgPct != null &&
-                                  entry.thresholdDeltaPct != null &&
-                                  entry.thresholdTier != null && (
-                                    <div className="mt-2 pt-1.5 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[10.5px] font-mono tabular-nums text-[#6E6E73] dark:text-[#98989D]">
-                                      <span>
-                                        {entry.shortComponent} avg: {entry.thresholdComponentAvgPct}%
-                                      </span>
-                                      <span
-                                        className={
-                                          entry.thresholdTier === 'lower'
-                                            ? 'text-rose-600 dark:text-rose-400 font-semibold'
-                                            : entry.thresholdTier === 'higher'
-                                              ? 'text-sky-600 dark:text-sky-400 font-semibold'
-                                              : 'font-semibold'
-                                        }
-                                      >
-                                        {entry.thresholdDeltaPct > 0
-                                          ? `+${entry.thresholdDeltaPct}%`
-                                          : `${entry.thresholdDeltaPct}%`}{' '}
-                                        ·{' '}
-                                        {entry.thresholdTier === 'lower'
-                                          ? 'Tougher'
-                                          : entry.thresholdTier === 'higher'
-                                            ? 'Higher'
-                                            : 'Standard'}
-                                      </span>
-                                    </div>
-                                  )}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <a
-                            href={getDirectPdfUrl(entry, 'gt')}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full border px-3 py-1 font-mono text-[11.5px] font-semibold bg-purple-500/10 border-purple-500/25 text-purple-700 dark:bg-purple-500/16 dark:border-purple-400/30 dark:text-purple-300 hover:underline transition-colors"
-                          >
-                            <span>Official GT ↗</span>
-                          </a>
-                        )}
-
-                        {/* QP | MS | ER | GT Direct PDF Links in New Tab */}
-                        <div className="inline-flex items-center gap-1">
-                          {(['qp', 'ms', 'er', 'gt'] as const).map((res) => {
-                            const directUrl = getDirectPdfUrl(entry, res);
-                            return (
-                              <a
-                                key={res}
-                                href={directUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title={`Open direct ${res.toUpperCase()} for ${entry.paperCode}`}
-                                className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-0.5 ${
-                                  res === 'ms'
-                                    ? 'bg-[#0071E3]/10 dark:bg-[#0A84FF]/20 text-[#0071E3] dark:text-[#64D2FF] hover:bg-[#0071E3] hover:text-white dark:hover:bg-[#0A84FF] dark:hover:text-white'
-                                    : res === 'gt'
-                                      ? 'bg-[#AF52DE]/10 dark:bg-[#BF5AF2]/18 text-[#7D2CA8] dark:text-[#DA8FFF] hover:bg-[#AF52DE] hover:text-white dark:hover:bg-[#BF5AF2] dark:hover:text-white'
-                                      : 'bg-black/[0.045] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.1] dark:hover:bg-white/[0.16]'
-                                }`}
-                              >
-                                <span>{res.toUpperCase()}</span>
-                              </a>
-                            );
-                          })}
-                        </div>
-
-                        {/* ER Traps Button */}
-                        <button
-                          type="button"
-                          onClick={() => setErTrapEntry(entry)}
-                          className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 hover:bg-amber-500/22 border border-amber-500/25 px-3 py-1 text-[11.5px] font-semibold text-amber-800 dark:text-amber-300 transition-colors cursor-pointer"
-                        >
-                          <AlertTriangle className="h-3.5 w-3.5" />
-                          <span>ER Traps</span>
-                        </button>
-
-                        {/* Subtle ••• More Options Menu */}
-                        <div className="relative">
-                          <button
-                            type="button"
-                            aria-label={`More options for ${entry.paperCode}`}
-                            aria-expanded={moreMenuOpen}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenMoreMenuId((prev) => (prev === entry.id ? null : entry.id));
-                            }}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/[0.04] dark:bg-white/[0.08] text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white transition-colors cursor-pointer"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                          </button>
-
-                          {moreMenuOpen && (
-                            <div
-                              onClick={(e) => e.stopPropagation()}
-                              role="menu"
-                              className="absolute right-0 top-full mt-1.5 z-30 w-[240px] rounded-[16px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border border-black/[0.1] dark:border-white/[0.16] shadow-xl p-1.5 space-y-1"
-                            >
-                              <a
-                                href={getBestExamHelpUrl(entry, 'qp')}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="w-full flex items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.1] transition-colors"
-                              >
-                                <span>BestExamHelp Mirror</span>
-                                <ExternalLink className="h-3.5 w-3.5 opacity-75" />
-                              </a>
-                              <button
-                                type="button"
-                                onClick={() => handleCopyFileName(entry)}
-                                className="w-full flex items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.1] transition-colors text-left cursor-pointer"
-                              >
-                                <span>{isCopied ? 'Copied Filename!' : 'Copy Filename'}</span>
-                                <Copy className="h-3.5 w-3.5 opacity-75" />
-                              </button>
-                              <div className="h-[1px] bg-black/[0.06] dark:bg-white/[0.08] my-1" />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenMoreMenuId(null);
-                                  onOpenLocalPdf();
-                                }}
-                                className="w-full flex items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-[12px] font-semibold text-[#0071E3] dark:text-[#64D2FF] hover:bg-[#0071E3]/10 transition-colors text-left cursor-pointer"
-                              >
-                                <span>Load into Split-Screen</span>
-                                <FileUp className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))
+            return (
+              <PaperBankSessionCard
+                key={sectionKey}
+                sectionKey={sectionKey}
+                sectionTitle={sectionTitle}
+                entries={entries}
+                showSessionInMeta={showSessionInMeta}
+                isMounted={isMounted}
+                estimatedRowHeight={estimatedRowHeight}
+                getCachedBodyHeight={getCachedBodyHeight}
+                setCachedBodyHeight={setCachedBodyHeight}
+                registerCardEl={registerCardEl}
+                completedSet={completedSet}
+                cardMoreMenuId={cardMoreMenuId}
+                cardThresholdId={cardThresholdId}
+                cardHoveredId={cardHoveredId}
+                cardCopiedId={cardCopiedId}
+                onToggleCompleted={toggleCompleted}
+                onToggleMoreMenu={handleToggleMoreMenu}
+                onCloseMoreMenu={handleCloseMoreMenu}
+                onToggleThreshold={handleToggleThreshold}
+                onEnterThreshold={handleEnterThreshold}
+                onLeaveThreshold={handleLeaveThreshold}
+                onOpenErTraps={handleOpenErTraps}
+                onCopyFileName={handleCopyFileName}
+                onOpenLocalPdf={onOpenLocalPdf}
+              />
+            );
+          })
         )}
       </div>
 
@@ -1156,4 +1516,5 @@ export function PaperBankView({
       )}
     </div>
   );
-}
+});
+

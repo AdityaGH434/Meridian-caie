@@ -38,6 +38,9 @@ import {
 import { upsertRecentLocalPdf } from './utils/pdfParser';
 import { storageAdapter } from './utils/storage';
 
+const EMPTY_RECENT_PDFS: RecentLocalPdf[] = [];
+const EMPTY_SCRATCHPADS: Record<string, string> = {};
+
 export default function App() {
   const [state, setState] = useState<WorkspaceState>(() => storageAdapter.load());
   const [showHero, setShowHero] = useState<boolean>(true);
@@ -87,14 +90,50 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const isFirstThemeSyncRef = useRef(true);
+  const themeRaf1Ref = useRef<number | null>(null);
+  const themeRaf2Ref = useRef<number | null>(null);
+
   // Sync theme class with <html class="dark"> for Tailwind v4 @custom-variant dark
+  // Disable CSS transitions for two animation frames on theme switches to avoid a 3,000+ node transition storm
   useEffect(() => {
     const root = document.documentElement;
-    if (state.theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
+    if (themeRaf1Ref.current !== null) {
+      cancelAnimationFrame(themeRaf1Ref.current);
+      themeRaf1Ref.current = null;
     }
+    if (themeRaf2Ref.current !== null) {
+      cancelAnimationFrame(themeRaf2Ref.current);
+      themeRaf2Ref.current = null;
+    }
+
+    if (isFirstThemeSyncRef.current) {
+      isFirstThemeSyncRef.current = false;
+      root.classList.toggle('dark', state.theme === 'dark');
+      return;
+    }
+
+    root.classList.add('theme-switching');
+    root.classList.toggle('dark', state.theme === 'dark');
+
+    themeRaf1Ref.current = requestAnimationFrame(() => {
+      themeRaf1Ref.current = null;
+      themeRaf2Ref.current = requestAnimationFrame(() => {
+        themeRaf2Ref.current = null;
+        root.classList.remove('theme-switching');
+      });
+    });
+
+    return () => {
+      if (themeRaf1Ref.current !== null) {
+        cancelAnimationFrame(themeRaf1Ref.current);
+        themeRaf1Ref.current = null;
+      }
+      if (themeRaf2Ref.current !== null) {
+        cancelAnimationFrame(themeRaf2Ref.current);
+        themeRaf2Ref.current = null;
+      }
+    };
   }, [state.theme]);
 
   // Persist workspace state to localStorage once the user enters the app
@@ -489,8 +528,8 @@ export default function App() {
                   isActive={isVaultActive}
                   onSelectSubject={handleSelectSubject}
                   bookmarkedPaperIds={state.bookmarkedPaperIds}
-                  recentLocalPdfs={state.recentLocalPdfs ?? []}
-                  localPdfScratchpads={state.localPdfScratchpads ?? {}}
+                  recentLocalPdfs={state.recentLocalPdfs ?? EMPTY_RECENT_PDFS}
+                  localPdfScratchpads={state.localPdfScratchpads ?? EMPTY_SCRATCHPADS}
                   jumpRequest={vaultJumpReq}
                   initialLocalPdfFiles={pendingPdfFiles}
                   onClearInitialLocalPdfFiles={handleClearPendingPdfFiles}

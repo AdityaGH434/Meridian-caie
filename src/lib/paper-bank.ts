@@ -252,81 +252,151 @@ export const PAPER_BANK_BY_SUBJECT: Record<SubjectCode, PaperBankEntry[]> = {
   '9709': FULL_PAPER_BANK.filter((e) => e.subject === '9709'),
 };
 
+export const PAPER_BANK_ENTRY_BY_ID: ReadonlyMap<string, PaperBankEntry> = new Map(
+  FULL_PAPER_BANK.map((entry) => [entry.id, entry])
+);
+
+const SEARCH_HAYSTACK_BY_ID: ReadonlyMap<string, string> = new Map(
+  FULL_PAPER_BANK.map((entry) => [
+    entry.id,
+    `${entry.paperCode} ${entry.files.qp} ${entry.files.ms} ${entry.componentLabel} ${entry.session} ${entry.year}`.toLowerCase(),
+  ])
+);
+
+export const SUBJECT_HAS_UNVERIFIED: Record<SubjectCode, boolean> = {
+  '9701': PAPER_BANK_BY_SUBJECT['9701'].some(
+    (entry) => !entry.hasVerifiedThreshold || entry.thresholdAPctExact == null
+  ),
+  '9702': PAPER_BANK_BY_SUBJECT['9702'].some(
+    (entry) => !entry.hasVerifiedThreshold || entry.thresholdAPctExact == null
+  ),
+  '9708': PAPER_BANK_BY_SUBJECT['9708'].some(
+    (entry) => !entry.hasVerifiedThreshold || entry.thresholdAPctExact == null
+  ),
+  '9709': PAPER_BANK_BY_SUBJECT['9709'].some(
+    (entry) => !entry.hasVerifiedThreshold || entry.thresholdAPctExact == null
+  ),
+};
+
+export function groupPaperBankBySession(
+  entries: PaperBankEntry[]
+): Array<[string, PaperBankEntry[]]> {
+  const map = new Map<string, PaperBankEntry[]>();
+  for (const entry of entries) {
+    const key = `${entry.session} ${entry.year}`;
+    let bucket = map.get(key);
+    if (!bucket) {
+      bucket = [];
+      map.set(key, bucket);
+    }
+    bucket.push(entry);
+  }
+
+  const sessionRank = (s: string) => {
+    if (s.includes('Oct/Nov')) return 3;
+    if (s.includes('May/June')) return 2;
+    return 1;
+  };
+
+  return Array.from(map.entries()).sort(([aKey, aList], [bKey, bList]) => {
+    const aYear = aList[0]?.year || 0;
+    const bYear = bList[0]?.year || 0;
+    if (aYear !== bYear) return bYear - aYear;
+    return sessionRank(bKey) - sessionRank(aKey);
+  });
+}
+
+export const GROUPED_SESSIONS_BY_SUBJECT: Record<
+  SubjectCode,
+  Array<[string, PaperBankEntry[]]>
+> = {
+  '9701': groupPaperBankBySession(PAPER_BANK_BY_SUBJECT['9701']),
+  '9702': groupPaperBankBySession(PAPER_BANK_BY_SUBJECT['9702']),
+  '9708': groupPaperBankBySession(PAPER_BANK_BY_SUBJECT['9708']),
+  '9709': groupPaperBankBySession(PAPER_BANK_BY_SUBJECT['9709']),
+};
+
 export function filterPaperBank(
   entries: PaperBankEntry[],
   filters: PaperBankFilters,
   completedSet: Set<string>
 ): PaperBankEntry[] {
+  const compArray = Array.isArray(filters.component) ? filters.component : null;
+  const hasCompArrayFilter =
+    compArray !== null && compArray.length > 0 && !compArray.includes('ALL');
+  const compScalar = !Array.isArray(filters.component) ? filters.component : null;
+  const hasCompScalarFilter = Boolean(compScalar && compScalar !== 'ALL');
+
+  const sessArray = Array.isArray(filters.session) ? filters.session : null;
+  const hasSessArrayFilter =
+    sessArray !== null && sessArray.length > 0 && !sessArray.includes('ALL' as any);
+  const sessScalar = !Array.isArray(filters.session) ? filters.session : null;
+  const hasSessScalarFilter = Boolean(sessScalar && sessScalar !== 'ALL');
+
+  const yearArray = Array.isArray(filters.year) ? filters.year : null;
+  const hasYearArrayFilter =
+    yearArray !== null && yearArray.length > 0 && !yearArray.includes('ALL');
+  const yearScalar = !Array.isArray(filters.year) ? filters.year : null;
+  const hasYearScalarFilter = Boolean(yearScalar && yearScalar !== 'ALL');
+
+  const varArray = Array.isArray(filters.variant) ? filters.variant.map(String) : null;
+  const hasVarArrayFilter =
+    varArray !== null && varArray.length > 0 && !varArray.includes('ALL');
+  const varScalar = !Array.isArray(filters.variant) ? String(filters.variant) : null;
+  const hasVarScalarFilter = Boolean(
+    !Array.isArray(filters.variant) && filters.variant && varScalar !== 'ALL'
+  );
+
+  const hasGtTierFilter = Boolean(filters.gtTier && filters.gtTier !== 'ALL');
+  const completedOnly = Boolean(filters.completedOnly);
+  const normalizedQuery = filters.searchQuery ? filters.searchQuery.trim().toLowerCase() : '';
+
   return entries.filter((entry) => {
     if (filters.subject && entry.subject !== filters.subject) return false;
 
-    // Component filter (multi-select array or single string)
-    if (Array.isArray(filters.component)) {
-      if (
-        filters.component.length > 0 &&
-        !filters.component.includes('ALL') &&
-        !filters.component.includes(String(entry.componentNumber))
-      ) {
-        return false;
-      }
-    } else if (filters.component && filters.component !== 'ALL' && String(entry.componentNumber) !== filters.component) {
+    if (hasCompArrayFilter && !compArray!.includes(String(entry.componentNumber))) {
+      return false;
+    }
+    if (hasCompScalarFilter && String(entry.componentNumber) !== compScalar) {
       return false;
     }
 
-    // Session filter (multi-select array or single session string)
-    if (Array.isArray(filters.session)) {
-      if (
-        filters.session.length > 0 &&
-        !filters.session.includes('ALL' as any) &&
-        !filters.session.includes(entry.session)
-      ) {
-        return false;
-      }
-    } else if (filters.session && filters.session !== 'ALL' && entry.session !== filters.session) {
+    if (hasSessArrayFilter && !sessArray!.includes(entry.session)) {
+      return false;
+    }
+    if (hasSessScalarFilter && entry.session !== sessScalar) {
       return false;
     }
 
-    // Year filter (multi-select array or single year string)
-    if (Array.isArray(filters.year)) {
-      if (
-        filters.year.length > 0 &&
-        !filters.year.includes('ALL') &&
-        !filters.year.includes(String(entry.year))
-      ) {
-        return false;
-      }
-    } else if (filters.year && filters.year !== 'ALL' && String(entry.year) !== filters.year) {
+    if (hasYearArrayFilter && !yearArray!.includes(String(entry.year))) {
+      return false;
+    }
+    if (hasYearScalarFilter && String(entry.year) !== yearScalar) {
       return false;
     }
 
-    // Variant filter (multi-select array or single variant string/number)
-    if (Array.isArray(filters.variant)) {
-      const stringVariants = filters.variant.map(String);
-      if (
-        stringVariants.length > 0 &&
-        !stringVariants.includes('ALL') &&
-        !stringVariants.includes(String(entry.variant))
-      ) {
-        return false;
-      }
-    } else if (filters.variant && filters.variant !== 'ALL' && String(entry.variant) !== String(filters.variant)) {
+    if (hasVarArrayFilter && !varArray!.includes(String(entry.variant))) {
+      return false;
+    }
+    if (hasVarScalarFilter && String(entry.variant) !== varScalar) {
       return false;
     }
 
-    if (filters.gtTier && filters.gtTier !== 'ALL') {
-      if (!entry.hasVerifiedThreshold || entry.thresholdTier !== filters.gtTier) {
-        return false;
-      }
-    }
-
-    if (filters.completedOnly && !completedSet.has(entry.id)) {
+    if (hasGtTierFilter && (!entry.hasVerifiedThreshold || entry.thresholdTier !== filters.gtTier)) {
       return false;
     }
-    if (filters.searchQuery && filters.searchQuery.trim().length > 0) {
-      const q = filters.searchQuery.trim().toLowerCase();
-      const hay = `${entry.paperCode} ${entry.files.qp} ${entry.files.ms} ${entry.componentLabel} ${entry.session} ${entry.year}`.toLowerCase();
-      if (!hay.includes(q)) return false;
+
+    if (completedOnly && !completedSet.has(entry.id)) {
+      return false;
     }
+
+    if (normalizedQuery.length > 0) {
+      const hay =
+        SEARCH_HAYSTACK_BY_ID.get(entry.id) ??
+        `${entry.paperCode} ${entry.files.qp} ${entry.files.ms} ${entry.componentLabel} ${entry.session} ${entry.year}`.toLowerCase();
+      if (!hay.includes(normalizedQuery)) return false;
+    }
+
     return true;
   });
 }

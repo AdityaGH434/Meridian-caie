@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Search,
@@ -83,7 +83,7 @@ const YEARS = ['ALL', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2
 
 const SPRING = { type: 'spring' as const, stiffness: 450, damping: 35 };
 
-export function ResourceVault({
+export const ResourceVault = memo(function ResourceVault({
   activeSubject,
   isActive = true,
   onSelectSubject,
@@ -133,19 +133,19 @@ export function ResourceVault({
     tab: 'ms' | 'er' | 'scratchpad';
   } | null>(null);
 
-  const prevSubjectRef = useRef<SubjectCode>(activeSubject);
+  const [prevSubject, setPrevSubject] = useState<SubjectCode>(activeSubject);
   const lastJumpReqIdRef = useRef<number>(jumpRequest?.reqId ?? 0);
+  const handleOpenLocalPdf = useCallback(() => setLocalPdfOpen(true), []);
 
-  // Sync subject-bound filters smoothly without remounting the entire Vault DOM
-  useEffect(() => {
-    if (prevSubjectRef.current === activeSubject) return;
-    prevSubjectRef.current = activeSubject;
+  // Sync subject-bound filters synchronously during render to avoid a double-render/commit pass
+  if (prevSubject !== activeSubject) {
+    setPrevSubject(activeSubject);
     setComponentFilter('ALL');
     setTopicFilter('ALL');
     setLevelFilter('ALL');
     setSelectedSyllabusTopic(null);
     setReaderState(null);
-  }, [activeSubject]);
+  }
 
   // Apply explicit navigation jumps (Topicals topic jump, Hero section link, Decoder -> Local PDF)
   useEffect(() => {
@@ -198,21 +198,23 @@ export function ResourceVault({
     ]
   );
 
-  const filteredPapers = useMemo(
-    () => filterPapers(PAST_PAPERS, filters, bookmarkedPaperIds),
-    [filters, bookmarkedPaperIds]
-  );
+  const filteredPapers = useMemo(() => {
+    if (vaultSection !== 'topicals' || topicalMode !== 'annotated') return [];
+    return filterPapers(PAST_PAPERS, filters, bookmarkedPaperIds);
+  }, [vaultSection, topicalMode, filters, bookmarkedPaperIds]);
 
   const topicalQuestions = useMemo(() => {
+    if (vaultSection !== 'topicals' || topicalMode !== 'questions') return [];
     const items: Array<{ paper: PastPaper; question: PaperQuestion }> = [];
+    const qLower = searchQuery.trim().toLowerCase();
     for (const paper of PAST_PAPERS) {
       if (paper.subject !== activeSubject) continue;
       for (const q of paper.questions) {
         if (topicFilter !== 'ALL' && q.topicId !== topicFilter) continue;
         if (
-          searchQuery.trim() &&
-          !q.prompt.toLowerCase().includes(searchQuery.trim().toLowerCase()) &&
-          !paper.paperCode.toLowerCase().includes(searchQuery.trim().toLowerCase())
+          qLower &&
+          !q.prompt.toLowerCase().includes(qLower) &&
+          !paper.paperCode.toLowerCase().includes(qLower)
         ) {
           continue;
         }
@@ -220,9 +222,10 @@ export function ResourceVault({
       }
     }
     return items;
-  }, [activeSubject, topicFilter, searchQuery]);
+  }, [vaultSection, topicalMode, activeSubject, topicFilter, searchQuery]);
 
   const filteredSyllabusTopics = useMemo(() => {
+    if (vaultSection !== 'syllabus') return [];
     const q = searchQuery.trim().toLowerCase();
     return subjectMeta.topics.filter((topic) => {
       if (levelFilter !== 'ALL' && topic.level !== levelFilter) return false;
@@ -245,7 +248,7 @@ export function ResourceVault({
       }
       return true;
     });
-  }, [subjectMeta.topics, levelFilter, componentFilter, searchQuery]);
+  }, [vaultSection, subjectMeta.topics, levelFilter, componentFilter, searchQuery]);
 
   const resetFilters = () => {
     setComponentFilter('ALL');
@@ -373,7 +376,7 @@ export function ResourceVault({
         <PaperBankView
           activeSubject={activeSubject}
           isActive={isActive}
-          onOpenLocalPdf={() => setLocalPdfOpen(true)}
+          onOpenLocalPdf={handleOpenLocalPdf}
           onOpenDecoderPrefill={onOpenDecoderPrefill}
           onPaperCompleted={onPaperCompleted}
         />
@@ -1160,4 +1163,4 @@ export function ResourceVault({
       />
     </div>
   );
-}
+});

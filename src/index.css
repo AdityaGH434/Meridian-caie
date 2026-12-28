@@ -535,3 +535,11 @@
     opacity: 1 !important;
   }
 }
+
+/* Suppress thousands of simultaneous CSS color/surface transitions during light/dark theme toggle */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
