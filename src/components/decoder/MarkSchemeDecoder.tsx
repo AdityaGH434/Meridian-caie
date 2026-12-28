@@ -21,6 +21,7 @@ import type {
 } from '../../types/caie';
 import { LiquidGlassCard } from '../ui/LiquidGlassCard';
 import { FormattedSciText } from '../ui/FormattedSciText';
+import { ModalShell } from '../ui/ModalShell';
 
 export interface DecoderPrefill {
   subject: SubjectCode;
@@ -801,13 +802,12 @@ export function MarkSchemeDecoder({
 
       {/* WebRTC Camera Capture Modal */}
       {cameraOpen && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-md p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Capture handwritten working"
+        <ModalShell
+          ariaLabel="Capture handwritten working"
+          isActive={isActive}
+          onClose={stopCamera}
+          cardClassName="w-full max-w-xl max-h-[85vh] overflow-y-auto rounded-2xl bg-zinc-900 border border-white/10 shadow-2xl"
         >
-          <div className="w-full max-w-xl rounded-[24px] bg-[#1C1C1E] border border-white/10 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
               <span className="text-[14px] font-semibold text-white">
                 Capture Handwritten Working / Question
@@ -847,8 +847,7 @@ export function MarkSchemeDecoder({
                 <span>Take Photo</span>
               </button>
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   );

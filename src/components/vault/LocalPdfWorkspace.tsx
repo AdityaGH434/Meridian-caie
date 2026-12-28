@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useModalScrollLock } from '../ui/ModalShell';
 import {
   X,
   Upload,
@@ -597,12 +598,14 @@ export function LocalPdfWorkspace({
 
   const hasAnyPdf = Boolean(qpFile || msFile);
 
+  useModalScrollLock(isActive);
+
   const modalContent = (
     <div
       aria-hidden={!isActive || undefined}
       className={
         isActive
-          ? 'fixed inset-0 z-[60] flex items-center justify-center bg-black/45 dark:bg-black/75 backdrop-blur-md p-0 sm:p-3 lg:p-5'
+          ? 'fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4'
           : 'hidden'
       }
       role="dialog"
@@ -649,7 +652,7 @@ export function LocalPdfWorkspace({
       />
 
       <div
-        className="apple-card w-full h-full sm:rounded-[24px] max-w-[1440px] flex flex-col overflow-hidden shadow-2xl relative"
+        className="w-full h-full sm:rounded-2xl max-w-[1440px] flex flex-col overflow-hidden bg-white dark:bg-zinc-900 border border-black/10 dark:border-white/10 shadow-2xl relative"
         onDragOver={(e) => {
           e.preventDefault();
           if (!hasAnyPdf) setIsDraggingGlobal(true);

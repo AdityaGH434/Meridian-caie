@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useModalScrollLock } from '../ui/ModalShell';
 import {
   X,
   ChevronLeft,
@@ -74,14 +76,23 @@ export function SplitReaderModal({
     return () => window.removeEventListener('keydown', handleKey);
   }, [isActive, onClose, questions.length]);
 
-  return (
+  useModalScrollLock(isActive);
+
+  const modalContent = (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 dark:bg-black/70 backdrop-blur-md p-0 sm:p-4 lg:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 lg:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={`Split-screen reader for ${paper.paperCode}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="apple-card w-full h-full sm:rounded-[24px] max-w-[1360px] flex flex-col overflow-hidden shadow-2xl">
+      <div
+        className="w-full h-full sm:rounded-2xl max-w-[1360px] flex flex-col overflow-hidden bg-white dark:bg-zinc-900 border border-black/10 dark:border-white/10 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Frosted Apple Liquid Glass Reader Title Bar */}
         <div className="liquid-glass-bar flex h-13 shrink-0 items-center justify-between gap-4 px-5">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -397,4 +408,8 @@ export function SplitReaderModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined'
+    ? createPortal(modalContent, document.body)
+    : modalContent;
 }

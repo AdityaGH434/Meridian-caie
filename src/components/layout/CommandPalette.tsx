@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useModalScrollLock } from '../ui/ModalShell';
 import {
   ArrowRight,
   BookOpen,
@@ -360,7 +362,9 @@ export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps
     return groups;
   }, [filtered]);
 
-  return (
+  useModalScrollLock(open);
+
+  const paletteContent = (
     <AnimatePresence>
       {open && (
         <motion.div
@@ -369,7 +373,7 @@ export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps
           exit={{ opacity: 0 }}
           transition={{ duration: 0.14 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-black/35 dark:bg-black/65 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-black/60 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Spotlight quick switcher"
@@ -380,7 +384,7 @@ export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps
             exit={{ opacity: 0, scale: 0.97, y: -8 }}
             transition={{ type: 'spring', stiffness: 460, damping: 34 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[600px] rounded-[22px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.14] border-t-white/80 dark:border-t-white/25 shadow-[0_24px_70px_rgba(0,0,0,0.22)] dark:shadow-[0_28px_80px_rgba(0,0,0,0.65)] overflow-hidden"
+            className="w-full max-w-xl max-h-[85vh] flex flex-col rounded-2xl bg-white dark:bg-zinc-900 border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden"
           >
             {/* Spotlight Search Bar */}
             <div className="flex items-center gap-3 px-4 h-14 border-b border-black/[0.06] dark:border-white/[0.08]">
@@ -493,4 +497,8 @@ export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps
       )}
     </AnimatePresence>
   );
+
+  return typeof document !== 'undefined'
+    ? createPortal(paletteContent, document.body)
+    : paletteContent;
 }

@@ -309,7 +309,7 @@
 }
 
 .animate-workspace-enter {
-  animation: workspaceEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: workspaceEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* CSS Optical Liquid Glass Dock & Sliding Pill Layers */

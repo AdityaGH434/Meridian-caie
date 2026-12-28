@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -13,6 +13,7 @@ import { SUBJECTS } from '../../data/subjects';
 import type { SubjectCode, SyllabusTopic } from '../../types/caie';
 import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
 import { FormattedSciText } from '../ui/FormattedSciText';
+import { useModalEscape, useModalScrollLock } from '../ui/ModalShell';
 
 interface SyllabusTopicDrawerProps {
   topic: SyllabusTopic | null;
@@ -31,17 +32,9 @@ export function SyllabusTopicDrawer({
   onLaunchCambrillionPack,
   onFilterTopicals,
 }: SyllabusTopicDrawerProps) {
-  useEffect(() => {
-    if (!isActive || !topic) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isActive, topic, onClose]);
+  const isOpen = Boolean(isActive && topic);
+  useModalScrollLock(isOpen);
+  useModalEscape(isOpen, onClose);
 
   const handleGradeInDecoder = () => {
     if (!topic) return;
@@ -56,7 +49,7 @@ export function SyllabusTopicDrawer({
     onClose();
   };
 
-  return (
+  const drawerContent = (
     <AnimatePresence>
       {topic && (
         <motion.div
@@ -64,8 +57,11 @@ export function SyllabusTopicDrawer({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          onClick={onClose}
-          className="fixed inset-0 z-[60] flex justify-end bg-black/40 dark:bg-black/65 backdrop-blur-md"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
+          className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label={`Syllabus details for ${topic.code} ${topic.title}`}
@@ -76,7 +72,7 @@ export function SyllabusTopicDrawer({
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 420, damping: 38, mass: 0.8 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[560px] h-full bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-l border-black/[0.08] dark:border-white/[0.12] shadow-2xl flex flex-col"
+            className="w-full max-w-[560px] h-full bg-white dark:bg-zinc-900 border-l border-black/10 dark:border-white/10 shadow-2xl flex flex-col"
           >
             {/* Header */}
             <div className="shrink-0 px-6 py-5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-start justify-between gap-4">
@@ -234,4 +230,8 @@ export function SyllabusTopicDrawer({
       )}
     </AnimatePresence>
   );
+
+  return typeof document !== 'undefined'
+    ? createPortal(drawerContent, document.body)
+    : drawerContent;
 }

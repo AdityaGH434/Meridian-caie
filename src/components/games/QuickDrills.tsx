@@ -20,6 +20,7 @@ import {
   filterBySubjectScope,
 } from '../../utils/caieLogic';
 import { ShareCardModal } from './ShareCardModal';
+import { MODAL_CARD_CLASS, ModalShell } from '../ui/ModalShell';
 
 export type QuickDrillId = 'sniper' | 'threshold';
 
@@ -158,14 +159,12 @@ export function QuickDrillModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 dark:bg-black/70 backdrop-blur-md p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={drillId === 'sniper' ? 'Keyword Sniper Quick Drill' : 'Threshold Guesser Quick Drill'}
+    <ModalShell
+      ariaLabel={drillId === 'sniper' ? 'Keyword Sniper Quick Drill' : 'Threshold Guesser Quick Drill'}
+      onClose={onClose}
+      cardClassName={`${MODAL_CARD_CLASS} flex flex-col`}
     >
-      <div className="apple-card w-full max-w-2xl max-h-[88vh] flex flex-col rounded-[24px] overflow-hidden shadow-2xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08]">
+        <div className="sticky top-0 z-10 bg-white dark:bg-zinc-900 flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-black/10 dark:border-white/10 shrink-0">
           <div className="min-w-0">
             <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#0071E3] dark:text-[#0A84FF]">
               Quick Drill · {drillId === 'threshold' ? `Best streak ${thresholdBestStreak}` : scopeLabel}
@@ -232,7 +231,7 @@ export function QuickDrillModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="p-5 sm:p-6">
           {drillId === 'sniper' && currentSniper && (
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 text-[12px] text-[#6E6E73] dark:text-[#98989D] tabular-nums">
@@ -500,7 +499,6 @@ export function QuickDrillModal({
             </div>
           )}
         </div>
-      </div>
 
       {shareData && (
         <ShareCardModal
@@ -512,6 +510,6 @@ export function QuickDrillModal({
           onClose={() => setShareData(null)}
         />
       )}
-    </div>
+    </ModalShell>
   );
 }

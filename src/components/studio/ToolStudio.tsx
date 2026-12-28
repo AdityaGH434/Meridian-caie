@@ -19,6 +19,7 @@ import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
 import { SyllabusTopicDrawer } from '../syllabus/SyllabusTopicDrawer';
 import { QuickDrillModal, type QuickDrillId } from '../games/QuickDrills';
 import { LiquidGlassCard } from '../ui/LiquidGlassCard';
+import { MODAL_CARD_CLASS, ModalShell } from '../ui/ModalShell';
 
 interface ToolStudioProps {
   activeSubject: SubjectCode;
@@ -591,14 +592,13 @@ export function ToolStudio({
 
       {/* Tool Runner Sheet Modal */}
       {runningTool && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 dark:bg-black/70 backdrop-blur-md p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={runningTool.title}
+        <ModalShell
+          ariaLabel={runningTool.title}
+          isActive={isActive}
+          onClose={() => setRunningTool(null)}
+          cardClassName={`${MODAL_CARD_CLASS} flex flex-col`}
         >
-          <div className="apple-card w-full max-w-2xl max-h-[88vh] flex flex-col rounded-[24px] overflow-hidden shadow-2xl">
-            <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08]">
+            <div className="sticky top-0 z-10 bg-white dark:bg-zinc-900 flex items-center justify-between gap-4 px-5 sm:px-6 py-4 border-b border-black/10 dark:border-white/10 shrink-0">
               <div className="min-w-0">
                 <div className="text-[11.5px] font-mono text-[#6E6E73] dark:text-[#98989D]">
                   {runningTool.subject} · {runningTool.category}
@@ -617,7 +617,7 @@ export function ToolStudio({
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div className="p-5 sm:p-6 space-y-4">
               <div>
                 <label
                   htmlFor="tool-runner-input"
@@ -672,21 +672,20 @@ export function ToolStudio({
                 </div>
               )}
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
       {/* Create Custom Tool Sheet Modal */}
       {createOpen && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 dark:bg-black/70 backdrop-blur-md p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Create custom AI study tool"
+        <ModalShell
+          ariaLabel="Create custom AI study tool"
+          isActive={isActive}
+          onClose={() => setCreateOpen(false)}
+          cardClassName={`${MODAL_CARD_CLASS} p-5 sm:p-6`}
         >
           <form
             onSubmit={handleCreateCustomTool}
-            className="apple-card w-full max-w-lg rounded-[24px] p-6 space-y-4 shadow-2xl"
+            className="space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-[19px] font-bold text-[#1D1D1F] dark:text-white">
@@ -755,7 +754,7 @@ export function ToolStudio({
               </button>
             </div>
           </form>
-        </div>
+        </ModalShell>
       )}
 
       {/* Quick Drill Modal (Keyword Sniper / Threshold Guesser) */}

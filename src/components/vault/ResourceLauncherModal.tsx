@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Check, Copy, ExternalLink, FileUp, X } from 'lucide-react';
 import {
   buildResourceMirrorLinks,
   type PaperBankEntry,
   type PaperResourceType,
 } from '../../lib/paper-bank';
+import { MODAL_CARD_CLASS, ModalShell } from '../ui/ModalShell';
 
 interface ResourceLauncherModalProps {
   entry: PaperBankEntry;
@@ -50,14 +51,6 @@ export function ResourceLauncherModal({
   const fileName = entry.files[resource];
   const links = buildResourceMirrorLinks(entry, resource);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(fileName);
@@ -69,17 +62,11 @@ export function ResourceLauncherModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 dark:bg-black/65 backdrop-blur-md p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Open ${meta.title} for ${entry.paperCode}`}
-      onClick={onClose}
+    <ModalShell
+      ariaLabel={`Open ${meta.title} for ${entry.paperCode}`}
+      onClose={onClose}
+      cardClassName={`${MODAL_CARD_CLASS} p-5 sm:p-6 space-y-4`}
     >
-      <div
-        className="apple-card w-full max-w-md rounded-[24px] p-5 sm:p-6 space-y-4 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
@@ -166,7 +153,6 @@ export function ResourceLauncherModal({
             <span>Load Local PDF into Split-Screen</span>
           </button>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 }
