@@ -124,6 +124,14 @@ export function PaperBankView({
   const subjectPapers = PAPER_BANK_BY_SUBJECT[activeSubject];
   const componentSpecs = SUBJECT_COMPONENT_SPECS[activeSubject];
 
+  const subjectHasUnverified = useMemo(
+    () =>
+      subjectPapers.some(
+        (entry) => !entry.hasVerifiedThreshold || entry.thresholdAPctExact == null
+      ),
+    [subjectPapers]
+  );
+
   const solvedCountForSubject = useMemo(
     () => subjectPapers.reduce((acc, p) => (completedSet.has(p.id) ? acc + 1 : acc), 0),
     [subjectPapers, completedSet]
@@ -721,7 +729,7 @@ export function PaperBankView({
                   </div>
                   {(
                     [
-                      { value: 'ALL', label: 'All Thresholds', hint: 'Verified & unverified archive' },
+                      { value: 'ALL', label: 'All Thresholds', hint: 'All verified papers' },
                       { value: 'lower', label: 'Lower GT (Tougher)', hint: '≤ -4% vs component avg' },
                       { value: 'standard', label: 'Standard GT', hint: 'Within ±4% of avg' },
                       { value: 'higher', label: 'Higher GT', hint: '≥ +4% vs component avg' },
@@ -820,7 +828,7 @@ export function PaperBankView({
                       ] as const,
                     ]
                   : []),
-                ...(gtSortedSections.unverifiedEntries.length > 0
+                ...(subjectHasUnverified && gtSortedSections.unverifiedEntries.length > 0
                   ? [
                       [
                         'Official GT Archive (Unverified Cutoff)',
