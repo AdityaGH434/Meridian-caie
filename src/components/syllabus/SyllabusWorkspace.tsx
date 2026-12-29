@@ -274,8 +274,8 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
                   onClick={() => onSelectTopic(topic.id)}
                   className="flex-1 flex flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0071E3] cursor-pointer min-w-0"
                 >
-                  {/* 2-Tier SVG Card Art Header */}
-                  <div className="w-full h-36 bg-[#F4F4F5] dark:bg-zinc-900/90 border-b border-black/5 dark:border-white/5 overflow-hidden flex items-center justify-center p-3">
+                  {/* 2-Tier 2.5D Isometric Studio Card Art Header */}
+                  <div className="w-full h-36 bg-[#EAECEF] dark:bg-zinc-900/95 border-b border-black/5 dark:border-white/5 overflow-hidden flex items-center justify-center p-4">
                     <SyllabusCardArt topic={topic} />
                   </div>
 
