@@ -3,6 +3,8 @@ import { CHEMISTRY_9701_AS_NOTES } from './chemistry-as-notes';
 import { CHEMISTRY_9701_A2_NOTES } from './chemistry-a2-notes';
 import { PHYSICS_9702_AS_NOTES } from './physics-as-notes';
 import { PHYSICS_9702_A2_NOTES } from './physics-a2-notes';
+import { ECONOMICS_9708_AS_NOTES } from './economics-as-notes';
+import { ECONOMICS_9708_A2_NOTES } from './economics-a2-notes';
 
 const RAW_CAIE_SYLLABUS_9701: SyllabusTopic[] = [
   // ── AS Level (Topics 1–22) ─────────────────────────────────────────────────
@@ -2263,7 +2265,7 @@ export const CAIE_SYLLABUS_9709: SyllabusTopic[] = [
   },
 ];
 
-export const CAIE_SYLLABUS_9708: SyllabusTopic[] = [
+const RAW_CAIE_SYLLABUS_9708: SyllabusTopic[] = [
   // ── AS Level (Topics 1–6) ──────────────────────────────────────────────────
   {
     id: '9708-1',
@@ -2592,6 +2594,16 @@ export const CAIE_SYLLABUS_9702: SyllabusTopic[] = RAW_CAIE_SYLLABUS_9702.map((t
   }
   if (topic.level === 'A2' && PHYSICS_9702_A2_NOTES[topic.id]) {
     return { ...topic, revisionNotes: PHYSICS_9702_A2_NOTES[topic.id] };
+  }
+  return topic;
+});
+
+export const CAIE_SYLLABUS_9708: SyllabusTopic[] = RAW_CAIE_SYLLABUS_9708.map((topic) => {
+  if (topic.level === 'AS' && ECONOMICS_9708_AS_NOTES[topic.id]) {
+    return { ...topic, revisionNotes: ECONOMICS_9708_AS_NOTES[topic.id] };
+  }
+  if (topic.level === 'A2' && ECONOMICS_9708_A2_NOTES[topic.id]) {
+    return { ...topic, revisionNotes: ECONOMICS_9708_A2_NOTES[topic.id] };
   }
   return topic;
 });

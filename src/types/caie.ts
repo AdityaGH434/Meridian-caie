@@ -77,7 +77,27 @@ export type PhysicsDiagramId =
   | 'phys-a2-ultrasound-xray-pet'
   | 'phys-a2-astro-wien-redshift';
 
-export type SyllabusDiagramId = ChemistryDiagramId | PhysicsDiagramId;
+export type EconomicsDiagramId =
+  | 'econ-ppc-shifts'
+  | 'econ-sd-surplus'
+  | 'econ-elasticity-slopes'
+  | 'econ-price-controls'
+  | 'econ-tax-subsidy'
+  | 'econ-externalities-dwl'
+  | 'econ-circular-flow'
+  | 'econ-ad-as'
+  | 'econ-tariff-quota'
+  | 'econ-floating-fx'
+  | 'econ-a2-indifference-budget'
+  | 'econ-a2-costs-returns'
+  | 'econ-a2-perf-comp'
+  | 'econ-a2-monopoly-dwl'
+  | 'econ-a2-kinked-oligopoly'
+  | 'econ-a2-mrp-labour'
+  | 'econ-a2-phillips'
+  | 'econ-a2-laffer';
+
+export type SyllabusDiagramId = ChemistryDiagramId | PhysicsDiagramId | EconomicsDiagramId;
 
 export interface RevisionDefinition {
   term: string;

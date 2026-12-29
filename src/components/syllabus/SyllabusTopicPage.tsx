@@ -13,6 +13,7 @@ import {
 import { SUBJECTS } from '../../data/subjects';
 import type {
   ChemistryDiagramId,
+  EconomicsDiagramId,
   PhysicsDiagramId,
   SubjectCode,
   SyllabusTopic,
@@ -20,6 +21,7 @@ import type {
 import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
 import { FormattedSciText } from '../ui/FormattedSciText';
 import { ChemistryDiagram } from './ChemistryDiagrams';
+import { EconomicsDiagram } from './EconomicsDiagrams';
 import { PhysicsDiagram } from './PhysicsDiagrams';
 
 function renderHighlightedDefinition(text: string, keywords: string[]) {
@@ -463,6 +465,11 @@ export function SyllabusTopicPage({
                                   <PhysicsDiagram
                                     key={diagramId}
                                     id={diagramId as PhysicsDiagramId}
+                                  />
+                                ) : diagramId.startsWith('econ-') ? (
+                                  <EconomicsDiagram
+                                    key={diagramId}
+                                    id={diagramId as EconomicsDiagramId}
                                   />
                                 ) : (
                                   <ChemistryDiagram
