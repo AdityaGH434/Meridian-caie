@@ -8,7 +8,6 @@ import {
   Diamond,
   FileText,
   KeyRound,
-  ScanText,
 } from 'lucide-react';
 import { SUBJECTS } from '../../data/subjects';
 import type {
@@ -69,7 +68,6 @@ export function SyllabusTopicPage({
   nextTopic,
   onBack,
   onSelectTopic,
-  onSendToDecoder,
   onLaunchCambrillionPack,
   onOpenTopicalInVault,
 }: SyllabusTopicPageProps) {
@@ -152,16 +150,7 @@ export function SyllabusTopicPage({
     }
   };
 
-  const handleGradeInDecoder = () => {
-    onSendToDecoder({
-      subject: topic.subject,
-      paperCode: `CAIE ${topic.subject} · Topic ${topic.code}`,
-      topicId: topic.id,
-      marksAvailable: topic.subject === '9708' ? 8 : 4,
-      questionText: '',
-      markSchemeText: '',
-    });
-  };
+
 
   return (
     <div className="max-w-6xl mx-auto w-full px-1 sm:px-2 pb-16 space-y-6">
@@ -349,7 +338,7 @@ export function SyllabusTopicPage({
                                         <RichMathText text={eq.label} />
                                       </span>
                                       <span className="font-mono text-[13.5px] font-semibold text-[#1D1D1F] dark:text-white break-words">
-                                        <RichMathText text={eq.expr} />
+                                        <RichMathText text={eq.expr} isEquationBlock />
                                       </span>
                                     </div>
                                     {eq.note && (
@@ -576,19 +565,11 @@ export function SyllabusTopicPage({
           <div className="rounded-[18px] border border-black/[0.08] dark:border-white/[0.1] bg-white/85 dark:bg-zinc-900/75 p-4 space-y-2.5">
             <button
               type="button"
-              onClick={handleGradeInDecoder}
-              className="w-full inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#0071E3] dark:bg-[#0A84FF] px-4 text-[13px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] transition-colors cursor-pointer"
-            >
-              <ScanText className="h-4 w-4" />
-              <span>Open in Decoder</span>
-            </button>
-            <button
-              type="button"
               onClick={() => onOpenTopicalInVault(topic.id)}
-              className="w-full inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-black/[0.03] dark:bg-white/[0.06] px-4 text-[13px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition-colors cursor-pointer"
+              className="w-full inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#0071E3] dark:bg-[#0A84FF] px-4 text-[13px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] shadow-[0_2px_8px_rgba(0,113,227,0.22)] transition-all cursor-pointer"
             >
               <span>Practice Topic in Vault</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-4 w-4" />
             </button>
             <button
               type="button"
