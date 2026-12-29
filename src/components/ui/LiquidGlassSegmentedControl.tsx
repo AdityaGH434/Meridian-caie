@@ -112,7 +112,8 @@ export function LiquidGlassSegmentedControl<T extends string>({
   const applyLensRect = useCallback(
     (
       rect: { x: number; y: number; width: number; height: number } | null,
-      instant: boolean
+      instant: boolean,
+      isGliding = false
     ) => {
       const lensEl = lensRef.current;
       if (!lensEl) return;
@@ -130,7 +131,8 @@ export function LiquidGlassSegmentedControl<T extends string>({
       }
 
       lensEl.style.opacity = '1';
-      lensEl.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0)`;
+      const scaleStr = isGliding ? ' scale(1.04)' : '';
+      lensEl.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0)${scaleStr}`;
       lensEl.style.width = `${rect.width}px`;
       lensEl.style.height = `${rect.height}px`;
 
@@ -147,7 +149,7 @@ export function LiquidGlassSegmentedControl<T extends string>({
     if (isPointerDownRef.current) return;
     if (value === null) {
       hasInitializedRef.current = false;
-      applyLensRect(null, true);
+      applyLensRect(null, true, false);
       return;
     }
 
@@ -156,7 +158,7 @@ export function LiquidGlassSegmentedControl<T extends string>({
     if (!target) return;
 
     const instant = !hasInitializedRef.current;
-    applyLensRect(target, instant);
+    applyLensRect(target, instant, false);
     hasInitializedRef.current = true;
   }, [applyLensRect, measureAllRects, value]);
 
@@ -170,7 +172,7 @@ export function LiquidGlassSegmentedControl<T extends string>({
       const rects = measureAllRects();
       const target = rects.find((r) => r.id === value);
       if (!target) return;
-      applyLensRect(target, true);
+      applyLensRect(target, true, false);
       hasInitializedRef.current = true;
     });
 
@@ -287,12 +289,19 @@ export function LiquidGlassSegmentedControl<T extends string>({
     startCoordsRef.current = { x: e.clientX, y: e.clientY };
     activePointerIdRef.current = e.pointerId;
 
+    const rects = measureAllRects();
+    const { px, py } = toTrackCoords(e.clientX, e.clientY);
+    const resolved = rects.length > 0 ? resolveRowAndTargets(rects, px, py).interp : null;
+    if (resolved) {
+      applyLensRect(resolved, true, true);
+    }
+
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       // Ignore if pointer capture is unsupported in synthetic events
     }
-  }, []);
+  }, [measureAllRects, resolveRowAndTargets, toTrackCoords, applyLensRect]);
 
   const handlePointerMove = useCallback(
     (e: PointerEvent<HTMLElement>) => {
@@ -315,8 +324,7 @@ export function LiquidGlassSegmentedControl<T extends string>({
       const { px, py } = toTrackCoords(e.clientX, e.clientY);
       const { interp } = resolveRowAndTargets(rects, px, py);
 
-      // Direct DOM transform+width update during drag -> zero React re-renders
-      applyLensRect(interp, true);
+      applyLensRect(interp, true, true);
       hasInitializedRef.current = true;
     },
     [applyLensRect, measureAllRects, resolveRowAndTargets, toTrackCoords]
@@ -344,15 +352,12 @@ export function LiquidGlassSegmentedControl<T extends string>({
       const resolved =
         rects.length > 0 ? resolveRowAndTargets(rects, px, py).hit : null;
 
-      const wasDragged = dragActivatedRef.current;
       isPointerDownRef.current = false;
       dragActivatedRef.current = false;
       activePointerIdRef.current = null;
 
       if (resolved) {
-        // Restore CSS transition so click or drag-release glides cleanly at 220ms
-        const instant = value === null && !wasDragged;
-        applyLensRect(resolved, instant);
+        applyLensRect(resolved, false, false);
         hasInitializedRef.current = true;
         if (resolved.id !== value) {
           onChange(resolved.id);
@@ -389,10 +394,10 @@ export function LiquidGlassSegmentedControl<T extends string>({
       if (value !== null) {
         const rects = measureAllRects();
         const committed = rects.find((r) => r.id === value) ?? null;
-        applyLensRect(committed, false);
+        applyLensRect(committed, false, false);
       } else {
         hasInitializedRef.current = false;
-        applyLensRect(null, true);
+        applyLensRect(null, true, false);
       }
 
       pointerResetTimerRef.current = window.setTimeout(() => {

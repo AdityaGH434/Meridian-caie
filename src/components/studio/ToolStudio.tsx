@@ -13,10 +13,8 @@ import {
 } from 'lucide-react';
 import { PREBUILT_MICRO_TOOLS } from '../../data/tools';
 import { SUBJECTS, getTopicById } from '../../data/subjects';
-import type { MicroTool, SubjectCode, SyllabusTopic, WeakTopicStat } from '../../types/caie';
+import type { MicroTool, SubjectCode, WeakTopicStat } from '../../types/caie';
 import { buildPriorityRevisionList } from '../../utils/caieLogic';
-import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
-import { SyllabusTopicDrawer } from '../syllabus/SyllabusTopicDrawer';
 import { QuickDrillModal, type QuickDrillId } from '../games/QuickDrills';
 import { LiquidGlassCard } from '../ui/LiquidGlassCard';
 import { MODAL_CARD_CLASS, ModalShell } from '../ui/ModalShell';
@@ -34,8 +32,7 @@ interface ToolStudioProps {
   onAddCustomTool: (tool: MicroTool) => void;
   onDeleteCustomTool: (id: string) => void;
   onOpenTopicalInVault: (topicId: string) => void;
-  onOpenDecoderPrefill: (prefill: DecoderPrefill) => void;
-  onLaunchCambrillionPack: (packId: string, subject: SubjectCode) => void;
+  onOpenSyllabusTopic: (topicId: string) => void;
   onRecordSingleAttempt: (
     topicId: string,
     subject: SubjectCode,
@@ -63,14 +60,12 @@ export function ToolStudio({
   onAddCustomTool,
   onDeleteCustomTool,
   onOpenTopicalInVault,
-  onOpenDecoderPrefill,
-  onLaunchCambrillionPack,
+  onOpenSyllabusTopic,
   onRecordSingleAttempt,
   onUpdateThresholdBest,
 }: ToolStudioProps) {
   const subjectMeta = SUBJECTS[activeSubject];
   const [filterScope, setFilterScope] = useState<StudioSubjectFilter>('all');
-  const [selectedSyllabusTopic, setSelectedSyllabusTopic] = useState<SyllabusTopic | null>(null);
 
   // Tool runner state
   const [runningTool, setRunningTool] = useState<MicroTool | null>(null);
@@ -499,7 +494,7 @@ export function ToolStudio({
                 <div key={item.topicId} className="py-2 flex items-center justify-between gap-2.5">
                   <button
                     type="button"
-                    onClick={() => topic && setSelectedSyllabusTopic(topic)}
+                    onClick={() => topic && onOpenSyllabusTopic(topic.id)}
                     className="min-w-0 flex-1 flex items-center gap-3 text-left group rounded-[12px] p-1.5 -m-1.5 hover:bg-white/60 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
                   >
                     {/* Apple-style per-chapter animated SVG mastery ring */}
@@ -578,7 +573,7 @@ export function ToolStudio({
                 <button
                   key={topic.id}
                   type="button"
-                  onClick={() => setSelectedSyllabusTopic(topic)}
+                  onClick={() => onOpenSyllabusTopic(topic.id)}
                   className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/55 dark:bg-white/[0.08] border border-white/70 dark:border-white/[0.1] hover:bg-[#0071E3]/12 hover:text-[#0071E3] dark:hover:bg-[#0A84FF]/20 dark:hover:text-[#64D2FF] px-2.5 py-1 text-[11.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <span className="font-mono font-semibold opacity-75">{topic.code}</span>
@@ -769,15 +764,6 @@ export function ToolStudio({
           onClose={() => setActiveDrill(null)}
         />
       )}
-
-      <SyllabusTopicDrawer
-        topic={selectedSyllabusTopic}
-        isActive={isActive}
-        onClose={() => setSelectedSyllabusTopic(null)}
-        onSendToDecoder={onOpenDecoderPrefill}
-        onLaunchCambrillionPack={onLaunchCambrillionPack}
-        onFilterTopicals={onOpenTopicalInVault}
-      />
     </div>
   );
 }

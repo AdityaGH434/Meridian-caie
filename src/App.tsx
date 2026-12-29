@@ -41,10 +41,96 @@ import { storageAdapter } from './utils/storage';
 
 const EMPTY_RECENT_PDFS: RecentLocalPdf[] = [];
 const EMPTY_SCRATCHPADS: Record<string, string> = {};
+const VALID_SUBJECTS: ReadonlySet<SubjectCode> = new Set(['9701', '9702', '9708', '9709']);
+const VALID_WORKSPACES: ReadonlySet<WorkspaceId> = new Set([
+  'vault',
+  'syllabus',
+  'decoder',
+  'studio',
+  'blitz',
+]);
+
+interface ParsedUrlState {
+  hasTab: boolean;
+  workspace: WorkspaceId | null;
+  subject: SubjectCode | null;
+  topicId: string | null;
+}
+
+function parseUrlParams(): ParsedUrlState {
+  if (typeof window === 'undefined') {
+    return { hasTab: false, workspace: null, subject: null, topicId: null };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const rawTab = params.get('tab') as WorkspaceId | null;
+  const rawSubject = params.get('subject') as SubjectCode | null;
+  const rawTopic = params.get('topic');
+  const workspace = rawTab && VALID_WORKSPACES.has(rawTab) ? rawTab : null;
+  const validTopic = rawTopic ? getTopicById(rawTopic) : undefined;
+  const subject =
+    validTopic?.subject ??
+    (rawSubject && VALID_SUBJECTS.has(rawSubject) ? rawSubject : null);
+  return {
+    hasTab: workspace !== null,
+    workspace,
+    subject,
+    topicId: validTopic ? validTopic.id : null,
+  };
+}
+
+function buildUrlForState(opts: {
+  showHero: boolean;
+  workspace: WorkspaceId;
+  subject: SubjectCode;
+  topicId: string | null;
+}): string {
+  const params = new URLSearchParams();
+  if (!opts.showHero) {
+    params.set('tab', opts.workspace);
+    if (opts.workspace === 'syllabus') {
+      params.set('subject', opts.subject);
+      if (opts.topicId) {
+        params.set('topic', opts.topicId);
+      }
+    }
+  }
+  const qs = params.toString();
+  return qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+}
+
+function pushAppUrl(opts: {
+  showHero: boolean;
+  workspace: WorkspaceId;
+  subject: SubjectCode;
+  topicId: string | null;
+}) {
+  if (typeof window === 'undefined') return;
+  const nextUrl = buildUrlForState(opts);
+  const currentUrl = `${window.location.pathname}${window.location.search}`;
+  if (nextUrl !== currentUrl) {
+    window.history.pushState(null, '', nextUrl);
+  }
+}
 
 export default function App() {
-  const [state, setState] = useState<WorkspaceState>(() => storageAdapter.load());
-  const [showHero, setShowHero] = useState<boolean>(true);
+  const initialUrlRef = useRef<ParsedUrlState | null>(null);
+  if (initialUrlRef.current === null) {
+    initialUrlRef.current = parseUrlParams();
+  }
+  const initialUrl = initialUrlRef.current;
+
+  const [state, setState] = useState<WorkspaceState>(() => {
+    const loaded = storageAdapter.load();
+    return {
+      ...loaded,
+      activeSubject: initialUrl.subject ?? loaded.activeSubject,
+      activeWorkspace: initialUrl.workspace ?? loaded.activeWorkspace,
+    };
+  });
+  const [showHero, setShowHero] = useState<boolean>(!initialUrl.hasTab);
+  const [selectedSyllabusTopicId, setSelectedSyllabusTopicId] = useState<string | null>(
+    initialUrl.workspace === 'syllabus' ? initialUrl.topicId : null
+  );
   const [pendingPdfFiles, setPendingPdfFiles] = useState<File[] | null>(null);
   const [decoderPrefillReq, setDecoderPrefillReq] = useState<{
     prefill: DecoderPrefill;
@@ -54,14 +140,16 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [packJump, setPackJump] = useState<{ id: string; req: number } | null>(null);
   const [drillJump, setDrillJump] = useState<{ id: QuickDrillId; req: number } | null>(null);
-  const [lastStudyWorkspace, setLastStudyWorkspace] = useState<Exclude<WorkspaceId, 'blitz'>>('vault');
+  const [lastStudyWorkspace, setLastStudyWorkspace] = useState<Exclude<WorkspaceId, 'blitz'>>(
+    initialUrl.workspace && initialUrl.workspace !== 'blitz' ? initialUrl.workspace : 'vault'
+  );
   const [visitedWorkspaces, setVisitedWorkspaces] = useState<
     Record<Exclude<WorkspaceId, 'blitz'>, boolean>
   >({
-    vault: false,
-    syllabus: false,
-    decoder: false,
-    studio: false,
+    vault: initialUrl.workspace === 'vault',
+    syllabus: initialUrl.workspace === 'syllabus',
+    decoder: initialUrl.workspace === 'decoder',
+    studio: initialUrl.workspace === 'studio',
   });
   const prefillSeqRef = useRef(0);
   const vaultJumpSeqRef = useRef(0);
@@ -80,6 +168,32 @@ export default function App() {
       prev[underlyingWorkspace] ? prev : { ...prev, [underlyingWorkspace]: true }
     );
   }, [showHero, underlyingWorkspace]);
+
+  // Sync browser Back / Forward navigation with URL query parameters
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseUrlParams();
+      if (!parsed.hasTab || !parsed.workspace) {
+        setShowHero(true);
+        setSelectedSyllabusTopicId(null);
+        return;
+      }
+      setShowHero(false);
+      if (parsed.workspace !== 'blitz') {
+        setLastStudyWorkspace(parsed.workspace);
+      }
+      setSelectedSyllabusTopicId(
+        parsed.workspace === 'syllabus' ? parsed.topicId : null
+      );
+      setState((prev) => ({
+        ...prev,
+        activeSubject: parsed.subject ?? prev.activeSubject,
+        activeWorkspace: parsed.workspace!,
+      }));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Global Cmd+K / Ctrl+K Spotlight shortcut
   useEffect(() => {
@@ -165,37 +279,121 @@ export default function App() {
     []
   );
 
-  const handleSelectSubject = useCallback((code: SubjectCode) => {
-    setState((prev) => ({ ...prev, activeSubject: code }));
-  }, []);
+  const handleSelectSubject = useCallback(
+    (code: SubjectCode) => {
+      setSelectedSyllabusTopicId(null);
+      if (!showHero && state.activeWorkspace === 'syllabus') {
+        pushAppUrl({
+          showHero: false,
+          workspace: 'syllabus',
+          subject: code,
+          topicId: null,
+        });
+      }
+      setState((prev) => ({ ...prev, activeSubject: code }));
+    },
+    [showHero, state.activeWorkspace]
+  );
 
   const handleGoHome = useCallback(() => {
     setShowHero(true);
+    setSelectedSyllabusTopicId(null);
+    pushAppUrl({
+      showHero: true,
+      workspace: state.activeWorkspace,
+      subject: state.activeSubject,
+      topicId: null,
+    });
+  }, [state.activeSubject, state.activeWorkspace]);
+
+  const handleSelectWorkspace = useCallback(
+    (ws: WorkspaceId) => {
+      setShowHero(false);
+      if (ws !== 'blitz') {
+        setLastStudyWorkspace(ws);
+      }
+      if (ws === 'syllabus') {
+        setSelectedSyllabusTopicId(null);
+      }
+      pushAppUrl({
+        showHero: false,
+        workspace: ws,
+        subject: state.activeSubject,
+        topicId: null,
+      });
+      setState((prev) => ({ ...prev, activeWorkspace: ws }));
+    },
+    [state.activeSubject]
+  );
+
+  const handleLaunchFromHero = useCallback(
+    (ws: WorkspaceId, files?: File[]) => {
+      setShowHero(false);
+      if (files && files.length > 0) {
+        setPendingPdfFiles(files);
+      }
+      if (ws !== 'blitz') {
+        setLastStudyWorkspace(ws);
+      }
+      setSelectedSyllabusTopicId(null);
+      pushAppUrl({
+        showHero: false,
+        workspace: ws,
+        subject: state.activeSubject,
+        topicId: null,
+      });
+      setState((prev) => ({ ...prev, activeWorkspace: ws }));
+    },
+    [state.activeSubject]
+  );
+
+  const handleOpenSyllabusTopic = useCallback((topicId: string) => {
+    const topic = getTopicById(topicId);
+    if (!topic) return;
+    setShowHero(false);
+    setLastStudyWorkspace('syllabus');
+    setSelectedSyllabusTopicId(topic.id);
+    pushAppUrl({
+      showHero: false,
+      workspace: 'syllabus',
+      subject: topic.subject,
+      topicId: topic.id,
+    });
+    setState((prev) => ({
+      ...prev,
+      activeSubject: topic.subject,
+      activeWorkspace: 'syllabus',
+    }));
   }, []);
 
-  const handleSelectWorkspace = useCallback((ws: WorkspaceId) => {
-    setShowHero(false);
-    if (ws !== 'blitz') {
-      setLastStudyWorkspace(ws);
-    }
-    setState((prev) => ({ ...prev, activeWorkspace: ws }));
-  }, []);
-
-  const handleLaunchFromHero = useCallback((ws: WorkspaceId, files?: File[]) => {
-    setShowHero(false);
-    if (files && files.length > 0) {
-      setPendingPdfFiles(files);
-    }
-    if (ws !== 'blitz') {
-      setLastStudyWorkspace(ws);
-    }
-    setState((prev) => ({ ...prev, activeWorkspace: ws }));
-  }, []);
+  const handleSelectSyllabusTopic = useCallback(
+    (topicId: string | null) => {
+      if (topicId === null) {
+        setSelectedSyllabusTopicId(null);
+        pushAppUrl({
+          showHero: false,
+          workspace: 'syllabus',
+          subject: state.activeSubject,
+          topicId: null,
+        });
+        return;
+      }
+      handleOpenSyllabusTopic(topicId);
+    },
+    [handleOpenSyllabusTopic, state.activeSubject]
+  );
 
   const handlePaletteExecute = useCallback(
     (action: PaletteAction) => {
       if (action.type === 'home') {
         setShowHero(true);
+        setSelectedSyllabusTopicId(null);
+        pushAppUrl({
+          showHero: true,
+          workspace: state.activeWorkspace,
+          subject: state.activeSubject,
+          topicId: null,
+        });
         return;
       }
       setShowHero(false);
@@ -203,12 +401,26 @@ export default function App() {
         if (action.workspace !== 'blitz') {
           setLastStudyWorkspace(action.workspace);
         }
+        setSelectedSyllabusTopicId(null);
+        pushAppUrl({
+          showHero: false,
+          workspace: action.workspace,
+          subject: state.activeSubject,
+          topicId: null,
+        });
         setState((prev) => ({ ...prev, activeWorkspace: action.workspace }));
         return;
       }
       if (action.type === 'topic') {
         setLastStudyWorkspace('vault');
+        setSelectedSyllabusTopicId(null);
         triggerVaultJump({ section: 'topicals', topicId: action.topicId });
+        pushAppUrl({
+          showHero: false,
+          workspace: 'vault',
+          subject: action.subject,
+          topicId: null,
+        });
         setState((prev) => ({
           ...prev,
           activeSubject: action.subject,
@@ -218,6 +430,12 @@ export default function App() {
       }
       if (action.type === 'pack') {
         setPackJump({ id: action.packId, req: Date.now() });
+        pushAppUrl({
+          showHero: false,
+          workspace: 'blitz',
+          subject: action.subject,
+          topicId: null,
+        });
         setState((prev) => ({
           ...prev,
           activeSubject: action.subject,
@@ -228,6 +446,12 @@ export default function App() {
       if (action.type === 'studio_drill') {
         setLastStudyWorkspace('studio');
         setDrillJump({ id: action.drill, req: Date.now() });
+        pushAppUrl({
+          showHero: false,
+          workspace: 'studio',
+          subject: state.activeSubject,
+          topicId: null,
+        });
         setState((prev) => ({ ...prev, activeWorkspace: 'studio' }));
         return;
       }
@@ -241,6 +465,12 @@ export default function App() {
           questionText: action.queryText,
           markSchemeText: '',
         });
+        pushAppUrl({
+          showHero: false,
+          workspace: 'decoder',
+          subject: action.subject || state.activeSubject,
+          topicId: null,
+        });
         setState((prev) => ({
           ...prev,
           activeSubject: action.subject || prev.activeSubject,
@@ -249,7 +479,7 @@ export default function App() {
         return;
       }
     },
-    [state.activeSubject, triggerDecoderPrefill, triggerVaultJump]
+    [state.activeSubject, state.activeWorkspace, triggerDecoderPrefill, triggerVaultJump]
   );
 
   const handleClearPendingPdfFiles = useCallback(() => {
@@ -302,6 +532,12 @@ export default function App() {
     (prefill: DecoderPrefill) => {
       setLastStudyWorkspace('decoder');
       triggerDecoderPrefill(prefill);
+      pushAppUrl({
+        showHero: false,
+        workspace: 'decoder',
+        subject: prefill.subject,
+        topicId: null,
+      });
       setState((prev) => ({
         ...prev,
         activeSubject: prefill.subject,
@@ -406,19 +642,32 @@ export default function App() {
   const handleOpenTopicalInVault = useCallback(
     (topicId: string) => {
       const topic = getTopicById(topicId);
+      const subject = topic ? topic.subject : state.activeSubject;
       setLastStudyWorkspace('vault');
       triggerVaultJump({ section: 'topicals', topicId });
+      pushAppUrl({
+        showHero: false,
+        workspace: 'vault',
+        subject,
+        topicId: null,
+      });
       setState((prev) => ({
         ...prev,
-        activeSubject: topic ? topic.subject : prev.activeSubject,
+        activeSubject: subject,
         activeWorkspace: 'vault',
       }));
     },
-    [triggerVaultJump]
+    [state.activeSubject, triggerVaultJump]
   );
 
   const handleLaunchCambrillionPack = useCallback((packId: string, subject: SubjectCode) => {
     setPackJump({ id: packId, req: Date.now() });
+    pushAppUrl({
+      showHero: false,
+      workspace: 'blitz',
+      subject,
+      topicId: null,
+    });
     setState((prev) => ({
       ...prev,
       activeSubject: subject,
@@ -428,10 +677,12 @@ export default function App() {
 
   return (
     <div
-      className={`relative min-h-[100dvh] overflow-x-hidden flex flex-col transition-colors duration-200 ${
+      className={`relative min-h-[100dvh] overflow-x-clip flex flex-col transition-colors duration-200 ${
         showHero
           ? 'bg-white text-[#1D1D1F] dark:bg-[#0D0D10] dark:text-[#F5F5F7]'
-          : 'lg:h-[100dvh] lg:overflow-hidden bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7]'
+          : underlyingWorkspace === 'syllabus'
+            ? 'bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7]'
+            : 'lg:h-[100dvh] lg:overflow-hidden bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7]'
       }`}
     >
       {/* Subtle luminous ambient depth mesh so Liquid Glass surfaces refract real color (skipped under Home showcase & opaque Cambrillion portal) */}
@@ -545,7 +796,7 @@ export default function App() {
                   onSaveLocalPdfScratchpad={handleSaveLocalPdfScratchpad}
                   onRecordWeakTopic={handleRecordDecoderResult}
                   onPaperCompleted={handlePaperCompleted}
-                  onLaunchCambrillionPack={handleLaunchCambrillionPack}
+                  onOpenSyllabusTopic={handleOpenSyllabusTopic}
                 />
               </div>
             )}
@@ -562,8 +813,9 @@ export default function App() {
               >
                 <SyllabusWorkspace
                   activeSubject={state.activeSubject}
-                  isActive={isSyllabusActive}
+                  selectedTopicId={selectedSyllabusTopicId}
                   onSelectSubject={handleSelectSubject}
+                  onSelectTopic={handleSelectSyllabusTopic}
                   onOpenDecoderPrefill={handleOpenDecoderPrefill}
                   onLaunchCambrillionPack={handleLaunchCambrillionPack}
                   onOpenTopicalInVault={handleOpenTopicalInVault}
@@ -620,8 +872,7 @@ export default function App() {
                   onAddCustomTool={handleAddCustomTool}
                   onDeleteCustomTool={handleDeleteCustomTool}
                   onOpenTopicalInVault={handleOpenTopicalInVault}
-                  onOpenDecoderPrefill={handleOpenDecoderPrefill}
-                  onLaunchCambrillionPack={handleLaunchCambrillionPack}
+                  onOpenSyllabusTopic={handleOpenSyllabusTopic}
                   onRecordSingleAttempt={handleRecordSingleAttempt}
                   onUpdateThresholdBest={handleUpdateThresholdBest}
                 />

@@ -42,6 +42,43 @@ export type ChemistryDiagramId =
   | 'a2-organic-synthesis-map'
   | 'nmr-chemical-shifts';
 
+export type PhysicsDiagramId =
+  | 'phys-vector-resolution'
+  | 'phys-motion-graphs'
+  | 'phys-projectile-path'
+  | 'phys-terminal-velocity'
+  | 'phys-moments-equilibrium'
+  | 'phys-hydrostatic-upthrust'
+  | 'phys-stress-strain-fx'
+  | 'phys-wave-phase-cro'
+  | 'phys-em-spectrum'
+  | 'phys-polarisation-malus'
+  | 'phys-stationary-wave'
+  | 'phys-double-slit-grating'
+  | 'phys-iv-characteristics'
+  | 'phys-emf-internal-resistance'
+  | 'phys-potential-divider'
+  | 'phys-alpha-scattering'
+  | 'phys-quark-decay'
+  | 'phys-a2-circular-motion'
+  | 'phys-a2-grav-field-potential'
+  | 'phys-a2-ideal-gas-pressure'
+  | 'phys-a2-shm-graphs'
+  | 'phys-a2-shm-energy'
+  | 'phys-a2-damping-resonance'
+  | 'phys-a2-electric-fields'
+  | 'phys-a2-capacitor-discharge'
+  | 'phys-a2-hall-velocity-selector'
+  | 'phys-a2-magnetic-fields-induction'
+  | 'phys-a2-ac-rectification'
+  | 'phys-a2-photoelectric-graph'
+  | 'phys-a2-energy-levels-spectra'
+  | 'phys-a2-binding-energy-curve'
+  | 'phys-a2-ultrasound-xray-pet'
+  | 'phys-a2-astro-wien-redshift';
+
+export type SyllabusDiagramId = ChemistryDiagramId | PhysicsDiagramId;
+
 export interface RevisionDefinition {
   term: string;
   text: string;
@@ -74,7 +111,7 @@ export interface SyllabusSubtopicNote {
     reagents: string;
     steps: RevisionMechanismStep[];
   };
-  diagramIds?: ChemistryDiagramId[];
+  diagramIds?: SyllabusDiagramId[];
 }
 
 export interface SyllabusTopic {

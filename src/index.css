@@ -114,6 +114,42 @@
   animation: lighthousePulse 3.5s ease-in-out infinite;
 }
 
+@keyframes logo-sheen-text {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+.hero-logo-sheen-overlay {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background-image: linear-gradient(
+    110deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.82) 50%,
+    transparent 58%
+  );
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: logo-sheen-text 2.2s cubic-bezier(0.25, 0.1, 0.25, 1) 0.25s 1 forwards;
+  will-change: background-position;
+}
+
+.dark .hero-logo-sheen-overlay {
+  background-image: linear-gradient(
+    110deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.96) 50%,
+    transparent 58%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee,
   .animate-float,
@@ -125,6 +161,10 @@
     stroke-dashoffset: 0 !important;
     transform: none !important;
     opacity: 1 !important;
+  }
+  .hero-logo-sheen-overlay {
+    animation: none !important;
+    opacity: 0 !important;
   }
 }
 
@@ -535,6 +575,10 @@
   .liquid-glass-floating-lens {
     transition: none !important;
   }
+  .hero-logo-sheen-overlay {
+    animation: none !important;
+    opacity: 0 !important;
+  }
 }
 
 /* Suppress thousands of simultaneous CSS color/surface transitions during light/dark theme toggle */
@@ -543,4 +587,6 @@
 .theme-switching *::after {
   transition: none !important;
 }
+
+
 

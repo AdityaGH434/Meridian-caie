@@ -17,7 +17,6 @@ import type {
   PastPaper,
   RecentLocalPdf,
   SubjectCode,
-  SyllabusTopic,
   VaultFilters,
 } from '../../types/caie';
 import {
@@ -26,7 +25,6 @@ import {
   filterPapers,
 } from '../../utils/caieLogic';
 import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
-import { SyllabusTopicDrawer } from '../syllabus/SyllabusTopicDrawer';
 import { SplitReaderModal } from './SplitReaderModal';
 import { LocalPdfWorkspace } from './LocalPdfWorkspace';
 import { PaperBankView } from './PaperBankView';
@@ -67,7 +65,7 @@ interface ResourceVaultProps {
     marksAvailable: number
   ) => void;
   onPaperCompleted?: (paperId: string) => void;
-  onLaunchCambrillionPack: (packId: string, subject: SubjectCode) => void;
+  onOpenSyllabusTopic: (topicId: string) => void;
 }
 
 const SUBJECT_ORDER: SubjectCode[] = ['9701', '9702', '9708', '9709'];
@@ -119,7 +117,7 @@ export const ResourceVault = memo(function ResourceVault({
   onSaveLocalPdfScratchpad,
   onRecordWeakTopic,
   onPaperCompleted,
-  onLaunchCambrillionPack,
+  onOpenSyllabusTopic,
 }: ResourceVaultProps) {
   const subjectMeta = SUBJECTS[activeSubject];
   const [vaultSection, setVaultSection] = useState<VaultSection>(
@@ -130,7 +128,6 @@ export const ResourceVault = memo(function ResourceVault({
         : jumpRequest?.section ?? 'paperbank'
   );
   const [topicalMode, setTopicalMode] = useState<'questions' | 'annotated'>('questions');
-  const [selectedSyllabusTopic, setSelectedSyllabusTopic] = useState<SyllabusTopic | null>(null);
   const [componentFilter, setComponentFilter] = useState('ALL');
   const [sessionFilter, setSessionFilter] = useState<'ALL' | ExamSession>('ALL');
   const [yearFilter, setYearFilter] = useState('ALL');
@@ -159,7 +156,6 @@ export const ResourceVault = memo(function ResourceVault({
     setPrevSubject(activeSubject);
     setComponentFilter('ALL');
     setTopicFilter('ALL');
-    setSelectedSyllabusTopic(null);
     setReaderState(null);
   }
 
@@ -178,7 +174,6 @@ export const ResourceVault = memo(function ResourceVault({
     if (jumpRequest.openLocalPdfModal) {
       setLocalPdfOpen(true);
     }
-    setSelectedSyllabusTopic(null);
   }, [jumpRequest]);
 
   // Open Local PDF modal immediately if files were handed off while Vault is already mounted
@@ -879,7 +874,7 @@ export const ResourceVault = memo(function ResourceVault({
                           <span>·</span>
                           <button
                             type="button"
-                            onClick={() => setSelectedSyllabusTopic(topic)}
+                            onClick={() => onOpenSyllabusTopic(topic.id)}
                             className="text-[#0071E3] dark:text-[#0A84FF] font-medium hover:underline cursor-pointer"
                           >
                             {topic.code} {topic.title}
@@ -955,19 +950,6 @@ export const ResourceVault = memo(function ResourceVault({
           }}
         />
       )}
-
-      <SyllabusTopicDrawer
-        topic={selectedSyllabusTopic}
-        isActive={isActive}
-        onClose={() => setSelectedSyllabusTopic(null)}
-        onSendToDecoder={onOpenDecoderPrefill}
-        onLaunchCambrillionPack={onLaunchCambrillionPack}
-        onFilterTopicals={(tid) => {
-          setTopicalMode('questions');
-          setTopicFilter(tid);
-          setVaultSection('topicals');
-        }}
-      />
     </div>
   );
 });

@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from 'react';
-import { AlertTriangle, BookOpen, ChevronDown, RotateCcw, Search } from 'lucide-react';
-import { SUBJECTS } from '../../data/subjects';
+import { ArrowRight, BookOpen, ChevronDown, RotateCcw, Search } from 'lucide-react';
+import { SUBJECTS, getTopicById } from '../../data/subjects';
 import type { SubjectCode, SyllabusTopic } from '../../types/caie';
 import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
 import { FormattedSciText } from '../ui/FormattedSciText';
@@ -8,12 +8,14 @@ import {
   LiquidGlassSegmentedControl,
   type SegmentedPillItem,
 } from '../ui/LiquidGlassSegmentedControl';
-import { SyllabusTopicDrawer } from './SyllabusTopicDrawer';
+import { SyllabusCardArt } from './SyllabusCardArt';
+import { SyllabusTopicPage } from './SyllabusTopicPage';
 
 interface SyllabusWorkspaceProps {
   activeSubject: SubjectCode;
-  isActive?: boolean;
+  selectedTopicId: string | null;
   onSelectSubject: (code: SubjectCode) => void;
+  onSelectTopic: (topicId: string | null) => void;
   onOpenDecoderPrefill: (prefill: DecoderPrefill) => void;
   onLaunchCambrillionPack: (packId: string, subject: SubjectCode) => void;
   onOpenTopicalInVault: (topicId: string) => void;
@@ -34,10 +36,18 @@ const SUBJECT_ITEMS: ReadonlyArray<SegmentedPillItem<SubjectCode>> = SUBJECT_ORD
   })
 );
 
+function buildSubtopicOverview(topic: SyllabusTopic): string {
+  const cleaned = topic.keySubtopics
+    .map((s) => s.replace(/^\d+(?:\.\d+)*\s*/, '').trim())
+    .filter(Boolean);
+  return cleaned.length > 0 ? cleaned.join(' · ') : topic.title;
+}
+
 export const SyllabusWorkspace = memo(function SyllabusWorkspace({
   activeSubject,
-  isActive = true,
+  selectedTopicId,
   onSelectSubject,
+  onSelectTopic,
   onOpenDecoderPrefill,
   onLaunchCambrillionPack,
   onOpenTopicalInVault,
@@ -46,15 +56,30 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
   const [searchQuery, setSearchQuery] = useState('');
   const [componentFilter, setComponentFilter] = useState('ALL');
   const [levelFilter, setLevelFilter] = useState<'ALL' | 'AS' | 'A2'>('ALL');
-  const [selectedTopic, setSelectedTopic] = useState<SyllabusTopic | null>(null);
   const [prevSubject, setPrevSubject] = useState<SubjectCode>(activeSubject);
 
   if (prevSubject !== activeSubject) {
     setPrevSubject(activeSubject);
     setComponentFilter('ALL');
     setLevelFilter('ALL');
-    setSelectedTopic(null);
   }
+
+  const selectedTopic = useMemo(() => {
+    if (!selectedTopicId) return null;
+    const found = getTopicById(selectedTopicId);
+    return found ?? null;
+  }, [selectedTopicId]);
+
+  const { prevTopic, nextTopic } = useMemo(() => {
+    if (!selectedTopic) return { prevTopic: null, nextTopic: null };
+    const list = SUBJECTS[selectedTopic.subject].topics;
+    const idx = list.findIndex((t) => t.id === selectedTopic.id);
+    if (idx === -1) return { prevTopic: null, nextTopic: null };
+    return {
+      prevTopic: idx > 0 ? list[idx - 1] : null,
+      nextTopic: idx < list.length - 1 ? list[idx + 1] : null,
+    };
+  }, [selectedTopic]);
 
   const filteredTopics = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -92,8 +117,23 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
     setSearchQuery('');
   };
 
+  if (selectedTopic) {
+    return (
+      <SyllabusTopicPage
+        topic={selectedTopic}
+        prevTopic={prevTopic}
+        nextTopic={nextTopic}
+        onBack={() => onSelectTopic(null)}
+        onSelectTopic={(t) => onSelectTopic(t.id)}
+        onSendToDecoder={onOpenDecoderPrefill}
+        onLaunchCambrillionPack={onLaunchCambrillionPack}
+        onOpenTopicalInVault={onOpenTopicalInVault}
+      />
+    );
+  }
+
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-3.5">
+    <div className="flex flex-col gap-5 pb-12 min-w-0">
       {/* 4-Subject Liquid Glass Floating-Lens Dock */}
       <div className="shrink-0">
         <LiquidGlassSegmentedControl
@@ -109,25 +149,27 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
         />
       </div>
 
-      {/* Compact Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5 shrink-0">
-        <div className="flex items-baseline gap-2.5 min-w-0">
-          <h1 className="font-display text-[24px] font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
-            {subjectMeta.code} {subjectMeta.name} Syllabus
-          </h1>
-          <span className="text-[13px] text-[#6E6E73] dark:text-[#98989D] tabular-nums whitespace-nowrap">
-            {filteredTopics.length} syllabus {filteredTopics.length === 1 ? 'chapter' : 'chapters'}
-          </span>
+      {/* Editorial Header Row */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-1 border-b border-black/[0.06] dark:border-white/[0.08]">
+        <div className="min-w-0 space-y-1">
+          <div className="flex items-baseline flex-wrap gap-x-3 gap-y-0.5">
+            <h1 className="font-serif text-[36px] sm:text-[44px] font-normal leading-[1.05] tracking-[-0.01em] text-[#1D1D1F] dark:text-[#F5F5F7]">
+              {subjectMeta.code} {subjectMeta.name}
+            </h1>
+            <span className="font-mono text-[12px] text-[#6E6E73] dark:text-[#98989D] tabular-nums whitespace-nowrap">
+              {filteredTopics.length} {filteredTopics.length === 1 ? 'chapter' : 'chapters'}
+            </span>
+          </div>
+          <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D]">
+            Revision notes, diagrams, examiner keywords &amp; report traps
+          </p>
         </div>
-        <span className="text-[12px] text-[#6E6E73] dark:text-[#98989D]">
-          Revision notes, diagrams, examiner keywords &amp; report traps
-        </span>
       </div>
 
       {/* Filter Bar */}
       <div className="apple-card rounded-[16px] px-3 py-2.5 shrink-0 space-y-2">
         <div className="flex flex-col md:flex-row md:items-center gap-2">
-          <div className="relative flex-1 min-w-[160px]">
+          <div className="relative flex-1 min-w-0">
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#8E8E93]" />
             <input
               type="text"
@@ -175,7 +217,7 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
 
         {/* Single-line scrollable AS/A2 filter strip */}
         <div
-          className="flex items-center justify-between gap-2 pt-1 border-t border-black/[0.05] dark:border-white/[0.07]"
+          className="flex items-center justify-between gap-2 pt-1.5 border-t border-black/[0.05] dark:border-white/[0.07]"
           role="group"
           aria-label="Filter syllabus by level"
         >
@@ -197,103 +239,101 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
               </button>
             ))}
             <span className="text-[11.5px] text-[#8E8E93] pl-2 whitespace-nowrap hidden sm:inline">
-              Select a chapter for revision notes &amp; diagrams, or jump to topical practice
+              Open any chapter for the full study page, or jump straight to topical practice
             </span>
           </div>
         </div>
       </div>
 
-      {/* Main Chapter Grid Card */}
-      <div className="apple-card flex-1 min-h-0 rounded-[20px] overflow-hidden flex flex-col">
-        {filteredTopics.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-10 text-center space-y-2">
-            <div className="text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-              No syllabus chapters match your filter
-            </div>
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="rounded-full bg-[#0071E3] px-4 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#0077ED] dark:bg-[#0A84FF] cursor-pointer"
-            >
-              Reset filters
-            </button>
+      {/* 3-Column Editorial Chapter Gallery */}
+      {filteredTopics.length === 0 ? (
+        <div className="apple-card rounded-[20px] flex flex-col items-center justify-center p-12 text-center space-y-3">
+          <div className="text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+            No syllabus chapters match your filter
           </div>
-        ) : (
-          <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
-              {filteredTopics.map((topic) => (
-                <article
-                  key={topic.id}
-                  className="group rounded-[18px] bg-white/72 dark:bg-white/[0.05] backdrop-blur-md border border-white/75 dark:border-white/[0.1] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.85),0_6px_18px_-8px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:-translate-y-0.5 hover:border-[#0071E3]/45 dark:hover:border-[#0A84FF]/50 hover:shadow-[0_12px_28px_-10px_rgba(0,0,0,0.12)] dark:hover:shadow-[0_12px_28px_rgba(0,0,0,0.4)] flex flex-col justify-between transition-all"
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="rounded-full bg-[#0071E3] px-4 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#0077ED] dark:bg-[#0A84FF] cursor-pointer"
+          >
+            Reset filters
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredTopics.map((topic) => {
+            const overview = buildSubtopicOverview(topic);
+            const hasRichNotes = Boolean(topic.revisionNotes && topic.revisionNotes.length > 0);
+            return (
+              <article
+                key={topic.id}
+                className="group rounded-[18px] overflow-hidden bg-white dark:bg-[#161618] border border-black/[0.07] dark:border-white/[0.09] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_20px_-8px_rgba(0,0,0,0.45)] hover:-translate-y-0.5 hover:border-[#0071E3]/40 dark:hover:border-[#0A84FF]/45 hover:shadow-[0_14px_30px_-14px_rgba(0,0,0,0.14)] dark:hover:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.65)] flex flex-col transition-all duration-200 min-w-0"
+              >
+                <button
+                  type="button"
+                  onClick={() => onSelectTopic(topic.id)}
+                  className="flex-1 flex flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0071E3] cursor-pointer min-w-0"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTopic(topic)}
-                    className="flex-1 text-left p-5 pb-3.5 space-y-2 rounded-t-[18px] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0071E3] cursor-pointer"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-[#1D1D1F] dark:text-white bg-black/[0.05] dark:bg-white/[0.1] px-2 py-0.5 rounded-full">
-                          {topic.code}
-                        </span>
-                        <span
-                          className={`font-semibold px-2 py-0.5 rounded-full ${
-                            topic.level === 'A2'
-                              ? 'bg-[#BF5AF2]/15 text-[#8944AB] dark:text-[#BF5AF2]'
-                              : 'bg-[#0071E3]/12 text-[#0071E3] dark:text-[#0A84FF]'
-                          }`}
-                        >
-                          {topic.level}
-                        </span>
-                      </div>
-                      <span className="inline-flex items-center gap-1 text-[#9A5B00] dark:text-[#FFD60A] font-medium tabular-nums">
-                        <AlertTriangle className="h-3 w-3" />
-                        {topic.examinerTraps.length}
+                  {/* 2-Tier SVG Card Art Header */}
+                  <div className="w-full h-36 bg-[#F4F4F5] dark:bg-zinc-900/90 border-b border-black/5 dark:border-white/5 overflow-hidden flex items-center justify-center p-3">
+                    <SyllabusCardArt topic={topic} />
+                  </div>
+
+                  {/* Card Editorial Body */}
+                  <div className="flex-1 w-full p-5 pb-4 flex flex-col gap-2 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`font-mono text-[11px] font-semibold tracking-wider uppercase ${
+                          topic.level === 'A2'
+                            ? 'text-[#7C3AED] dark:text-[#C4B5FD]'
+                            : 'text-[#0066CC] dark:text-[#64D2FF]'
+                        }`}
+                      >
+                        {topic.code} • {topic.level}
+                      </span>
+                      <span className="font-mono text-[11px] text-[#8E8E93] dark:text-[#98989D] truncate">
+                        {topic.paperComponents[0]}
+                        {topic.paperComponents.length > 1
+                          ? ` +${topic.paperComponents.length - 1}`
+                          : ''}
                       </span>
                     </div>
 
-                    <h2 className="font-display text-[14.5px] font-semibold leading-snug text-[#1D1D1F] dark:text-white group-hover:text-[#0071E3] dark:group-hover:text-[#0A84FF] transition-colors">
+                    <h2 className="font-serif text-[25px] font-normal leading-[1.15] tracking-[-0.005em] text-[#1D1D1F] dark:text-[#F5F5F7] group-hover:text-[#0071E3] dark:group-hover:text-[#64D2FF] transition-colors">
                       <FormattedSciText text={topic.title} />
                     </h2>
 
-                    <p className="text-[12.5px] leading-relaxed text-[#6E6E73] dark:text-[#98989D] line-clamp-2">
-                      <FormattedSciText text={topic.examinerTraps[0]} />
+                    <p className="text-[13px] leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6] line-clamp-2">
+                      <FormattedSciText text={overview} />
                     </p>
+                  </div>
+                </button>
+
+                {/* Bottom Action Row */}
+                <div className="flex items-center justify-between gap-3 px-5 py-3 border-t border-black/[0.06] dark:border-white/[0.07] bg-black/[0.015] dark:bg-white/[0.02]">
+                  <button
+                    type="button"
+                    onClick={() => onSelectTopic(topic.id)}
+                    className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:text-[#0071E3] dark:hover:text-[#64D2FF] transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:underline"
+                  >
+                    <BookOpen className="h-3.5 w-3.5 text-[#6E6E73] dark:text-[#98989D] shrink-0" />
+                    <span>{hasRichNotes ? 'Revision Notes' : 'Study Overview'}</span>
                   </button>
 
-                  <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-black/[0.05] dark:border-white/[0.07] text-[11px] text-[#6E6E73] dark:text-[#98989D]">
-                    <span className="inline-flex items-center gap-1 min-w-0">
-                      <BookOpen className="h-3 w-3 shrink-0" />
-                      <span className="truncate">{topic.paperComponents[0]}</span>
-                      {topic.paperComponents.length > 1 && (
-                        <span className="shrink-0 font-semibold text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
-                          +{topic.paperComponents.length - 1}
-                        </span>
-                      )}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onOpenTopicalInVault(topic.id)}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#0071E3]/10 dark:bg-[#0A84FF]/18 hover:bg-[#0071E3] hover:text-white dark:hover:bg-[#0A84FF] dark:hover:text-white px-2.5 py-1 text-[11.5px] font-semibold text-[#0071E3] dark:text-[#64D2FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
-                    >
-                      Practice Topic →
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      <SyllabusTopicDrawer
-        topic={selectedTopic}
-        isActive={isActive}
-        onClose={() => setSelectedTopic(null)}
-        onSendToDecoder={onOpenDecoderPrefill}
-        onLaunchCambrillionPack={onLaunchCambrillionPack}
-        onFilterTopicals={onOpenTopicalInVault}
-      />
+                  <button
+                    type="button"
+                    onClick={() => onOpenTopicalInVault(topic.id)}
+                    className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0071E3] dark:text-[#64D2FF] hover:text-[#0055B3] dark:hover:text-[#8EE0FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:underline"
+                  >
+                    <span>Practice Topic</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 });

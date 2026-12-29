@@ -95,10 +95,52 @@ export function MarkSchemeDecoder({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const msFileInputRef = useRef<HTMLInputElement | null>(null);
   const lastAppliedPrefillReqIdRef = useRef<number>(0);
+
+  // Separate custom Mark Scheme image state (never overwrites student working image)
+  const MAX_MS_FILE_BYTES = 10 * 1024 * 1024;
+  const [markSchemeImage, setMarkSchemeImage] = useState<{
+    dataUrl: string;
+    previewUrl: string;
+    mimeType: string;
+    sourceLabel: string;
+  } | null>(null);
+  const [msImageError, setMsImageError] = useState<string | null>(null);
+  const msPreviewUrlRef = useRef<string | null>(null);
+
+  const clearMarkSchemeImage = useCallback(() => {
+    if (msPreviewUrlRef.current) {
+      URL.revokeObjectURL(msPreviewUrlRef.current);
+      msPreviewUrlRef.current = null;
+    }
+    setMarkSchemeImage(null);
+    setMsImageError(null);
+    if (msFileInputRef.current) {
+      msFileInputRef.current.value = '';
+    }
+  }, []);
 
   // Analysis & Load menu state
   const [loading, setLoading] = useState(false);
+  const [loadingStepIndex, setLoadingStepIndex] = useState(0);
+  const loadingSteps = [
+    'Reading question & command words...',
+    'Checking mark-scheme points...',
+    'Auditing student working & keywords...',
+  ];
+
+  useEffect(() => {
+    if (!loading) {
+      setLoadingStepIndex(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      setLoadingStepIndex((prev) => (prev + 1) % loadingSteps.length);
+    }, 550);
+    return () => clearInterval(timer);
+  }, [loading, loadingSteps.length]);
+
   const [loadMenuOpen, setLoadMenuOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<DecoderAnalysis | null>(null);
@@ -116,6 +158,38 @@ export function MarkSchemeDecoder({
     setIsCameraReady(false);
   }, []);
 
+  const compressImageToJpeg = async (dataUrl: string, maxDim = 1280, quality = 0.78): Promise<string> => {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  };
+
   // Apply incoming prefill once per monotonic request ID (supports resending the exact same page twice without overwriting later edits on tab switches)
   useEffect(() => {
     if (!prefill || prefillRequestId <= 0) return;
@@ -132,15 +206,17 @@ export function MarkSchemeDecoder({
     setMarkSchemeText(prefill.markSchemeText);
     setShowCustomMs(Boolean(prefill.markSchemeText));
     setStudentAnswer(prefill.studentAnswer || '');
-    setCapturedImage(
-      prefill.imageDataUrl
-        ? {
-            dataUrl: prefill.imageDataUrl,
-            mimeType: prefill.imageMimeType || 'image/png',
-            sourceLabel: prefill.imageSourceLabel || 'PDF question crop',
-          }
-        : null
-    );
+    if (prefill.imageDataUrl) {
+      compressImageToJpeg(prefill.imageDataUrl, 1280, 0.78).then((compressed) => {
+        setCapturedImage({
+          dataUrl: compressed,
+          mimeType: 'image/jpeg',
+          sourceLabel: prefill.imageSourceLabel || 'PDF question crop',
+        });
+      });
+    } else {
+      setCapturedImage(null);
+    }
     setAnalysis(null);
     setErrorMsg(null);
     onClearPrefill();
@@ -158,6 +234,10 @@ export function MarkSchemeDecoder({
     return () => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
+      }
+      if (msPreviewUrlRef.current) {
+        URL.revokeObjectURL(msPreviewUrlRef.current);
+        msPreviewUrlRef.current = null;
       }
     };
   }, []);
@@ -199,9 +279,17 @@ export function MarkSchemeDecoder({
           videoRef.current.srcObject = stream;
           try {
             await videoRef.current.play();
-          } catch {}
+            setIsCameraReady(true);
+          } catch {
+            setIsCameraReady(true);
+          }
         }
       });
+      setTimeout(() => {
+        if (videoRef.current && videoRef.current.videoWidth > 0) {
+          setIsCameraReady(true);
+        }
+      }, 150);
     } catch {
       setCameraError(
         'Camera permission was denied or no camera was detected. Use Upload Photo to attach handwritten working.'
@@ -209,7 +297,7 @@ export function MarkSchemeDecoder({
     }
   };
 
-  const takeSnapshot = () => {
+  const takeSnapshot = async () => {
     const video = videoRef.current;
     if (!video) return;
     const canvas = document.createElement('canvas');
@@ -218,9 +306,10 @@ export function MarkSchemeDecoder({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    const rawDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+    const compressed = await compressImageToJpeg(rawDataUrl, 1280, 0.78);
     setCapturedImage({
-      dataUrl,
+      dataUrl: compressed,
       mimeType: 'image/jpeg',
       sourceLabel: 'Camera capture',
     });
@@ -235,17 +324,120 @@ export function MarkSchemeDecoder({
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       if (typeof reader.result === 'string') {
+        const compressed = await compressImageToJpeg(reader.result, 1280, 0.78);
         setCapturedImage({
-          dataUrl: reader.result,
-          mimeType: file.type,
+          dataUrl: compressed,
+          mimeType: 'image/jpeg',
           sourceLabel: file.name,
         });
         setErrorMsg(null);
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  const compressImageFileToJpeg = async (
+    file: File,
+    maxDim = 1280,
+    quality = 0.78
+  ): Promise<{ dataUrl: string; previewUrl: string; mimeType: string }> => {
+    const rawObjectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Could not decode image file.'));
+        el.src = rawObjectUrl;
+      });
+
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) {
+          h = Math.round((h * maxDim) / w);
+          w = maxDim;
+        } else {
+          w = Math.round((w * maxDim) / h);
+          h = maxDim;
+        }
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, w);
+      canvas.height = Math.max(1, h);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        throw new Error('Canvas compression unavailable.');
+      }
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', quality)
+      );
+      const previewUrl = blob ? URL.createObjectURL(blob) : dataUrl;
+      return { dataUrl, previewUrl, mimeType: 'image/jpeg' };
+    } finally {
+      URL.revokeObjectURL(rawObjectUrl);
+    }
+  };
+
+  const attachMarkSchemeImageFile = async (file: File, sourceLabel?: string) => {
+    if (!file.type.startsWith('image/')) {
+      setMsImageError('Please upload a valid image file (PNG, JPG, WEBP, or GIF).');
+      return;
+    }
+    if (file.type === 'image/svg+xml') {
+      setMsImageError('SVG files are not supported. Upload a PNG, JPG, or WEBP screenshot.');
+      return;
+    }
+    if (file.size > MAX_MS_FILE_BYTES) {
+      setMsImageError(
+        'Mark-scheme image exceeds the 10 MB limit. Please upload a smaller screenshot or photo.'
+      );
+      return;
+    }
+    try {
+      const compressed = await compressImageFileToJpeg(file, 1280, 0.78);
+      if (msPreviewUrlRef.current) {
+        URL.revokeObjectURL(msPreviewUrlRef.current);
+      }
+      msPreviewUrlRef.current = compressed.previewUrl.startsWith('blob:')
+        ? compressed.previewUrl
+        : null;
+      setMarkSchemeImage({
+        dataUrl: compressed.dataUrl,
+        previewUrl: compressed.previewUrl,
+        mimeType: compressed.mimeType,
+        sourceLabel: sourceLabel || file.name || 'Mark-scheme screenshot',
+      });
+      setMsImageError(null);
+    } catch {
+      setMsImageError('Could not read that mark-scheme image. Please try another file.');
+    }
+  };
+
+  const handleMsFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await attachMarkSchemeImageFile(file);
+    e.target.value = '';
+  };
+
+  const handleMsPaste = async (e: React.ClipboardEvent<HTMLDivElement>) => {
+    if (!showCustomMs) return;
+    const items = Array.from(e.clipboardData?.items ?? []);
+    const imageItem = items.find((item) => item.kind === 'file' && item.type.startsWith('image/'));
+    if (!imageItem) return;
+    const file = imageItem.getAsFile();
+    if (!file) return;
+    e.preventDefault();
+    e.stopPropagation();
+    await attachMarkSchemeImageFile(file, 'Pasted MS screenshot');
   };
 
   const handleGrade = async () => {
@@ -276,6 +468,14 @@ export function MarkSchemeDecoder({
           ...(marksAvailable != null ? { marksAvailable } : {}),
           imageBase64: capturedImage?.dataUrl,
           imageMimeType: capturedImage?.mimeType,
+          ...(markSchemeImage
+            ? {
+                markSchemeImage: {
+                  base64: markSchemeImage.dataUrl,
+                  mimeType: markSchemeImage.mimeType,
+                },
+              }
+            : {}),
           examinerTraps: selectedTopic?.examinerTraps ?? [],
           requiredKeywords: selectedTopic?.requiredKeywords ?? [],
         }),
@@ -460,8 +660,12 @@ export function MarkSchemeDecoder({
                   <span>Add Custom Mark Scheme +</span>
                 </button>
               ) : (
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
+                <div
+                  tabIndex={-1}
+                  onPaste={handleMsPaste}
+                  className="space-y-2 rounded-[14px] bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.09] p-3 focus:outline-none focus-within:ring-2 focus-within:ring-[#0071E3]/40 dark:focus-within:ring-[#0A84FF]/40"
+                >
+                  <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="decoder-ms"
                       className="block text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D]"
@@ -473,20 +677,79 @@ export function MarkSchemeDecoder({
                       onClick={() => {
                         setShowCustomMs(false);
                         setMarkSchemeText('');
+                        clearMarkSchemeImage();
                       }}
                       className="text-[11px] text-[#8E8E93] hover:text-[#FF3B30] cursor-pointer"
                     >
                       Remove
                     </button>
                   </div>
+
                   <textarea
                     id="decoder-ms"
                     rows={2}
                     value={markSchemeText}
                     onChange={(e) => setMarkSchemeText(e.target.value)}
-                    placeholder="Paste official M/A/B marking points..."
+                    placeholder="Paste official M/A/B marking points, or paste/upload a mark-scheme screenshot below..."
                     className="w-full resize-none rounded-[12px] bg-black/[0.035] dark:bg-white/[0.07] border border-black/[0.05] dark:border-white/[0.08] p-3 font-mono text-[11.5px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF]"
                   />
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => msFileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.05] dark:bg-white/[0.1] px-3 py-1.5 text-[11.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.09] dark:hover:bg-white/[0.16] transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>Upload MS Photo / Screenshot</span>
+                    </button>
+                    <input
+                      ref={msFileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleMsFileUpload}
+                      className="hidden"
+                    />
+                    <span className="text-[10.5px] text-[#8E8E93]">
+                      Paste image while focused here (max 10 MB)
+                    </span>
+                  </div>
+
+                  {msImageError && (
+                    <div
+                      role="alert"
+                      className="rounded-[10px] bg-[#FF3B30]/10 border border-[#FF3B30]/20 px-2.5 py-1.5 text-[11.5px] text-[#C62828] dark:text-[#FF6961] flex items-start gap-1.5"
+                    >
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                      <span>{msImageError}</span>
+                    </div>
+                  )}
+
+                  {markSchemeImage && (
+                    <div className="rounded-[10px] bg-white/70 dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/[0.1] p-2 flex items-center gap-2.5">
+                      <img
+                        src={markSchemeImage.previewUrl}
+                        alt="Attached custom mark scheme preview"
+                        className="h-12 w-12 object-contain bg-white border border-black/[0.08] dark:border-white/[0.12] rounded-[6px] shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
+                          {markSchemeImage.sourceLabel}
+                        </div>
+                        <div className="text-[10.5px] text-[#6E6E73] dark:text-[#98989D]">
+                          Authoritative mark-scheme image attached
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={clearMarkSchemeImage}
+                        aria-label="Remove mark-scheme image"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#8E8E93] hover:text-[#FF3B30] hover:bg-black/[0.05] dark:hover:bg-white/[0.1] cursor-pointer shrink-0"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -590,6 +853,7 @@ export function MarkSchemeDecoder({
                 setMarksAvailable(null);
                 setQuestionText('');
                 setMarkSchemeText('');
+                clearMarkSchemeImage();
                 setShowCustomMs(false);
                 setStudentAnswer('');
                 setCapturedImage(null);
@@ -634,7 +898,7 @@ export function MarkSchemeDecoder({
               <div className="flex-1 flex flex-col items-center justify-center text-center space-y-3 py-16">
                 <Loader2 className="h-8 w-8 animate-spin text-[#0071E3] dark:text-[#0A84FF]" />
                 <div className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  Principal Examiner is auditing your response...
+                  {loadingSteps[loadingStepIndex]}
                 </div>
                 <p className="text-[12px] text-[#6E6E73] dark:text-[#98989D] max-w-xs">
                   Checking M/A/B allocation, mandatory keywords, and common trap guard criteria.

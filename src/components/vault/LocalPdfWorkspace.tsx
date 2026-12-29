@@ -305,9 +305,17 @@ export function LocalPdfWorkspace({
           videoRef.current.srcObject = stream;
           try {
             await videoRef.current.play();
-          } catch {}
+            setIsCameraReady(true);
+          } catch {
+            setIsCameraReady(true);
+          }
         }
       });
+      setTimeout(() => {
+        if (videoRef.current && videoRef.current.videoWidth > 0) {
+          setIsCameraReady(true);
+        }
+      }, 150);
     } catch {
       setCameraError('Camera permission denied. Use Paste (⌘V) or Upload Crop instead.');
     }

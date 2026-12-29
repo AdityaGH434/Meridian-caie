@@ -1,6 +1,8 @@
 import type { SubjectCode, SyllabusTopic } from '../types/caie';
 import { CHEMISTRY_9701_AS_NOTES } from './chemistry-as-notes';
 import { CHEMISTRY_9701_A2_NOTES } from './chemistry-a2-notes';
+import { PHYSICS_9702_AS_NOTES } from './physics-as-notes';
+import { PHYSICS_9702_A2_NOTES } from './physics-a2-notes';
 
 const RAW_CAIE_SYLLABUS_9701: SyllabusTopic[] = [
   // ── AS Level (Topics 1–22) ─────────────────────────────────────────────────
@@ -967,7 +969,7 @@ const RAW_CAIE_SYLLABUS_9701: SyllabusTopic[] = [
   },
 ];
 
-export const CAIE_SYLLABUS_9702: SyllabusTopic[] = [
+const RAW_CAIE_SYLLABUS_9702: SyllabusTopic[] = [
   // ── AS Level (Topics 1–11) ─────────────────────────────────────────────────
   {
     id: '9702-1',
@@ -2580,6 +2582,16 @@ export const CAIE_SYLLABUS_9701: SyllabusTopic[] = RAW_CAIE_SYLLABUS_9701.map((t
   }
   if (topic.level === 'A2' && CHEMISTRY_9701_A2_NOTES[topic.id]) {
     return { ...topic, revisionNotes: CHEMISTRY_9701_A2_NOTES[topic.id] };
+  }
+  return topic;
+});
+
+export const CAIE_SYLLABUS_9702: SyllabusTopic[] = RAW_CAIE_SYLLABUS_9702.map((topic) => {
+  if (topic.level === 'AS' && PHYSICS_9702_AS_NOTES[topic.id]) {
+    return { ...topic, revisionNotes: PHYSICS_9702_AS_NOTES[topic.id] };
+  }
+  if (topic.level === 'A2' && PHYSICS_9702_A2_NOTES[topic.id]) {
+    return { ...topic, revisionNotes: PHYSICS_9702_A2_NOTES[topic.id] };
   }
   return topic;
 });

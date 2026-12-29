@@ -176,7 +176,7 @@ export function HeroLandingView({
       {/* Hero Section */}
       <section
         aria-labelledby="hero-title"
-        className="relative w-full min-h-[580px] md:min-h-[640px] flex flex-col items-center justify-center pt-20 pb-16 px-6 text-center z-10"
+        className="relative w-full min-h-[100svh] md:min-h-[640px] flex flex-col items-center justify-center pt-20 pb-16 px-6 text-center z-10"
       >
         <div className="max-w-4xl mx-auto flex flex-col items-center">
           {/* Status pill */}
@@ -197,9 +197,17 @@ export function HeroLandingView({
 
           <h1
             id="hero-title"
-            className="font-serif text-6xl sm:text-7xl md:text-8xl tracking-tight text-[#141414] dark:text-[#F5F5F7] leading-[0.96]"
+            className="font-serif text-6xl sm:text-7xl md:text-8xl tracking-tight text-[#141414] dark:text-[#D4D4D8] leading-[0.96]"
           >
-            Meridian CAIE
+            <span className="relative inline-block">
+              <span>Meridian CAIE</span>
+              <span
+                aria-hidden="true"
+                className="hero-logo-sheen-overlay pointer-events-none select-none absolute inset-0 overflow-hidden"
+              >
+                Meridian CAIE
+              </span>
+            </span>
           </h1>
           <p className="mt-4 text-xl sm:text-2xl font-normal text-[#141414]/80 dark:text-[#F5F5F7]/80 tracking-tight">
             Your A-Level study workspace.
@@ -452,7 +460,7 @@ export function HeroLandingView({
       </div>
 
       {/* Preserve existing full-width dawn-to-starlight CAMBRILLION showcase exactly as is */}
-      <div className="mt-16 w-full bg-[#000000] py-20 px-6 text-center text-white relative z-10 overflow-hidden border-t border-white/10">
+      <div className="mt-16 w-full bg-[#000000] py-20 px-6 text-center text-white relative z-10 overflow-hidden overflow-x-clip border-t border-white/10" style={{ willChange: 'opacity, transform', transform: 'translate3d(0,0,0)' }}>
         <div className="max-w-4xl mx-auto flex flex-col items-center">
           <span className="font-mono text-xs uppercase tracking-widest text-[#FF9F0A] font-bold mb-3">
             Odyssey Challenge Mode
@@ -482,7 +490,7 @@ export function HeroLandingView({
       </div>
 
       {/* Editorial Footer with oversized MERIDIAN watermark & 4-column link grid */}
-      <footer className="relative w-full bg-[#141414] text-white pt-20 pb-12 px-6 overflow-hidden border-t border-white/10">
+      <footer className="relative w-full bg-[#141414] text-white pt-20 pb-12 px-6 overflow-hidden overflow-x-clip border-t border-white/10">
         {/* Massive edge-to-edge faint MERIDIAN watermark */}
         <div
           aria-hidden="true"
