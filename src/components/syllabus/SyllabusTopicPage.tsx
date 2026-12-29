@@ -19,7 +19,7 @@ import type {
   SyllabusTopic,
 } from '../../types/caie';
 import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
-import { FormattedSciText } from '../ui/FormattedSciText';
+import { RichMathText } from '../ui/RichMathText';
 import { ChemistryDiagram } from './ChemistryDiagrams';
 import { EconomicsDiagram } from './EconomicsDiagrams';
 import { PhysicsDiagram } from './PhysicsDiagrams';
@@ -27,7 +27,7 @@ import { PhysicsDiagram } from './PhysicsDiagrams';
 function renderHighlightedDefinition(text: string, keywords: string[]) {
   const cleanKeywords = [...new Set(keywords.filter(Boolean))].sort((a, b) => b.length - a.length);
   if (cleanKeywords.length === 0) {
-    return <FormattedSciText text={text} />;
+    return <RichMathText text={text} />;
   }
   const escaped = cleanKeywords.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const regex = new RegExp(`(${escaped.join('|')})`, 'gi');
@@ -42,10 +42,10 @@ function renderHighlightedDefinition(text: string, keywords: string[]) {
             key={idx}
             className="rounded-[4px] bg-[#0071E3]/12 dark:bg-[#0A84FF]/22 px-1 py-px font-semibold text-[#0058B0] dark:text-[#7DC4FF]"
           >
-            <FormattedSciText text={part} />
+            <RichMathText text={part} />
           </mark>
         ) : (
-          <FormattedSciText key={idx} text={part} />
+          <RichMathText key={idx} text={part} />
         )
       )}
     </>
@@ -248,7 +248,7 @@ export function SyllabusTopicPage({
         </div>
 
         <h1 className="font-serif text-[38px] sm:text-[48px] leading-[1.05] font-normal tracking-[-0.01em] text-[#1D1D1F] dark:text-[#F5F5F7]">
-          <FormattedSciText text={topic.title} />
+          <RichMathText text={topic.title} />
         </h1>
       </header>
 
@@ -292,7 +292,7 @@ export function SyllabusTopicPage({
                             {note.code}
                           </span>
                           <h2 className="font-serif text-[24px] sm:text-[26px] font-normal leading-snug text-[#1D1D1F] dark:text-[#F5F5F7]">
-                            <FormattedSciText text={note.title} />
+                            <RichMathText text={note.title} />
                           </h2>
                         </div>
                         <ChevronDown
@@ -306,7 +306,7 @@ export function SyllabusTopicPage({
                         <div className="px-5 pb-6 pt-3 space-y-5 border-t border-black/[0.06] dark:border-white/[0.08]">
                           {note.summary && (
                             <p className="text-[14.5px] leading-relaxed text-[#3A3A3C] dark:text-[#D1D1D6]">
-                              <FormattedSciText text={note.summary} />
+                              <RichMathText text={note.summary} />
                             </p>
                           )}
 
@@ -322,7 +322,7 @@ export function SyllabusTopicPage({
                                     className="rounded-[12px] border border-[#0071E3]/20 dark:border-[#0A84FF]/25 bg-[#0071E3]/[0.045] dark:bg-[#0A84FF]/[0.08] p-4 space-y-1.5"
                                   >
                                     <p className="text-[13px] font-semibold text-[#0058B0] dark:text-[#7DC4FF]">
-                                      <FormattedSciText text={def.term} />
+                                      <RichMathText text={def.term} />
                                     </p>
                                     <p className="text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7]">
                                       {renderHighlightedDefinition(def.text, def.keywords)}
@@ -346,15 +346,15 @@ export function SyllabusTopicPage({
                                   >
                                     <div className="min-w-0">
                                       <span className="text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D] block">
-                                        <FormattedSciText text={eq.label} />
+                                        <RichMathText text={eq.label} />
                                       </span>
                                       <span className="font-mono text-[13.5px] font-semibold text-[#1D1D1F] dark:text-white break-words">
-                                        <FormattedSciText text={eq.expr} />
+                                        <RichMathText text={eq.expr} />
                                       </span>
                                     </div>
                                     {eq.note && (
                                       <span className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] sm:text-right sm:max-w-[260px]">
-                                        <FormattedSciText text={eq.note} />
+                                        <RichMathText text={eq.note} />
                                       </span>
                                     )}
                                   </div>
@@ -367,7 +367,7 @@ export function SyllabusTopicPage({
                             <div className="space-y-2">
                               {note.table.caption && (
                                 <p className="text-[12px] font-semibold text-[#6E6E73] dark:text-[#98989D]">
-                                  <FormattedSciText text={note.table.caption} />
+                                  <RichMathText text={note.table.caption} />
                                 </p>
                               )}
                               <div className="overflow-x-auto rounded-[12px] border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-zinc-950/80">
@@ -379,7 +379,7 @@ export function SyllabusTopicPage({
                                           key={`${note.code}-hdr-${hIdx}-${h}`}
                                           className="px-3.5 py-2.5 font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-nowrap"
                                         >
-                                          <FormattedSciText text={h} />
+                                          <RichMathText text={h} />
                                         </th>
                                       ))}
                                     </tr>
@@ -396,7 +396,7 @@ export function SyllabusTopicPage({
                                                 : 'text-[#3A3A3C] dark:text-[#D1D1D6]'
                                             }`}
                                           >
-                                            <FormattedSciText text={cell} />
+                                            <RichMathText text={cell} />
                                           </td>
                                         ))}
                                       </tr>
@@ -411,10 +411,10 @@ export function SyllabusTopicPage({
                             <div className="space-y-2.5">
                               <div className="flex flex-wrap items-baseline justify-between gap-2">
                                 <h3 className="text-[12px] font-semibold text-[#7E22CE] dark:text-[#D8B4FE]">
-                                  Mechanism · <FormattedSciText text={note.mechanism.name} />
+                                  Mechanism · <RichMathText text={note.mechanism.name} />
                                 </h3>
                                 <span className="text-[12px] font-mono text-[#6E6E73] dark:text-[#A1A1A6]">
-                                  <FormattedSciText text={note.mechanism.reagents} />
+                                  <RichMathText text={note.mechanism.reagents} />
                                 </span>
                               </div>
                               <div className="space-y-2">
@@ -424,22 +424,22 @@ export function SyllabusTopicPage({
                                     className="rounded-[12px] border border-[#BF5AF2]/25 dark:border-[#BF5AF2]/30 bg-[#BF5AF2]/[0.05] dark:bg-[#BF5AF2]/[0.09] p-3.5 space-y-1"
                                   >
                                     <p className="text-[12.5px] font-semibold text-[#7E22CE] dark:text-[#D8B4FE]">
-                                      <FormattedSciText text={step.title} />
+                                      <RichMathText text={step.title} />
                                     </p>
                                     {step.equation && (
                                       <p className="font-mono text-[13px] font-medium text-[#1D1D1F] dark:text-white">
-                                        <FormattedSciText text={step.equation} />
+                                        <RichMathText text={step.equation} />
                                       </p>
                                     )}
                                     <p className="text-[13.5px] leading-relaxed text-[#3A3A3C] dark:text-[#E5E5EA]">
-                                      <FormattedSciText text={step.detail} />
+                                      <RichMathText text={step.detail} />
                                     </p>
                                     {step.dipolesAndArrows && (
                                       <p className="text-[12.5px] leading-snug text-[#6E6E73] dark:text-[#A1A1A6] pt-0.5">
                                         <span className="font-semibold text-[#7E22CE] dark:text-[#D8B4FE]">
                                           Dipoles &amp; arrows:{' '}
                                         </span>
-                                        <FormattedSciText text={step.dipolesAndArrows} />
+                                        <RichMathText text={step.dipolesAndArrows} />
                                       </p>
                                     )}
                                   </div>
@@ -449,13 +449,40 @@ export function SyllabusTopicPage({
                           )}
 
                           {note.points && note.points.length > 0 && (
-                            <ul className="space-y-2 pl-5 list-disc marker:text-[#0071E3] dark:marker:text-[#0A84FF] text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7]">
-                              {note.points.map((pt, idx) => (
-                                <li key={`${note.code}-pt-${idx}`}>
-                                  <FormattedSciText text={pt} />
-                                </li>
-                              ))}
-                            </ul>
+                            <div className="space-y-3">
+                              {note.points.map((pt, idx) => {
+                                const semMatch = pt.match(
+                                  /^(chain of analysis|evaluation trigger|examiner trap|formula|key equation|condition|assumption|implication|significance):\s*(.*)$/i
+                                );
+                                if (semMatch) {
+                                  const prefix = semMatch[1];
+                                  const body = semMatch[2];
+                                  return (
+                                    <div
+                                      key={`${note.code}-pt-${idx}`}
+                                      className="border-l-2 border-[#0071E3] dark:border-[#0A84FF] pl-3.5 py-2 my-2.5 bg-black/[0.015] dark:bg-white/[0.02] rounded-r-xl space-y-1"
+                                    >
+                                      <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-[#0058B0] dark:text-[#7DC4FF] bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 px-2 py-0.5 rounded">
+                                        {prefix}
+                                      </span>
+                                      <p className="text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                        <RichMathText text={body} />
+                                      </p>
+                                    </div>
+                                  );
+                                }
+                                return (
+                                  <ul
+                                    key={`${note.code}-pt-${idx}`}
+                                    className="pl-5 list-disc marker:text-[#0071E3] dark:marker:text-[#0A84FF] text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7]"
+                                  >
+                                    <li>
+                                      <RichMathText text={pt} />
+                                    </li>
+                                  </ul>
+                                );
+                              })}
+                            </div>
                           )}
 
                           {note.diagramIds && note.diagramIds.length > 0 && (
@@ -504,7 +531,7 @@ export function SyllabusTopicPage({
                     key={sub}
                     className="py-3 text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7]"
                   >
-                    <FormattedSciText text={sub} />
+                    <RichMathText text={sub} />
                   </li>
                 ))}
               </ul>
@@ -615,7 +642,7 @@ export function SyllabusTopicPage({
                         {note.code}
                       </span>
                       <span className="font-serif text-[15px] leading-snug min-w-0">
-                        <FormattedSciText text={note.title} />
+                        <RichMathText text={note.title} />
                       </span>
                     </button>
                   );
@@ -626,7 +653,7 @@ export function SyllabusTopicPage({
                 {topic.keySubtopics.map((sub) => (
                   <li key={sub} className="py-2 first:pt-0 last:pb-0">
                     <span className="block font-serif text-[15px] leading-snug text-[#3A3A3C] dark:text-[#D1D1D6]">
-                      <FormattedSciText text={sub} />
+                      <RichMathText text={sub} />
                     </span>
                   </li>
                 ))}
@@ -648,7 +675,7 @@ export function SyllabusTopicPage({
                       ·
                     </span>
                   )}
-                  <FormattedSciText text={kw} />
+                  <RichMathText text={kw} />
                 </span>
               ))}
             </p>
@@ -666,7 +693,7 @@ export function SyllabusTopicPage({
                   key={`${topic.id}-trap-${idx}`}
                   className="pt-2.5 first:pt-0 text-[12.5px] leading-relaxed text-[#3A3A3C] dark:text-[#F5F5F7]"
                 >
-                  <FormattedSciText text={trap} />
+                  <RichMathText text={trap} />
                 </li>
               ))}
             </ul>

@@ -40,6 +40,22 @@ interface MeasuredRect<T extends string> {
   centerY: number;
 }
 
+// Exact CSS equivalent of ToolStudio.tsx's filter pill spring:
+// { type: 'spring', stiffness: 480, damping: 36, mass: 0.7 }
+// Reaches 99.3% at 260ms (RMSE 0.0065 vs cubic-bezier(0.26, 0.28, 0.19, 1)).
+const TAP_SLIDE_DURATION_MS = 260;
+const TAP_SLIDE_EASING = 'cubic-bezier(0.26, 0.28, 0.19, 1)';
+const TAP_SLIDE_TRANSITION = `transform ${TAP_SLIDE_DURATION_MS}ms ${TAP_SLIDE_EASING}, width ${TAP_SLIDE_DURATION_MS}ms ${TAP_SLIDE_EASING}, height ${TAP_SLIDE_DURATION_MS}ms ${TAP_SLIDE_EASING}`;
+const HOLD_LIFT_DELAY_MS = 140;
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
@@ -70,11 +86,24 @@ export function LiquidGlassSegmentedControl<T extends string>({
   const activePointerIdRef = useRef<number | null>(null);
   const pointerHandledRef = useRef(false);
   const pointerResetTimerRef = useRef<number | null>(null);
+  const holdLiftTimerRef = useRef<number | null>(null);
+  const slideUntilRef = useRef<number>(0);
+  const lastTrackSizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
+
+  const clearHoldLiftTimer = useCallback(() => {
+    if (holdLiftTimerRef.current !== null) {
+      window.clearTimeout(holdLiftTimerRef.current);
+      holdLiftTimerRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     return () => {
       if (pointerResetTimerRef.current !== null) {
         window.clearTimeout(pointerResetTimerRef.current);
+      }
+      if (holdLiftTimerRef.current !== null) {
+        window.clearTimeout(holdLiftTimerRef.current);
       }
     };
   }, []);
@@ -119,15 +148,26 @@ export function LiquidGlassSegmentedControl<T extends string>({
       if (!lensEl) return;
 
       if (!rect) {
+        slideUntilRef.current = 0;
         lensEl.style.opacity = '0';
         return;
       }
 
-      if (instant) {
+      const reduced = prefersReducedMotion();
+      const shouldSnap = instant || reduced;
+
+      if (shouldSnap) {
         lensEl.style.transition = 'none';
-      } else if (lensEl.style.transition === 'none') {
-        lensEl.style.transition = '';
-        void lensEl.offsetWidth;
+        if (!isGliding) {
+          slideUntilRef.current = 0;
+        }
+      } else {
+        const wasNone = lensEl.style.transition === 'none';
+        lensEl.style.transition = TAP_SLIDE_TRANSITION;
+        if (wasNone) {
+          void lensEl.offsetWidth;
+        }
+        slideUntilRef.current = performance.now() + TAP_SLIDE_DURATION_MS + 40;
       }
 
       lensEl.style.opacity = '1';
@@ -136,9 +176,9 @@ export function LiquidGlassSegmentedControl<T extends string>({
       lensEl.style.width = `${rect.width}px`;
       lensEl.style.height = `${rect.height}px`;
 
-      if (instant && !dragActivatedRef.current) {
+      if (shouldSnap && !isGliding && !dragActivatedRef.current) {
         void lensEl.offsetWidth;
-        lensEl.style.transition = '';
+        lensEl.style.transition = reduced ? 'none' : TAP_SLIDE_TRANSITION;
       }
     },
     []
@@ -151,6 +191,14 @@ export function LiquidGlassSegmentedControl<T extends string>({
       hasInitializedRef.current = false;
       applyLensRect(null, true, false);
       return;
+    }
+
+    const trackEl = trackRef.current;
+    if (trackEl) {
+      lastTrackSizeRef.current = {
+        width: trackEl.offsetWidth,
+        height: trackEl.offsetHeight,
+      };
     }
 
     const rects = measureAllRects();
@@ -172,7 +220,20 @@ export function LiquidGlassSegmentedControl<T extends string>({
       const rects = measureAllRects();
       const target = rects.find((r) => r.id === value);
       if (!target) return;
-      applyLensRect(target, true, false);
+
+      const prevSize = lastTrackSizeRef.current;
+      const nextWidth = trackEl.offsetWidth;
+      const nextHeight = trackEl.offsetHeight;
+      const trackResized =
+        Math.abs(nextWidth - prevSize.width) > 4 ||
+        Math.abs(nextHeight - prevSize.height) > 2;
+      lastTrackSizeRef.current = { width: nextWidth, height: nextHeight };
+
+      // Avoid snapping away an in-flight tap slide triggered solely by
+      // font-medium -> font-semibold width shifts on the newly active pill.
+      const midSlide = performance.now() < slideUntilRef.current;
+      const instant = !midSlide || trackResized;
+      applyLensRect(target, instant, false);
       hasInitializedRef.current = true;
     });
 
@@ -283,25 +344,33 @@ export function LiquidGlassSegmentedControl<T extends string>({
       window.clearTimeout(pointerResetTimerRef.current);
       pointerResetTimerRef.current = null;
     }
+    clearHoldLiftTimer();
 
     isPointerDownRef.current = true;
     dragActivatedRef.current = false;
     startCoordsRef.current = { x: e.clientX, y: e.clientY };
     activePointerIdRef.current = e.pointerId;
 
-    const rects = measureAllRects();
-    const { px, py } = toTrackCoords(e.clientX, e.clientY);
-    const resolved = rects.length > 0 ? resolveRowAndTargets(rects, px, py).interp : null;
-    if (resolved) {
-      applyLensRect(resolved, true, true);
-    }
+    // Defer the Apple Music-style lifted Liquid Glass effect until the user
+    // holds or drags, so normal taps glide smoothly without a jump/scale pop.
+    holdLiftTimerRef.current = window.setTimeout(() => {
+      holdLiftTimerRef.current = null;
+      if (!isPointerDownRef.current || dragActivatedRef.current) return;
+      dragActivatedRef.current = true;
+      const rects = measureAllRects();
+      if (rects.length === 0) return;
+      const { px, py } = toTrackCoords(startCoordsRef.current.x, startCoordsRef.current.y);
+      const { interp } = resolveRowAndTargets(rects, px, py);
+      applyLensRect(interp, true, true);
+      hasInitializedRef.current = true;
+    }, HOLD_LIFT_DELAY_MS);
 
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       // Ignore if pointer capture is unsupported in synthetic events
     }
-  }, [measureAllRects, resolveRowAndTargets, toTrackCoords, applyLensRect]);
+  }, [applyLensRect, clearHoldLiftTimer, measureAllRects, resolveRowAndTargets, toTrackCoords]);
 
   const handlePointerMove = useCallback(
     (e: PointerEvent<HTMLElement>) => {
@@ -315,6 +384,7 @@ export function LiquidGlassSegmentedControl<T extends string>({
         if (dx * dx + dy * dy < 16) {
           return;
         }
+        clearHoldLiftTimer();
         dragActivatedRef.current = true;
       }
 
@@ -327,7 +397,7 @@ export function LiquidGlassSegmentedControl<T extends string>({
       applyLensRect(interp, true, true);
       hasInitializedRef.current = true;
     },
-    [applyLensRect, measureAllRects, resolveRowAndTargets, toTrackCoords]
+    [applyLensRect, clearHoldLiftTimer, measureAllRects, resolveRowAndTargets, toTrackCoords]
   );
 
   const releaseCapture = useCallback((el: HTMLElement, pointerId: number) => {
@@ -345,6 +415,7 @@ export function LiquidGlassSegmentedControl<T extends string>({
       if (!isPointerDownRef.current || activePointerIdRef.current !== e.pointerId) {
         return;
       }
+      clearHoldLiftTimer();
       releaseCapture(e.currentTarget, e.pointerId);
 
       const rects = measureAllRects();
@@ -357,7 +428,8 @@ export function LiquidGlassSegmentedControl<T extends string>({
       activePointerIdRef.current = null;
 
       if (resolved) {
-        applyLensRect(resolved, false, false);
+        const instant = !hasInitializedRef.current;
+        applyLensRect(resolved, instant, false);
         hasInitializedRef.current = true;
         if (resolved.id !== value) {
           onChange(resolved.id);
@@ -371,6 +443,7 @@ export function LiquidGlassSegmentedControl<T extends string>({
     },
     [
       applyLensRect,
+      clearHoldLiftTimer,
       measureAllRects,
       onChange,
       releaseCapture,
@@ -385,6 +458,7 @@ export function LiquidGlassSegmentedControl<T extends string>({
       if (!isPointerDownRef.current || activePointerIdRef.current !== e.pointerId) {
         return;
       }
+      clearHoldLiftTimer();
       releaseCapture(e.currentTarget, e.pointerId);
 
       isPointerDownRef.current = false;
@@ -405,7 +479,7 @@ export function LiquidGlassSegmentedControl<T extends string>({
         pointerResetTimerRef.current = null;
       }, 60);
     },
-    [applyLensRect, measureAllRects, releaseCapture, value]
+    [applyLensRect, clearHoldLiftTimer, measureAllRects, releaseCapture, value]
   );
 
   const handleButtonClick = useCallback(

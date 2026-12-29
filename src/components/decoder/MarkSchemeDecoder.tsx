@@ -260,41 +260,123 @@ export function MarkSchemeDecoder({
     };
   }, [isActive, loadMenuOpen]);
 
-  const openCamera = async () => {
+  // Bulletproof Camera Stream & <video> Readiness
+  useEffect(() => {
+    if (!cameraOpen || !isActive) {
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+      }
+      setIsCameraReady(false);
+      return;
+    }
+
+    let cancelled = false;
+    let pollInterval: number | null = null;
+    let fallbackTimer: number | null = null;
+
+    setCameraError(null);
+    setIsCameraReady(false);
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Camera access is not supported in this browser. Use Upload Photo instead.');
+      setCameraOpen(false);
+      return;
+    }
+
+    navigator.mediaDevices
+      .getUserMedia({
+        video: { facingMode: 'environment' },
+        audio: false,
+      })
+      .then(async (stream) => {
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+
+        const video = videoRef.current;
+        if (video) {
+          video.srcObject = stream;
+          try {
+            await video.play();
+          } catch {
+            // Autoplay catch
+          }
+        }
+
+        const checkReady = () => {
+          if (cancelled) return;
+          const v = videoRef.current;
+          if (v) {
+            if (!v.srcObject && streamRef.current) {
+              v.srcObject = streamRef.current;
+              v.play().catch(() => {});
+            }
+            if (v.readyState >= 2 || v.videoWidth > 0) {
+              setIsCameraReady(true);
+              if (pollInterval !== null) {
+                window.clearInterval(pollInterval);
+                pollInterval = null;
+              }
+            }
+          }
+        };
+
+        checkReady();
+        pollInterval = window.setInterval(checkReady, 120);
+
+        fallbackTimer = window.setTimeout(() => {
+          if (!cancelled) {
+            setIsCameraReady(true);
+            if (pollInterval !== null) {
+              window.clearInterval(pollInterval);
+              pollInterval = null;
+            }
+          }
+        }, 2500);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setCameraError(
+          'Camera permission was denied or no camera was detected. Use Upload Photo to attach handwritten working.'
+        );
+        setIsCameraReady(false);
+      });
+
+    return () => {
+      cancelled = true;
+      if (pollInterval !== null) {
+        window.clearInterval(pollInterval);
+        pollInterval = null;
+      }
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+      }
+      setIsCameraReady(false);
+    };
+  }, [cameraOpen, isActive]);
+
+  const openCamera = () => {
     setCameraError(null);
     setIsCameraReady(false);
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError('Camera access is not supported in this browser. Use Upload Photo instead.');
       return;
     }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-        audio: false,
-      });
-      streamRef.current = stream;
-      setCameraOpen(true);
-      requestAnimationFrame(async () => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          try {
-            await videoRef.current.play();
-            setIsCameraReady(true);
-          } catch {
-            setIsCameraReady(true);
-          }
-        }
-      });
-      setTimeout(() => {
-        if (videoRef.current && videoRef.current.videoWidth > 0) {
-          setIsCameraReady(true);
-        }
-      }, 150);
-    } catch {
-      setCameraError(
-        'Camera permission was denied or no camera was detected. Use Upload Photo to attach handwritten working.'
-      );
-    }
+    setCameraOpen(true);
   };
 
   const takeSnapshot = async () => {
@@ -1101,13 +1183,23 @@ export function MarkSchemeDecoder({
                 muted
                 autoPlay
                 onLoadedMetadata={() => setIsCameraReady(true)}
+                onCanPlay={() => setIsCameraReady(true)}
                 onPlaying={() => setIsCameraReady(true)}
                 className="h-full w-full object-cover"
               />
               {!isCameraReady && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 text-white text-[13px] gap-2">
-                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  <span>Starting camera...</span>
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 text-white text-[13px] gap-2 p-4 text-center">
+                  {cameraError ? (
+                    <div className="flex flex-col items-center gap-2 text-rose-300">
+                      <AlertTriangle className="h-6 w-6 text-rose-400" />
+                      <span className="text-[12.5px] max-w-sm">{cameraError}</span>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      <span>Starting camera...</span>
+                    </>
+                  )}
                 </div>
               )}
             </div>
