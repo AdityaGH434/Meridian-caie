@@ -17,6 +17,22 @@ export const TOPICAL_COMPONENTS: readonly TopicalComponentTag[] = [
   'P5',
   'P6',
 ];
+export const SUBJECT_TOPICAL_COMPONENTS: Record<
+  SubjectCode,
+  readonly TopicalComponentTag[]
+> = {
+  '9701': ['P1 MCQ', 'P2', 'P4', 'P5'],
+  '9702': ['P1 MCQ', 'P2', 'P4', 'P5'],
+  '9708': ['P1 MCQ', 'P2', 'P3', 'P4'],
+  '9709': ['P1 MCQ', 'P2', 'P3', 'P4', 'P5', 'P6'],
+};
+
+export function getSubjectTopicalComponents(
+  subject: SubjectCode
+): readonly TopicalComponentTag[] {
+  return SUBJECT_TOPICAL_COMPONENTS[subject] ?? TOPICAL_COMPONENTS;
+}
+
 export const TOPICAL_COUNT_PRESETS: readonly number[] = [5, 10, 15, 25];
 export const TOPICAL_RETENTION_STORAGE_KEY = 'meridian_topical_retention_v1';
 export const TOPICALS_CDN_BASE =
@@ -31,6 +47,7 @@ export interface TopicalQuestionEntry {
   chapterIds: string[];
   level?: 'AS' | 'A2';
   paperCode: string;
+  paper?: string;
   component: TopicalComponentTag;
   year: number;
   session?: string;
@@ -117,8 +134,49 @@ export function getComponentDisplayLabel(
   tag: TopicalComponentTag,
   subject: SubjectCode
 ): string {
-  if (tag === 'P1 MCQ' && subject === '9709') return 'P1 Pure';
+  if (subject === '9709' && tag === 'P1 MCQ') return 'P1';
+  if (subject === '9708' && tag === 'P3') return 'P3 MCQ';
   return tag;
+}
+
+function mapPaperDigitToTag(digit: string): TopicalComponentTag {
+  if (digit === '1') return 'P1 MCQ';
+  if (digit === '2') return 'P2';
+  if (digit === '3') return 'P3';
+  if (digit === '4') return 'P4';
+  if (digit === '5') return 'P5';
+  return 'P6';
+}
+
+/**
+ * Infers short paper code ("P1".."P6") from a component or paper field.
+ * Handles 2-digit Cambridge component codes ("12" -> "P1", "42" -> "P4", etc.).
+ */
+export function inferPaperFromComponent(
+  rawComponent?: string | number | null,
+  rawPaper?: string | null
+): 'P1' | 'P2' | 'P3' | 'P4' | 'P5' | 'P6' | undefined {
+  const paperText = `${rawPaper ?? ''}`.trim();
+  if (paperText) {
+    const pMatch =
+      paperText.match(/\b(?:p(?:aper)?\s*)?([1-6])\b/i) ??
+      paperText.match(/^(?:p\s*)?([1-6])\d?$/i);
+    if (pMatch) {
+      return `P${pMatch[1]}` as 'P1' | 'P2' | 'P3' | 'P4' | 'P5' | 'P6';
+    }
+  }
+
+  const compText = `${rawComponent ?? ''}`.trim();
+  if (compText) {
+    const cMatch =
+      compText.match(/^(?:p(?:aper)?\s*)?([1-6])\d?$/i) ??
+      compText.match(/\b(?:p\s*|paper\s*)([1-6])\b/i);
+    if (cMatch) {
+      return `P${cMatch[1]}` as 'P1' | 'P2' | 'P3' | 'P4' | 'P5' | 'P6';
+    }
+  }
+
+  return undefined;
 }
 
 /**
@@ -138,18 +196,18 @@ export function normalizeComponentTag(
     if (/\b(p\s*4|paper\s*4)\b/.test(combined) || combined === '4') return 'P4';
     if (/\b(p\s*5|paper\s*5)\b/.test(combined) || combined === '5') return 'P5';
     if (/\b(p\s*6|paper\s*6)\b/.test(combined) || combined === '6') return 'P6';
+
+    // Handle 2-digit Cambridge component codes ("12" -> "P1 MCQ", "22" -> "P2", "33" -> "P3", "42" -> "P4", etc.)
+    const digitMatch = combined.match(/^p?\s*([1-6])\d$/i);
+    if (digitMatch) {
+      return mapPaperDigitToTag(digitMatch[1]);
+    }
   }
 
   if (paperCode) {
     const match = paperCode.match(/\/\s*([1-6])\d?\s*\//);
     if (match) {
-      const digit = match[1];
-      if (digit === '1') return 'P1 MCQ';
-      if (digit === '2') return 'P2';
-      if (digit === '3') return 'P3';
-      if (digit === '4') return 'P4';
-      if (digit === '5') return 'P5';
-      if (digit === '6') return 'P6';
+      return mapPaperDigitToTag(match[1]);
     }
   }
 
@@ -410,11 +468,19 @@ export function parseManifestJson(raw: unknown): TopicalManifest {
       throw new Error(`Manifest entry at index ${i} must be an object.`);
     }
     const rec = item as Record<string, unknown>;
-    const paperCode = String(rec.paperCode ?? rec.paper ?? rec.source ?? '').trim();
+    const rawPaperField =
+      typeof rec.paper === 'string' || typeof rec.paper === 'number'
+        ? String(rec.paper).trim()
+        : '';
+    const rawPaperCodeField = String(rec.paperCode ?? rec.source ?? '').trim();
+    const explicitPaperCode =
+      rawPaperCodeField ||
+      (/\//.test(rawPaperField) || /\b970[1289]\b/.test(rawPaperField) ? rawPaperField : '');
+
     const rawSubject = String(rec.subject ?? rec.syllabus ?? '').trim() as SubjectCode;
     const subject = VALID_SUBJECTS.has(rawSubject)
       ? rawSubject
-      : extractSubjectFromPaperCode(paperCode);
+      : extractSubjectFromPaperCode(explicitPaperCode);
 
     if (!subject) {
       throw new Error(
@@ -429,14 +495,15 @@ export function parseManifestJson(raw: unknown): TopicalManifest {
     }
 
     const rawYear = typeof rec.year === 'number' ? rec.year : Number.parseInt(String(rec.year ?? ''), 10);
-    const year = Number.isFinite(rawYear) ? rawYear : extractYearFromPaperCode(paperCode);
+    const year = Number.isFinite(rawYear) ? rawYear : extractYearFromPaperCode(explicitPaperCode);
     if (!year || year < 2000 || year > 2099) {
       throw new Error(`Manifest entry ${i} is missing a valid exam year.`);
     }
 
     const chapterIds = parseChapterIds(rec);
-    const questionNumber = String(rec.questionNumber ?? rec.question ?? rec.qNum ?? `Q${i + 1}`).trim();
-    const id = String(rec.id ?? `${subject}-${paperCode || year}-${questionNumber}-${i}`).trim();
+    const rawQNum = String(rec.questionNumber ?? rec.question ?? rec.qNum ?? `Q${i + 1}`).trim();
+    const questionNumber = /^\d+$/.test(rawQNum) ? `Q${rawQNum}` : rawQNum;
+    const id = String(rec.id ?? `${subject}-${explicitPaperCode || year}-${questionNumber}-${i}`).trim();
     const rawMarks = typeof rec.marks === 'number' ? rec.marks : Number.parseInt(String(rec.marks ?? '1'), 10);
     const marks = Number.isFinite(rawMarks) && rawMarks > 0 ? rawMarks : 1;
 
@@ -444,10 +511,37 @@ export function parseManifestJson(raw: unknown): TopicalManifest {
     const level: 'AS' | 'A2' | undefined =
       rawLevel === 'AS' || rawLevel === 'A2' ? rawLevel : undefined;
 
+    const rawCompInput = (rec.component ?? rec.paperComponent ?? rec.paperNumber) as
+      | string
+      | number
+      | null
+      | undefined;
+    const rawCompStr = rawCompInput != null ? String(rawCompInput).trim() : '';
+    const sessionStr = typeof rec.session === 'string' ? rec.session.trim() || undefined : undefined;
+    const sessionTag =
+      sessionStr?.toUpperCase() === 'F'
+        ? 'F/M'
+        : sessionStr?.toUpperCase() === 'M' || sessionStr?.toUpperCase() === 'S'
+          ? 'M/J'
+          : sessionStr?.toUpperCase() === 'O' || sessionStr?.toUpperCase() === 'W'
+            ? 'O/N'
+            : sessionStr;
+    const yy = String(year).slice(-2);
+    const fallbackPaperCode =
+      rawCompStr && /^\d{2}$/.test(rawCompStr)
+        ? sessionTag
+          ? `${subject}/${rawCompStr}/${sessionTag}/${yy}`
+          : `${subject}/${rawCompStr} (${year})`
+        : `${subject} (${year})`;
+    const paperCode = explicitPaperCode || fallbackPaperCode;
+
     const component = normalizeComponentTag(
-      (rec.component ?? rec.paperComponent ?? rec.paperNumber) as string | number | null | undefined,
+      rawCompInput ?? (rawPaperField || undefined),
       paperCode
     );
+    const paper =
+      inferPaperFromComponent(rawCompInput, rawPaperField || undefined) ??
+      inferPaperFromComponent(component);
 
     const msPdfPath =
       typeof (rec.msPdfPath ?? rec.msPdf ?? rec.msFile ?? rec.msUrl) === 'string'
@@ -458,12 +552,11 @@ export function parseManifestJson(raw: unknown): TopicalManifest {
         ? rec.msPdfBase64.trim()
         : undefined;
 
+    const rawAnswer = rec.answerKey ?? rec.answer ?? rec.mcqAnswer;
     const answerKey =
-      typeof rec.answerKey === 'string' && rec.answerKey.trim()
-        ? rec.answerKey.trim()
-        : typeof rec.answer === 'string' && rec.answer.trim()
-          ? rec.answer.trim()
-          : undefined;
+      typeof rawAnswer === 'string' && rawAnswer.trim()
+        ? rawAnswer.trim()
+        : undefined;
 
     const markSchemeText =
       typeof rec.markSchemeText === 'string' && rec.markSchemeText.trim()
@@ -482,10 +575,11 @@ export function parseManifestJson(raw: unknown): TopicalManifest {
       subject,
       chapterIds,
       level,
-      paperCode: paperCode || `${subject} (${year})`,
+      paperCode,
+      paper,
       component,
       year,
-      session: typeof rec.session === 'string' ? rec.session.trim() || undefined : undefined,
+      session: sessionStr,
       variant:
         typeof rec.variant === 'number' || typeof rec.variant === 'string'
           ? rec.variant
@@ -625,6 +719,7 @@ export function getConfiguredCdnBaseUrl(): string {
 
 export async function fetchCdnManifest(
   baseUrl?: string,
+  subjectCode: SubjectCode = '9701',
   fetchFn: typeof fetch = fetch
 ): Promise<CdnManifestResult> {
   const cleanBase = normalizeCdnBaseUrl(baseUrl ?? TOPICALS_CDN_BASE);
@@ -637,31 +732,53 @@ export async function fetchCdnManifest(
     };
   }
 
+  const candidateUrls = [
+    `${cleanBase}/topicals_${subjectCode}.json`,
+    ...(subjectCode === '9701' ? [`${cleanBase}/manifest.json`] : []),
+  ];
+
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
+  const timeout = setTimeout(() => controller.abort(), 12000);
 
   try {
-    const manifestUrl = `${cleanBase}/manifest.json`;
-    const res = await fetchFn(manifestUrl, {
-      method: 'GET',
-      signal: controller.signal,
-      headers: { Accept: 'application/json' },
-    });
-    if (!res.ok) {
-      return {
-        status: 'error',
-        manifest: null,
-        baseUrl: cleanBase,
-        message: `CDN manifest returned HTTP ${res.status}. You can still load a local .zip or .json bundle.`,
-      };
+    let lastStatus: number | null = null;
+    let lastErrorDetail: string | null = null;
+
+    for (const manifestUrl of candidateUrls) {
+      try {
+        const res = await fetchFn(manifestUrl, {
+          method: 'GET',
+          signal: controller.signal,
+          headers: { Accept: 'application/json' },
+        });
+        if (!res.ok) {
+          lastStatus = res.status;
+          continue;
+        }
+        const json = await res.json();
+        const manifest = parseManifestJson(json);
+        return {
+          status: 'loaded',
+          manifest,
+          baseUrl: cleanBase,
+          message: `Connected to ${subjectCode} CDN manifest (${manifest.questions.length} indexed vector clips).`,
+        };
+      } catch (err) {
+        if (controller.signal.aborted) {
+          throw err;
+        }
+        lastErrorDetail = err instanceof Error ? err.message : 'Network error';
+      }
     }
-    const json = await res.json();
-    const manifest = parseManifestJson(json);
+
     return {
-      status: 'loaded',
-      manifest,
+      status: 'error',
+      manifest: null,
       baseUrl: cleanBase,
-      message: `Connected to CDN manifest (${manifest.questions.length} indexed vector clips).`,
+      message:
+        lastStatus !== null
+          ? `CDN manifest for ${subjectCode} returned HTTP ${lastStatus}. You can still load a local .zip or .json bundle.`
+          : `Could not reach ${subjectCode} CDN manifest (${lastErrorDetail ?? 'Network error'}). Load a local .zip or .json bundle offline.`,
     };
   } catch (err) {
     const detail = err instanceof Error ? err.message : 'Network error';
@@ -669,7 +786,7 @@ export async function fetchCdnManifest(
       status: 'error',
       manifest: null,
       baseUrl: cleanBase,
-      message: `Could not reach CDN manifest (${detail}). Load a local .zip or .json bundle offline.`,
+      message: `Could not reach ${subjectCode} CDN manifest (${detail}). Load a local .zip or .json bundle offline.`,
     };
   } finally {
     clearTimeout(timeout);
@@ -1080,7 +1197,8 @@ export async function buildTopicalWorksheetPdf(
 
     const qNum = i + 1;
     const topicLabel = entry.chapterIds[0] ? chapterLabels[entry.chapterIds[0]] || entry.chapterIds[0] : '';
-    const leftHeader = `Q${qNum}  |  ${entry.paperCode}  |  ${entry.questionNumber}`;
+    const paperBadge = getComponentDisplayLabel(entry.component, subject);
+    const leftHeader = `Q${qNum}  |  ${entry.paperCode}  |  ${paperBadge}  |  ${entry.questionNumber}`;
     const rightHeader = `${topicLabel ? `${topicLabel}  |  ` : ''}${entry.marks} ${entry.marks === 1 ? 'mark' : 'marks'}`;
 
     if (!clipBytes) {
@@ -1212,8 +1330,9 @@ export async function buildTopicalWorksheetPdf(
           msPage = addPage();
           msY = pageH - topMargin;
         }
+        const paperBadge = getComponentDisplayLabel(entry.component, subject);
         msPage.drawText(`Q${qNum}`, { x: marginX + 8, y: msY - 11, size: 8.5, font: fontBold, color: ink });
-        msPage.drawText(sanitizePdfText(`${entry.paperCode} ${entry.questionNumber}`), {
+        msPage.drawText(sanitizePdfText(`${entry.paperCode} · ${paperBadge} · ${entry.questionNumber}`), {
           x: marginX + 42,
           y: msY - 11,
           size: 8,
@@ -1281,8 +1400,9 @@ export async function buildTopicalWorksheetPdf(
           msY = pageH - topMargin;
         }
 
+        const msPaperBadge = getComponentDisplayLabel(entry.component, subject);
         const label = p === 0
-          ? `Q${i + 1} Mark Scheme  |  ${entry.paperCode}  |  ${entry.questionNumber}`
+          ? `Q${i + 1} Mark Scheme  |  ${entry.paperCode}  |  ${msPaperBadge}  |  ${entry.questionNumber}`
           : `Q${i + 1} Mark Scheme (cont.)  |  ${entry.paperCode}`;
         msY = drawClipHeaderBar(msPage, msY, label, `${entry.marks} marks`, true);
         msPage.drawPage(embedded, {

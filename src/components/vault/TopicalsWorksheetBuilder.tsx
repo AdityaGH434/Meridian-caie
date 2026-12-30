@@ -24,7 +24,6 @@ import {
   type SegmentedPillItem,
 } from '../ui/LiquidGlassSegmentedControl';
 import {
-  TOPICAL_COMPONENTS,
   TOPICAL_COUNT_PRESETS,
   TOPICAL_YEARS,
   buildTopicLevelMap,
@@ -36,6 +35,7 @@ import {
   filterTopicalEntries,
   formatActiveFilterSummary,
   getComponentDisplayLabel,
+  getSubjectTopicalComponents,
   loadPracticedIds,
   loadTopicalsBundleFile,
   recordPracticedIds,
@@ -90,6 +90,7 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const chapterPopoverRef = useRef<HTMLDivElement | null>(null);
   const lastJumpReqIdRef = useRef<number>(jumpReqId);
+  const cdnCacheRef = useRef<Partial<Record<SubjectCode, CdnManifestResult>>>({});
 
   // Filter state
   const [levelFilter, setLevelFilter] = useState<TopicalLevelFilter>('ALL');
@@ -111,7 +112,7 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
     status: 'unconfigured',
     manifest: null,
     baseUrl: TOPICALS_CDN_BASE,
-    message: 'Connecting to remote topicals manifest...',
+    message: `Connecting to ${activeSubject} remote topicals manifest...`,
   }));
   const [cdnLoading, setCdnLoading] = useState<boolean>(() => Boolean(TOPICALS_CDN_BASE));
   const [localBundle, setLocalBundle] = useState<LoadedLocalBundle | null>(null);
@@ -165,24 +166,39 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
     }
   }, [jumpTopicId, jumpReqId, subjectMeta.topics]);
 
-  // Fetch live jsDelivr CDN manifest on mount
+  // Fetch per-subject live jsDelivr CDN manifest whenever activeSubject changes
   useEffect(() => {
     const baseUrl = TOPICALS_CDN_BASE;
     if (!baseUrl) {
       setCdnLoading(false);
       return;
     }
+    const cached = cdnCacheRef.current[activeSubject];
+    if (cached && cached.status === 'loaded') {
+      setCdnState(cached);
+      setCdnLoading(false);
+      return;
+    }
     let cancelled = false;
     setCdnLoading(true);
-    fetchCdnManifest(baseUrl).then((result) => {
+    setCdnState({
+      status: 'unconfigured',
+      manifest: null,
+      baseUrl,
+      message: `Checking ${baseUrl}/topicals_${activeSubject}.json...`,
+    });
+    fetchCdnManifest(baseUrl, activeSubject).then((result) => {
       if (cancelled) return;
+      if (result.status === 'loaded') {
+        cdnCacheRef.current[activeSubject] = result;
+      }
       setCdnState(result);
       setCdnLoading(false);
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [activeSubject]);
 
   // Revoke generated PDF blob URL on unmount or replacement
   useEffect(() => {
@@ -563,7 +579,7 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
       />
 
       {/* Top Builder Controls Card */}
-      <div className="apple-card rounded-[18px] px-4 py-3.5 shrink-0 space-y-3">
+      <div className="apple-card relative z-50 rounded-[18px] px-4 py-3.5 shrink-0 space-y-3">
         {/* Row 1: Level + Multi-Select Chapters + Years + Retention */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Level Segmented Toggle */}
@@ -615,7 +631,7 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
               <div
                 role="dialog"
                 aria-label="Select syllabus chapters"
-                className="absolute left-0 top-10 z-40 w-[min(92vw,340px)] rounded-[16px] border border-black/[0.1] dark:border-white/[0.14] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xl shadow-[0_18px_48px_rgba(0,0,0,0.16)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.55)] p-3 space-y-2.5"
+                className="absolute left-0 top-10 z-50 shadow-xl w-[min(92vw,340px)] rounded-[16px] border border-black/[0.1] dark:border-white/[0.14] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xl p-3 space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989D]">
@@ -784,7 +800,7 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
             >
               All Papers
             </button>
-            {TOPICAL_COMPONENTS.map((comp) => {
+            {getSubjectTopicalComponents(activeSubject).map((comp) => {
               const active = componentFilter === comp;
               return (
                 <button
@@ -1184,7 +1200,7 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
                           {entry.questionNumber}
                         </span>
                         <span className="text-[#8E8E93]">·</span>
-                        <span className="text-[#6E6E73] dark:text-[#98989D]">
+                        <span className="inline-flex items-center rounded-md bg-black/[0.055] dark:bg-white/[0.1] px-1.5 py-0.5 text-[11px] font-semibold text-[#1D1D1F] dark:text-[#E5E5EA]">
                           {getComponentDisplayLabel(entry.component, activeSubject)}
                         </span>
                         <span className="text-[#8E8E93]">·</span>
