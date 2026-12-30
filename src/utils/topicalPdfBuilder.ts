@@ -19,8 +19,9 @@ export const TOPICAL_COMPONENTS: readonly TopicalComponentTag[] = [
 ];
 export const TOPICAL_COUNT_PRESETS: readonly number[] = [5, 10, 15, 25];
 export const TOPICAL_RETENTION_STORAGE_KEY = 'meridian_topical_retention_v1';
-export const DEFAULT_TOPICALS_CDN_BASE =
+export const TOPICALS_CDN_BASE =
   'https://cdn.jsdelivr.net/gh/AdityaGH434/meridian-topicals-data@main';
+export const DEFAULT_TOPICALS_CDN_BASE = TOPICALS_CDN_BASE;
 
 const VALID_SUBJECTS: ReadonlySet<SubjectCode> = new Set(['9701', '9702', '9708', '9709']);
 
@@ -619,24 +620,20 @@ function normalizeCdnBaseUrl(url: string): string {
 }
 
 export function getConfiguredCdnBaseUrl(): string {
-  const raw =
-    typeof import.meta !== 'undefined' && import.meta.env
-      ? (import.meta.env.VITE_TOPICALS_CDN_URL as string | undefined)
-      : undefined;
-  return raw ? normalizeCdnBaseUrl(raw) : DEFAULT_TOPICALS_CDN_BASE;
+  return TOPICALS_CDN_BASE;
 }
 
 export async function fetchCdnManifest(
   baseUrl?: string,
   fetchFn: typeof fetch = fetch
 ): Promise<CdnManifestResult> {
-  const cleanBase = normalizeCdnBaseUrl(baseUrl ?? getConfiguredCdnBaseUrl());
+  const cleanBase = normalizeCdnBaseUrl(baseUrl ?? TOPICALS_CDN_BASE);
   if (!cleanBase) {
     return {
       status: 'unconfigured',
       manifest: null,
       baseUrl: '',
-      message: 'No remote CDN manifest configured (VITE_TOPICALS_CDN_URL not set). Load a local .zip / .json bundle to build worksheets.',
+      message: 'No remote CDN manifest configured. Load a local .zip / .json bundle to build worksheets.',
     };
   }
 

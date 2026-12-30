@@ -24,7 +24,6 @@ import {
   type SegmentedPillItem,
 } from '../ui/LiquidGlassSegmentedControl';
 import {
-  DEFAULT_TOPICALS_CDN_BASE,
   TOPICAL_COMPONENTS,
   TOPICAL_COUNT_PRESETS,
   TOPICAL_YEARS,
@@ -37,7 +36,6 @@ import {
   filterTopicalEntries,
   formatActiveFilterSummary,
   getComponentDisplayLabel,
-  getConfiguredCdnBaseUrl,
   loadPracticedIds,
   loadTopicalsBundleFile,
   recordPracticedIds,
@@ -62,9 +60,8 @@ interface TopicalsWorksheetBuilderProps {
 }
 
 const ALL_YEARS_ARRAY: number[] = [...TOPICAL_YEARS];
-const TOPICALS_CDN_BASE = (
-  getConfiguredCdnBaseUrl() || DEFAULT_TOPICALS_CDN_BASE
-).replace(/\/+$/, '');
+const TOPICALS_CDN_BASE =
+  'https://cdn.jsdelivr.net/gh/AdityaGH434/meridian-topicals-data@main';
 
 const SUBJECT_ORDER: SubjectCode[] = ['9701', '9702', '9708', '9709'];
 const SUBJECT_ITEMS: ReadonlyArray<SegmentedPillItem<SubjectCode>> = SUBJECT_ORDER.map(
@@ -168,7 +165,7 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
     }
   }, [jumpTopicId, jumpReqId, subjectMeta.topics]);
 
-  // Fetch CDN manifest via VITE_TOPICALS_CDN_URL (falling back to TOPICALS_CDN_BASE) on mount
+  // Fetch live jsDelivr CDN manifest on mount
   useEffect(() => {
     const baseUrl = TOPICALS_CDN_BASE;
     if (!baseUrl) {
