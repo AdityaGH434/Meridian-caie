@@ -9,6 +9,16 @@ export type TopicalRetentionFilter = 'ALL' | 'UNPRACTICED';
 export type TopicalYear = 2022 | 2023 | 2024 | 2025 | 2026;
 
 export const TOPICAL_YEARS: readonly TopicalYear[] = [2022, 2023, 2024, 2025, 2026];
+export const NON_QUESTION_PAGE_MARKERS: readonly string[] = [
+  'CANDIDATE NAME',
+  'INSTRUCTIONS',
+  'BLANK PAGE',
+  'Additional Page',
+  'The Periodic Table of Elements',
+  'Data Booklet',
+  'Important values, constants and standards',
+  'List of formulae',
+];
 export const TOPICAL_COMPONENTS: readonly TopicalComponentTag[] = [
   'P1 MCQ',
   'P2',
@@ -973,6 +983,101 @@ async function resolvePdfBytes(
   return null;
 }
 
+interface PdfJsModuleLike {
+  GlobalWorkerOptions: { workerSrc: string };
+  getDocument: (src: { data: Uint8Array; verbosity?: number }) => {
+    promise: Promise<{
+      numPages: number;
+      getPage: (pageNumber: number) => Promise<{
+        getTextContent: () => Promise<{ items: Array<{ str?: string }> }>;
+      }>;
+    }>;
+    destroy: () => Promise<void>;
+  };
+}
+
+let cachedPdfJsPromise: Promise<PdfJsModuleLike> | null = null;
+
+async function getPdfJs(): Promise<PdfJsModuleLike> {
+  if (!cachedPdfJsPromise) {
+    cachedPdfJsPromise = (async () => {
+      if (typeof window !== 'undefined') {
+        const pdfjsLib = (await import('pdfjs-dist')) as unknown as PdfJsModuleLike;
+        if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+          const workerMod = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
+          pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default;
+        }
+        return pdfjsLib;
+      }
+      const pdfjsLegacy = (await import(
+        'pdfjs-dist/legacy/build/pdf.mjs'
+      )) as unknown as PdfJsModuleLike;
+      return pdfjsLegacy;
+    })();
+  }
+  return cachedPdfJsPromise;
+}
+
+export function isNonQuestionPageText(pageText: string): boolean {
+  const normalized = pageText.replace(/\s+/g, ' ').trim().toLowerCase();
+  if (!normalized) return false;
+  return NON_QUESTION_PAGE_MARKERS.some((marker) =>
+    normalized.includes(marker.toLowerCase())
+  );
+}
+
+/**
+ * Filters out non-question pages (cover sheets, instructions, blank/additional pages,
+ * Periodic Table, Data Booklet, formula/constant lists) whenever a clip has > 1 page.
+ */
+export async function filterQuestionPageIndices(
+  pdfBytes: Uint8Array,
+  pageIndices: number[]
+): Promise<number[]> {
+  if (pageIndices.length <= 1) {
+    return pageIndices;
+  }
+
+  let loadingTask: ReturnType<PdfJsModuleLike['getDocument']> | null = null;
+  try {
+    const pdfjsLib = await getPdfJs();
+    // Pass a fresh Uint8Array copy so worker buffer transfers never detach clipBytes
+    loadingTask = pdfjsLib.getDocument({
+      data: new Uint8Array(pdfBytes),
+      verbosity: 0,
+    });
+    const pdfDoc = await loadingTask.promise;
+    const kept: number[] = [];
+
+    for (const zeroBasedIdx of pageIndices) {
+      const oneBasedPage = zeroBasedIdx + 1;
+      if (oneBasedPage < 1 || oneBasedPage > pdfDoc.numPages) {
+        continue;
+      }
+      const page = await pdfDoc.getPage(oneBasedPage);
+      const textContent = await page.getTextContent();
+      const pageText = textContent.items
+        .map((item) => (typeof item.str === 'string' ? item.str : ''))
+        .join(' ');
+      if (!isNonQuestionPageText(pageText)) {
+        kept.push(zeroBasedIdx);
+      }
+    }
+
+    return kept.length > 0 ? kept : pageIndices;
+  } catch {
+    return pageIndices;
+  } finally {
+    if (loadingTask) {
+      try {
+        await loadingTask.destroy();
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+  }
+}
+
 export async function buildTopicalWorksheetPdf(
   options: WorksheetBuildOptions
 ): Promise<WorksheetBuildResult> {
@@ -1229,7 +1334,8 @@ export async function buildTopicalWorksheetPdf(
     }
 
     const pageIndices = srcDoc.getPageIndices();
-    const embeddedPages = await pdfDoc.embedPdf(srcDoc, pageIndices);
+    const filteredPageIndices = await filterQuestionPageIndices(clipBytes, pageIndices);
+    const embeddedPages = await pdfDoc.embedPdf(srcDoc, filteredPageIndices);
     includedIds.push(entry.id);
 
     for (let p = 0; p < embeddedPages.length; p += 1) {
@@ -1384,7 +1490,9 @@ export async function buildTopicalWorksheetPdf(
         continue;
       }
 
-      const embeddedMsPages = await pdfDoc.embedPdf(msDoc, msDoc.getPageIndices());
+      const msPageIndices = msDoc.getPageIndices();
+      const filteredMsPageIndices = await filterQuestionPageIndices(msBytes, msPageIndices);
+      const embeddedMsPages = await pdfDoc.embedPdf(msDoc, filteredMsPageIndices);
       for (let p = 0; p < embeddedMsPages.length; p += 1) {
         const embedded = embeddedMsPages[p];
         const maxEmbedHFull = pageH - topMargin - bottomMargin - 30;
