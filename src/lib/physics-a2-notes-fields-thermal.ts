@@ -26,9 +26,9 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: 'Angular displacement', expr: 'θ = s / r', note: 'θ in rad (dimensionless); 2π rad = 360°' },
-        { label: 'Angular speed', expr: 'ω = Δθ / Δt = 2π / T = 2πf', note: 'Unit: rad s⁻¹' },
-        { label: 'Linear (tangential) speed', expr: 'v = rω', note: 'v in m s⁻¹, r in m' },
+        { label: 'Angular displacement', expr: 'θ = s / r', note: 'θ in rad (dimensionless); 2π rad = 360°', example: 's = 0.60 m, r = 0.30 m ⇒ θ = 0.60 / 0.30 = 2.0 rad' },
+        { label: 'Angular speed', expr: 'ω = Δθ / Δt = 2π / T = 2πf', note: 'Unit: rad s⁻¹', example: 'T = 0.50 s (f = 2.0 Hz) ⇒ ω = 2π / 0.50 = 4π ≈ 12.6 rad s⁻¹' },
+        { label: 'Linear (tangential) speed', expr: 'v = rω', note: 'v in m s⁻¹, r in m', example: 'r = 0.30 m, ω = 10 rad s⁻¹ ⇒ v = 0.30 × 10 = 3.0 m s⁻¹' },
       ],
       points: [
         'Conversion: multiply degrees by π/180 to get radians; divide radians by π/180 (multiply by 180/π) to get degrees.',
@@ -50,8 +50,8 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: 'Centripetal acceleration', expr: 'a = v² / r = rω²', note: 'Unit: m s⁻²; directed to centre' },
-        { label: 'Centripetal force (resultant)', expr: 'F = mv² / r = mrω²', note: 'Unit: N; NOT a separate new force' },
+        { label: 'Centripetal acceleration', expr: 'a = v² / r = rω²', note: 'Unit: m s⁻²; directed to centre', example: 'v = 6.0 m s⁻¹, r = 3.0 m (ω = 2.0 rad s⁻¹) ⇒ a = 36 / 3.0 = 12 m s⁻²' },
+        { label: 'Centripetal force (resultant)', expr: 'F = mv² / r = mrω²', note: 'Unit: N; NOT a separate new force', example: 'm = 2.0 kg, v = 6.0 m s⁻¹, r = 3.0 m ⇒ F = 2.0 × 12 = 24 N' },
       ],
       points: [
         'Centripetal force is NOT an extra force to add on a free-body diagram—it IS the resultant force directed towards the centre (provided by tension, friction, normal reaction, gravitational or magnetic force).',
@@ -76,7 +76,7 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: 'Field strength definition', expr: 'g = F / m', note: 'Unit: N kg⁻¹ (= m s⁻²); vector quantity' },
+        { label: 'Field strength definition', expr: 'g = F / m', note: 'Unit: N kg⁻¹ (= m s⁻²); vector quantity', example: 'F = 49 N on m = 5.0 kg ⇒ g = 49 / 5.0 = 9.8 N kg⁻¹' },
       ],
       points: [
         'Gravitational forces are always attractive, so field lines around an isolated spherical mass are radial and always point INWARDS towards the centre.',
@@ -102,9 +102,9 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: "Newton's law of gravitation", expr: 'F = G m₁m₂ / r²', note: 'G = 6.67 × 10⁻¹¹ N m² kg⁻²' },
-        { label: 'Circular orbit speed', expr: 'v = √(GM / r)', note: 'Equate GMm/r² = mv²/r' },
-        { label: 'Kepler’s third law (derived)', expr: 'T² = (4π² / GM) r³', note: 'Equate GMm/r² = mr(2π/T)²; T² ∝ r³' },
+        { label: "Newton's law of gravitation", expr: 'F = G m₁m₂ / r²', note: 'G = 6.67 × 10⁻¹¹ N m² kg⁻²', example: 'm₁ = m₂ = 1.0 kg, r = 1.0 m ⇒ F = 6.67 × 10⁻¹¹ N' },
+        { label: 'Circular orbit speed', expr: 'v = √(GM / r)', note: 'Equate GMm/r² = mv²/r', example: 'GM = 4.0 × 10¹⁴ N m² kg⁻¹, r = 1.0 × 10⁷ m ⇒ v = √(4.0 × 10⁷) ≈ 6.32 × 10³ m s⁻¹' },
+        { label: 'Kepler’s third law (derived)', expr: 'T² = (4π² / GM) r³', note: 'Equate GMm/r² = mr(2π/T)²; T² ∝ r³', example: 'Earth M = 5.97 × 10²⁴ kg, r = 4.22 × 10⁷ m ⇒ T ≈ 8.62 × 10⁴ s (≈ 24 h)' },
       ],
       points: [
         'Always measure r from the CENTRE of one uniform sphere to the CENTRE of the other (r = R_planet + altitude h), NEVER from the surface.',
@@ -118,7 +118,7 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
       summary:
         'Combining g = F/m with F = GMm/r² gives the inverse-square gravitational field strength of a point mass (or uniform sphere for r ≥ R).',
       equations: [
-        { label: 'Point mass field strength', expr: 'g = GM / r²', note: 'Derivation: g = F/m = (GMm/r²)/m = GM/r²' },
+        { label: 'Point mass field strength', expr: 'g = GM / r²', note: 'Derivation: g = F/m = (GMm/r²)/m = GM/r²', example: 'Earth M = 5.97 × 10²⁴ kg, R = 6.37 × 10⁶ m ⇒ g ≈ 9.81 N kg⁻¹' },
       ],
       points: [
         'Why g is approximately constant near Earth’s surface: for small height changes Δh ≪ R_Earth (≈ 6400 km), r = R + Δh is almost constant, so g = GM/r² changes negligibly (≈ 9.81 N kg⁻¹).',
@@ -139,9 +139,9 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: 'Point mass potential', expr: 'φ = −GM / r', note: 'Unit: J kg⁻¹; scalar (always ≤ 0)' },
-        { label: 'Gravitational potential energy', expr: 'E_P = mφ = −GMm / r', note: 'Unit: J; change ΔE_P = mΔφ' },
-        { label: 'Potential gradient link', expr: 'g = −Δφ / Δr', note: 'Magnitude of g = gradient of φ–r graph' },
+        { label: 'Point mass potential', expr: 'φ = −GM / r', note: 'Unit: J kg⁻¹; scalar (always ≤ 0)', example: 'GM = 4.0 × 10¹⁴ N m² kg⁻¹, r = 1.0 × 10⁷ m ⇒ φ = −4.0 × 10⁷ J kg⁻¹' },
+        { label: 'Gravitational potential energy', expr: 'E_P = mφ = −GMm / r', note: 'Unit: J; change ΔE_P = mΔφ', example: 'm = 500 kg at φ = −4.0 × 10⁷ J kg⁻¹ ⇒ E_P = −2.0 × 10¹⁰ J' },
+        { label: 'Potential gradient link', expr: 'g = −Δφ / Δr', note: 'Magnitude of g = gradient of φ–r graph', example: 'Δφ = +98.1 J kg⁻¹ over Δr = +10 m ⇒ g = −9.81 N kg⁻¹' },
       ],
       points: [
         'Do NOT omit the minus sign in φ = −GM/r or E_P = −GMm/r! As r increases towards ∞, φ becomes less negative (increases towards 0).',
@@ -183,8 +183,8 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: 'Kelvin–Celsius conversion', expr: 'T / K = θ / °C + 273.15', note: 'Use 273.15 exactly (do not round to 273)' },
-        { label: 'Temperature interval', expr: 'ΔT / K = Δθ / °C', note: 'A change of 1 K equals a change of 1 °C' },
+        { label: 'Kelvin–Celsius conversion', expr: 'T / K = θ / °C + 273.15', note: 'Use 273.15 exactly (do not round to 273)', example: 'θ = 25.0 °C ⇒ T = 25.0 + 273.15 = 298.15 K' },
+        { label: 'Temperature interval', expr: 'ΔT / K = Δθ / °C', note: 'A change of 1 K equals a change of 1 °C', example: '20 °C to 70 °C ⇒ Δθ = 50 °C = 50 K' },
       ],
       table: {
         caption: 'Thermometric properties listed in syllabus section 14.2',
@@ -220,9 +220,9 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: 'Heating without state change', expr: 'Q = mcΔθ', note: 'c in J kg⁻¹ K⁻¹' },
-        { label: 'Phase change at constant T', expr: 'Q = mL', note: 'L in J kg⁻¹ (L_f fusion; L_v vaporisation)' },
-        { label: 'Continuous flow heater', expr: 'P = (m / t) cΔθ + H_loss', note: 'Repeat at two power/flow rates to eliminate heat loss H_loss' },
+        { label: 'Heating without state change', expr: 'Q = mcΔθ', note: 'c in J kg⁻¹ K⁻¹', example: 'm = 2.0 kg, c = 4200 J kg⁻¹ K⁻¹, Δθ = 10 K ⇒ Q = 84 000 J (84 kJ)' },
+        { label: 'Phase change at constant T', expr: 'Q = mL', note: 'L in J kg⁻¹ (L_f fusion; L_v vaporisation)', example: 'm = 0.50 kg ice, L = 3.34 × 10⁵ J kg⁻¹ ⇒ Q = 1.67 × 10⁵ J' },
+        { label: 'Continuous flow heater', expr: 'P = (m / t) cΔθ + H_loss', note: 'Repeat at two power/flow rates to eliminate heat loss H_loss', example: 'm/t = 0.010 kg s⁻¹, c = 4200, Δθ = 10 K, H_loss = 20 W ⇒ P = 420 + 20 = 440 W' },
       ],
       points: [
         'Always distinguish specific latent heat of FUSION (solid ↔ liquid) from VAPORISATION (liquid ↔ gas).',
@@ -246,8 +246,8 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: 'Number of particles', expr: 'N = n N_A', note: 'N_A = 6.02 × 10²³ mol⁻¹' },
-        { label: 'Number of moles', expr: 'n = m / M_r', note: 'Match units of mass m and molar mass M (e.g. both g or both kg)' },
+        { label: 'Number of particles', expr: 'N = n N_A', note: 'N_A = 6.02 × 10²³ mol⁻¹', example: 'n = 2.0 mol ⇒ N = 2.0 × 6.02 × 10²³ = 1.20 × 10²⁴' },
+        { label: 'Number of moles', expr: 'n = m / M_r', note: 'Match units of mass m and molar mass M (e.g. both g or both kg)', example: 'm = 64 g O₂, M_r = 32 g mol⁻¹ ⇒ n = 64 / 32 = 2.0 mol' },
       ],
       points: [
         'Be careful with molar mass in SI physics: molar mass M of oxygen O₂ is 32 g mol⁻¹ = 0.032 kg mol⁻¹ (NOT 32 kg mol⁻¹).',
@@ -267,9 +267,9 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: 'Molar form', expr: 'pV = nRT', note: 'R = 8.31 J K⁻¹ mol⁻¹; T strictly in kelvin' },
-        { label: 'Molecular form', expr: 'pV = NkT', note: 'k = R / N_A = 1.38 × 10⁻²³ J K⁻¹' },
-        { label: 'Constant amount ratio', expr: 'p₁V₁ / T₁ = p₂V₂ / T₂', note: 'Useful when n is fixed' },
+        { label: 'Molar form', expr: 'pV = nRT', note: 'R = 8.31 J K⁻¹ mol⁻¹; T strictly in kelvin', example: 'n = 1.0 mol, T = 300 K, V = 0.025 m³ ⇒ p = (1.0 × 8.31 × 300) / 0.025 = 9.97 × 10⁴ Pa' },
+        { label: 'Molecular form', expr: 'pV = NkT', note: 'k = R / N_A = 1.38 × 10⁻²³ J K⁻¹', example: 'N = 6.02 × 10²³, T = 300 K, V = 0.025 m³ ⇒ p = 9.97 × 10⁴ Pa' },
+        { label: 'Constant amount ratio', expr: 'p₁V₁ / T₁ = p₂V₂ / T₂', note: 'Useful when n is fixed', example: 'p₁ = 100 kPa, V₁ = 2.0 L, T₁ = 300 K → V₂ = 1.0 L, T₂ = 300 K ⇒ p₂ = 200 kPa' },
       ],
       points: [
         'Always convert temperature from °C to K (T = θ + 273.15) BEFORE substituting into pV = nRT or pV = NkT.',
@@ -291,9 +291,9 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: 'Kinetic theory pressure', expr: 'pV = ⅓ Nm<c²>   or   p = ⅓ ρ<c²>', note: 'ρ = Nm/V is gas density (kg m⁻³)' },
-        { label: 'r.m.s. speed', expr: 'c_r.m.s. = √<c²>', note: 'Unit: m s⁻¹ (NOT the mean speed <c>)' },
-        { label: 'Mean translational KE (2025–2027)', expr: 'E_K = ½m<c²> = ³⁄₂ kT', note: 'Derived by equating ⅓ Nm<c²> = NkT' },
+        { label: 'Kinetic theory pressure', expr: 'pV = ⅓ Nm<c²>   or   p = ⅓ ρ<c²>', note: 'ρ = Nm/V is gas density (kg m⁻³)', example: 'ρ = 1.2 kg m⁻³, <c²> = 2.5 × 10⁵ m² s⁻² ⇒ p = ⅓ × 1.2 × 2.5 × 10⁵ = 1.0 × 10⁵ Pa' },
+        { label: 'r.m.s. speed', expr: 'c_r.m.s. = √<c²>', note: 'Unit: m s⁻¹ (NOT the mean speed <c>)', example: 'speeds 3, 4, 5 m s⁻¹ ⇒ <c²> = (9 + 16 + 25)/3 = 50/3 ⇒ c_r.m.s. ≈ 4.08 m s⁻¹' },
+        { label: 'Mean translational KE (2025–2027)', expr: 'E_K = ½m<c²> = ³⁄₂ kT', note: 'Derived by equating ⅓ Nm<c²> = NkT', example: 'T = 300 K ⇒ E_K = 1.5 × 1.38 × 10⁻²³ × 300 = 6.21 × 10⁻²¹ J' },
       ],
       table: {
         caption: 'Basic assumptions of the kinetic theory of an ideal gas',
@@ -346,8 +346,8 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: 'First law (CAIE sign convention)', expr: 'ΔU = q + W', note: 'q = heat TO system; W = work done ON system' },
-        { label: 'Constant-pressure work', expr: '|W| = pΔV', note: 'Compression (ΔV < 0): W > 0 (done ON gas); Expansion (ΔV > 0): W < 0' },
+        { label: 'First law (CAIE sign convention)', expr: 'ΔU = q + W', note: 'q = heat TO system; W = work done ON system', example: 'q = +500 J (heated), W = −200 J (expansion) ⇒ ΔU = +500 + (−200) = +300 J' },
+        { label: 'Constant-pressure work', expr: '|W| = pΔV', note: 'Compression (ΔV < 0): W > 0 (done ON gas); Expansion (ΔV > 0): W < 0', example: 'p = 1.0 × 10⁵ Pa, ΔV = +2.0 × 10⁻³ m³ ⇒ |W| = 200 J (W = −200 J on gas)' },
       ],
       table: {
         caption: 'Sign convention in CAIE ΔU = q + W (be explicit in every question)',
@@ -388,11 +388,11 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: 'Defining s.h.m. equation', expr: 'a = −ω²x', note: 'Negative sign = opposite direction to x' },
-        { label: 'Displacement (from x = 0)', expr: 'x = x₀ sin(ωt)', note: 'Or x = x₀ cos(ωt) if released from +x₀' },
-        { label: 'Velocity vs time', expr: 'v = v₀ cos(ωt) = ωx₀ cos(ωt)', note: 'Leads x by π/2 rad (90°)' },
-        { label: 'Velocity vs displacement', expr: 'v = ±ω √(x₀² − x²)', note: 'Max speed v₀ = ωx₀ at x = 0; v = 0 at ±x₀' },
-        { label: 'Period & angular frequency', expr: 'ω = 2πf = 2π / T', note: 'T in s, f in Hz, ω in rad s⁻¹' },
+        { label: 'Defining s.h.m. equation', expr: 'a = −ω²x', note: 'Negative sign = opposite direction to x', example: 'ω = 4.0 rad s⁻¹, x = +0.050 m ⇒ a = −16 × 0.050 = −0.80 m s⁻²' },
+        { label: 'Displacement (from x = 0)', expr: 'x = x₀ sin(ωt)', note: 'Or x = x₀ cos(ωt) if released from +x₀', example: 'x₀ = 0.050 m, ω = π rad s⁻¹, t = 0.50 s ⇒ x = 0.050 sin(π/2) = 0.050 m' },
+        { label: 'Velocity vs time', expr: 'v = v₀ cos(ωt) = ωx₀ cos(ωt)', note: 'Leads x by π/2 rad (90°)', example: 'x₀ = 0.050 m, ω = π rad s⁻¹, t = 0 ⇒ v = 0.050π ≈ 0.157 m s⁻¹' },
+        { label: 'Velocity vs displacement', expr: 'v = ±ω √(x₀² − x²)', note: 'Max speed v₀ = ωx₀ at x = 0; v = 0 at ±x₀', example: 'ω = 4.0 rad s⁻¹, x₀ = 0.050 m, x = 0.030 m ⇒ v = ±4.0 × 0.040 = ±0.16 m s⁻¹' },
+        { label: 'Period & angular frequency', expr: 'ω = 2πf = 2π / T', note: 'T in s, f in Hz, ω in rad s⁻¹', example: 'T = 0.50 s (f = 2.0 Hz) ⇒ ω = 4π ≈ 12.6 rad s⁻¹' },
       ],
       points: [
         'To prove a motion is s.h.m. from an a–x graph: verify it is a (1) straight line (2) passing through the origin with a (3) negative gradient (gradient = −ω²).',
@@ -407,9 +407,9 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
       summary:
         'In undamped s.h.m., kinetic energy E_K and potential energy E_P continuously interchange so their sum—the total mechanical energy E—remains constant.',
       equations: [
-        { label: 'Total energy of s.h.m.', expr: 'E = ½ mω²x₀² = ½ mv₀²', note: 'E ∝ x₀² and E ∝ f²' },
-        { label: 'Kinetic energy at x', expr: 'E_K = ½ mω²(x₀² − x²)', note: 'Maximum at x = 0; zero at ±x₀' },
-        { label: 'Potential energy at x', expr: 'E_P = ½ mω²x²', note: 'Maximum at ±x₀; zero at x = 0' },
+        { label: 'Total energy of s.h.m.', expr: 'E = ½ mω²x₀² = ½ mv₀²', note: 'E ∝ x₀² and E ∝ f²', example: 'm = 2.0 kg, ω = 4.0 rad s⁻¹, x₀ = 0.050 m ⇒ E = ½ × 2.0 × 16 × 0.0025 = 0.040 J' },
+        { label: 'Kinetic energy at x', expr: 'E_K = ½ mω²(x₀² − x²)', note: 'Maximum at x = 0; zero at ±x₀', example: 'at x = 0.030 m ⇒ E_K = 16 × (0.0025 − 0.0009) = 0.0256 J' },
+        { label: 'Potential energy at x', expr: 'E_P = ½ mω²x²', note: 'Maximum at ±x₀; zero at x = 0', example: 'at x = 0.030 m ⇒ E_P = 16 × 0.0009 = 0.0144 J (sum = 0.040 J)' },
       ],
       points: [
         'In one full oscillation period T, BOTH E_K and E_P reach their maximum value TWICE (frequency of energy variation = 2f).',
@@ -466,7 +466,7 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: 'Force on charge q', expr: 'F = qE', note: 'E unit: N C⁻¹ (= V m⁻¹); vector quantity' },
+        { label: 'Force on charge q', expr: 'F = qE', note: 'E unit: N C⁻¹ (= V m⁻¹); vector quantity', example: 'q = 2.0 × 10⁻⁶ C, E = 5000 N C⁻¹ ⇒ F = 0.010 N' },
       ],
       points: [
         'Field lines ALWAYS point away from positive charges (+) and towards negative charges (−), and always meet conducting surfaces at 90°.',
@@ -480,8 +480,8 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
       summary:
         'Two parallel conducting plates with potential difference ΔV separated by distance Δd create a uniform electric field (ignoring edge effects) where charges experience constant acceleration.',
       equations: [
-        { label: 'Parallel plate field strength', expr: 'E = ΔV / Δd', note: 'Unit: V m⁻¹ (= N C⁻¹)' },
-        { label: 'Acceleration of charge q', expr: 'a = F / m = qE / m', note: 'Constant → parabolic path if v₀ ⊥ E' },
+        { label: 'Parallel plate field strength', expr: 'E = ΔV / Δd', note: 'Unit: V m⁻¹ (= N C⁻¹)', example: 'ΔV = 500 V, Δd = 0.020 m ⇒ E = 500 / 0.020 = 2.5 × 10⁴ V m⁻¹' },
+        { label: 'Acceleration of charge q', expr: 'a = F / m = qE / m', note: 'Constant → parabolic path if v₀ ⊥ E', example: 'proton in E = 1.0 × 10³ V m⁻¹ ⇒ a = (1.60 × 10⁻¹⁹ × 10³) / (1.67 × 10⁻²⁷) ≈ 9.58 × 10¹⁰ m s⁻²' },
       ],
       points: [
         'A positive charge accelerates WITH the field lines (towards the negative plate); a negative charge (electron) accelerates OPPOSITE to the field lines (towards the positive plate).',
@@ -502,7 +502,7 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: "Coulomb's law (free space)", expr: 'F = Q₁Q₂ / (4πε₀r²)', note: 'ε₀ = 8.85 × 10⁻¹² F m⁻¹; 1/(4πε₀) = 8.99 × 10⁹ m F⁻¹' },
+        { label: "Coulomb's law (free space)", expr: 'F = Q₁Q₂ / (4πε₀r²)', note: 'ε₀ = 8.85 × 10⁻¹² F m⁻¹; 1/(4πε₀) = 8.99 × 10⁹ m F⁻¹', example: 'Q₁ = Q₂ = 1.0 μC, r = 0.10 m ⇒ F = 8.99 × 10⁹ × 10⁻¹² / 0.010 = 0.899 N' },
       ],
       points: [
         'Like charges repel; opposite charges attract. Determine the direction physically first, then use magnitudes in F = |Q₁Q₂|/(4πε₀r²) and add forces as vectors.',
@@ -515,7 +515,7 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
       summary:
         'Dividing Coulomb’s force by a test charge q yields the inverse-square electric field strength due to a point charge (or charged sphere for r ≥ R).',
       equations: [
-        { label: 'Point charge field strength', expr: 'E = Q / (4πε₀r²)', note: 'Derived from E = F/q; unit: N C⁻¹ or V m⁻¹' },
+        { label: 'Point charge field strength', expr: 'E = Q / (4πε₀r²)', note: 'Derived from E = F/q; unit: N C⁻¹ or V m⁻¹', example: 'Q = 1.0 μC, r = 0.30 m ⇒ E = 8.99 × 10⁹ × 10⁻⁶ / 0.090 ≈ 1.00 × 10⁵ N C⁻¹' },
       ],
       points: [
         'When finding the zero-field (null) point between two charges: if both charges have the SAME sign, the null point lies BETWEEN them; if OPPOSITE signs, it lies OUTSIDE the pair closer to the smaller-magnitude charge.',
@@ -535,9 +535,9 @@ export const PHYSICS_9702_A2_NOTES_FIELDS_THERMAL: Record<string, SyllabusSubtop
         },
       ],
       equations: [
-        { label: 'Point charge potential', expr: 'V = Q / (4πε₀r)', note: 'Unit: V (= J C⁻¹); scalar — keep sign of Q!' },
-        { label: 'Electric potential energy', expr: 'E_P = qV = Qq / (4πε₀r)', note: 'Positive for repulsion (like signs); negative for attraction' },
-        { label: 'Field as potential gradient', expr: 'E = −ΔV / Δr', note: 'Negative gradient of V–r graph' },
+        { label: 'Point charge potential', expr: 'V = Q / (4πε₀r)', note: 'Unit: V (= J C⁻¹); scalar — keep sign of Q!', example: 'Q = +1.0 μC, r = 0.30 m ⇒ V = 8.99 × 10⁹ × 10⁻⁶ / 0.30 ≈ +3.00 × 10⁴ V' },
+        { label: 'Electric potential energy', expr: 'E_P = qV = Qq / (4πε₀r)', note: 'Positive for repulsion (like signs); negative for attraction', example: 'q = +2.0 μC at V = +3.00 × 10⁴ V ⇒ E_P = +0.060 J' },
+        { label: 'Field as potential gradient', expr: 'E = −ΔV / Δr', note: 'Negative gradient of V–r graph', example: 'V drops from 500 V to 300 V over Δr = +0.10 m ⇒ E = −(−200) / 0.10 = +2000 V m⁻¹' },
       ],
       points: [
         'Because V is a scalar, find total potential from multiple charges by simple ALGEBRAIC addition including + and − signs (no vector components!).',

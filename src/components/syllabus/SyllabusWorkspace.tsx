@@ -1,5 +1,5 @@
-import { memo, useMemo, useState } from 'react';
-import { ArrowRight, BookOpen, ChevronDown, RotateCcw, Search } from 'lucide-react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, BookOpen, Check, ChevronDown, RotateCcw, Search } from 'lucide-react';
 import { SUBJECTS, getTopicById } from '../../data/subjects';
 import type { SubjectCode, SyllabusTopic } from '../../types/caie';
 import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
@@ -18,7 +18,7 @@ interface SyllabusWorkspaceProps {
   onSelectTopic: (topicId: string | null) => void;
   onOpenDecoderPrefill: (prefill: DecoderPrefill) => void;
   onLaunchCambrillionPack: (packId: string, subject: SubjectCode) => void;
-  onOpenTopicalInVault: (topicId: string) => void;
+  onOpenTopicals: (topicId: string) => void;
 }
 
 const SUBJECT_ORDER: SubjectCode[] = ['9701', '9702', '9708', '9709'];
@@ -175,19 +175,51 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
   onSelectTopic,
   onOpenDecoderPrefill,
   onLaunchCambrillionPack,
-  onOpenTopicalInVault,
+  onOpenTopicals,
 }: SyllabusWorkspaceProps) {
   const subjectMeta = SUBJECTS[activeSubject];
   const [searchQuery, setSearchQuery] = useState('');
-  const [componentFilter, setComponentFilter] = useState('ALL');
+  const [selectedComponents, setSelectedComponents] = useState<string[]>([]);
+  const [componentMenuOpen, setComponentMenuOpen] = useState(false);
   const [levelFilter, setLevelFilter] = useState<'ALL' | 'AS' | 'A2'>('ALL');
   const [prevSubject, setPrevSubject] = useState<SubjectCode>(activeSubject);
+  const componentMenuRef = useRef<HTMLDivElement>(null);
 
   if (prevSubject !== activeSubject) {
     setPrevSubject(activeSubject);
-    setComponentFilter('ALL');
+    setSelectedComponents([]);
+    setComponentMenuOpen(false);
     setLevelFilter('ALL');
   }
+
+  useEffect(() => {
+    if (!componentMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        componentMenuRef.current &&
+        !componentMenuRef.current.contains(e.target as Node)
+      ) {
+        setComponentMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setComponentMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [componentMenuOpen]);
+
+  const toggleComponent = (component: string) => {
+    setSelectedComponents((prev) =>
+      prev.includes(component)
+        ? prev.filter((c) => c !== component)
+        : [...prev, component]
+    );
+  };
 
   const selectedTopic = useMemo(() => {
     if (!selectedTopicId) return null;
@@ -210,7 +242,10 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
     const q = searchQuery.trim().toLowerCase();
     return subjectMeta.topics.filter((topic) => {
       if (levelFilter !== 'ALL' && topic.level !== levelFilter) return false;
-      if (componentFilter !== 'ALL' && !topic.paperComponents.includes(componentFilter)) {
+      if (
+        selectedComponents.length > 0 &&
+        !topic.paperComponents.some((c) => selectedComponents.includes(c))
+      ) {
         return false;
       }
       if (q) {
@@ -229,18 +264,26 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
       }
       return true;
     });
-  }, [subjectMeta.topics, levelFilter, componentFilter, searchQuery]);
+  }, [subjectMeta.topics, levelFilter, selectedComponents, searchQuery]);
 
   const hasActiveFilters =
-    componentFilter !== 'ALL' ||
+    selectedComponents.length > 0 ||
     levelFilter !== 'ALL' ||
     searchQuery.trim().length > 0;
 
   const resetFilters = () => {
-    setComponentFilter('ALL');
+    setSelectedComponents([]);
+    setComponentMenuOpen(false);
     setLevelFilter('ALL');
     setSearchQuery('');
   };
+
+  const componentButtonLabel =
+    selectedComponents.length === 0
+      ? 'Component'
+      : selectedComponents.length === 1
+        ? selectedComponents[0]
+        : `${selectedComponents.length} Components`;
 
   if (selectedTopic) {
     return (
@@ -252,7 +295,7 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
         onSelectTopic={(t) => onSelectTopic(t.id)}
         onSendToDecoder={onOpenDecoderPrefill}
         onLaunchCambrillionPack={onLaunchCambrillionPack}
-        onOpenTopicalInVault={onOpenTopicalInVault}
+        onOpenTopicals={onOpenTopicals}
       />
     );
   }
@@ -307,23 +350,103 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <div className="relative min-w-0">
-              <select
+            <div ref={componentMenuRef} className="relative min-w-0">
+              <button
+                type="button"
                 aria-label="Filter by paper component"
-                value={componentFilter}
-                onChange={(e) => setComponentFilter(e.target.value)}
-                className="appearance-none h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-3 pr-7 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] truncate focus:outline-none focus:ring-2 focus:ring-[#0071E3] cursor-pointer"
+                aria-haspopup="true"
+                aria-expanded={componentMenuOpen}
+                onClick={() => setComponentMenuOpen((open) => !open)}
+                className={`inline-flex h-8 max-w-[220px] items-center gap-1.5 rounded-full pl-3 pr-2.5 text-[12px] font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF] cursor-pointer ${
+                  selectedComponents.length > 0
+                    ? 'bg-[#0071E3]/12 text-[#0058B0] dark:bg-[#0A84FF]/20 dark:text-[#7DC4FF]'
+                    : 'bg-black/[0.04] text-[#1D1D1F] hover:bg-black/[0.07] dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.12]'
+                }`}
               >
-                <option value="ALL" className="bg-white dark:bg-[#1C1C1E]">
-                  Component
-                </option>
-                {subjectMeta.components.map((c) => (
-                  <option key={c} value={c} className="bg-white dark:bg-[#1C1C1E]">
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8E8E93]" />
+                <span className="truncate">{componentButtonLabel}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 shrink-0 opacity-75 transition-transform duration-150 ${
+                    componentMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {componentMenuOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Select paper components"
+                  className="absolute right-0 mt-2 w-64 rounded-[14px] border border-black/[0.1] dark:border-white/[0.12] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xl shadow-[0_14px_34px_-10px_rgba(0,0,0,0.18)] dark:shadow-[0_16px_38px_-10px_rgba(0,0,0,0.65)] p-2 z-40"
+                >
+                  <div className="flex items-center justify-between gap-2 px-2 pb-1.5 mb-1 border-b border-black/[0.06] dark:border-white/[0.08]">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6E6E73] dark:text-[#98989D]">
+                      Paper Components
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedComponents([])}
+                      className="text-[11px] font-medium text-[#0071E3] dark:text-[#64D2FF] hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-default cursor-pointer whitespace-nowrap"
+                      disabled={selectedComponents.length === 0}
+                    >
+                      All Components
+                    </button>
+                  </div>
+
+                  <div className="space-y-0.5 max-h-64 overflow-y-auto">
+                    {subjectMeta.components.map((component) => {
+                      const isChecked = selectedComponents.includes(component);
+                      const count = subjectMeta.topics.filter((t) =>
+                        t.paperComponents.includes(component)
+                      ).length;
+                      return (
+                        <label
+                          key={component}
+                          className={`flex items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-[12.5px] cursor-pointer transition-colors ${
+                            isChecked
+                              ? 'bg-[#0071E3]/[0.09] dark:bg-[#0A84FF]/[0.16] text-[#1D1D1F] dark:text-white'
+                              : 'text-[#3A3A3C] dark:text-[#D1D1D6] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleComponent(component)}
+                            className="sr-only"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
+                              isChecked
+                                ? 'border-[#0071E3] bg-[#0071E3] dark:border-[#0A84FF] dark:bg-[#0A84FF] text-white'
+                                : 'border-black/20 dark:border-white/25 bg-white dark:bg-zinc-900'
+                            }`}
+                          >
+                            {isChecked && <Check className="h-3 w-3 stroke-[2.75]" />}
+                          </span>
+                          <span className="flex-1 min-w-0 truncate font-medium">
+                            {component}
+                          </span>
+                          <span className="font-mono text-[11px] text-[#8E8E93] tabular-nums shrink-0">
+                            {count}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  {selectedComponents.length > 0 && (
+                    <div className="pt-1.5 mt-1 border-t border-black/[0.06] dark:border-white/[0.08] px-1">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedComponents([])}
+                        className="w-full inline-flex items-center justify-center gap-1 rounded-[8px] py-1.5 text-[11.5px] font-medium text-[#0071E3] dark:text-[#64D2FF] hover:bg-[#0071E3]/10 dark:hover:bg-[#0A84FF]/15 transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        <span>Reset / All Components</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {hasActiveFilters && (
@@ -447,7 +570,7 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
 
                   <button
                     type="button"
-                    onClick={() => onOpenTopicalInVault(topic.id)}
+                    onClick={() => onOpenTopicals(topic.id)}
                     className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0071E3] dark:text-[#64D2FF] hover:text-[#0055B3] dark:hover:text-[#8EE0FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:underline"
                   >
                     <span>Practice Topic</span>

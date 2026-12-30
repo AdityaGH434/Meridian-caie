@@ -49,6 +49,7 @@ export const CHEMISTRY_9701_A2_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
           label: 'Born–Haber cycle (Hess’s law)',
           expr: 'ΔH°_f = ΔH°_at(M) + ΔH°_at(X) + ΣIE + ΣEA + ΔH°_latt',
           note: 'Multiply ΔH°_at, IE, or EA by the stoichiometric number of moles in the formula.',
+          example: 'NaCl: +107 + 121 + 496 + (−349) + (−786) = −411 kJ mol⁻¹',
         },
       ],
       table: {
@@ -90,6 +91,7 @@ export const CHEMISTRY_9701_A2_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
           label: 'Solution–hydration energy cycle',
           expr: 'ΔH°_sol = −ΔH°_latt + ΣΔH°_hyd',
           note: 'Or equivalently: ΔH°_latt + ΔH°_sol = ΣΔH°_hyd.',
+          example: 'NaCl: −(−786) + (−406 − 378) = +786 − 784 = +2 kJ mol⁻¹',
         },
       ],
       points: [
@@ -116,6 +118,7 @@ export const CHEMISTRY_9701_A2_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
           label: 'Standard entropy change of reaction',
           expr: 'ΔS° = ΣS°(products) − ΣS°(reactants)',
           note: 'Units: J K⁻¹ mol⁻¹. Note that use of ΔS°_total = ΔS°_surr + ΔS°_sys is not required in 9701.',
+          example: 'H₂(g) + ½O₂(g) → H₂O(l): 70 − [131 + ½(205)] = −163.5 J K⁻¹ mol⁻¹',
         },
       ],
       table: {
@@ -151,11 +154,13 @@ export const CHEMISTRY_9701_A2_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
           label: 'Gibbs equation',
           expr: 'ΔG° = ΔH° − TΔS°',
           note: 'Convert ΔS° to kJ K⁻¹ mol⁻¹ (÷ 1000) or ΔH° to J mol⁻¹ (× 1000). T must be in K.',
+          example: 'ΔH° = +178 kJ mol⁻¹, ΔS° = +0.160 kJ K⁻¹ mol⁻¹, T = 298 K ⇒ ΔG° = +178 − 47.7 = +130.3 kJ mol⁻¹',
         },
         {
           label: 'Crossover temperature (ΔG° = 0)',
           expr: 'T = ΔH° / ΔS°',
           note: 'Gives the temperature at which feasibility changes sign (with matching energy units).',
+          example: 'ΔH° = +178 kJ mol⁻¹, ΔS° = +0.160 kJ K⁻¹ mol⁻¹ ⇒ T = 178 / 0.160 = 1112.5 K',
         },
       ],
       table: {
@@ -186,16 +191,19 @@ export const CHEMISTRY_9701_A2_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
           label: 'Quantity of charge',
           expr: 'Q = It',
           note: 'Q in coulombs (C), I in amperes (A), t in seconds (s).',
+          example: 'I = 2.00 A, t = 30 min (1800 s) ⇒ Q = 2.00 × 1800 = 3600 C',
         },
         {
           label: 'Faraday constant relationship',
           expr: 'F = Le',
           note: 'F = 9.65 × 10⁴ C mol⁻¹, L = 6.022 × 10²³ mol⁻¹, |e| = 1.60 × 10⁻¹⁹ C.',
+          example: '6.022 × 10²³ × 1.602 × 10⁻¹⁹ ≈ 9.65 × 10⁴ C mol⁻¹',
         },
         {
           label: 'Moles of electrons transferred',
           expr: 'n(e⁻) = Q / F = It / F',
           note: 'Relate n(e⁻) to moles of product using the balanced half-equation (e.g. Cu²⁺ + 2e⁻ → Cu).',
+          example: 'Q = 19 300 C, F = 9.65 × 10⁴ C mol⁻¹ ⇒ n(e⁻) = 0.200 mol (0.100 mol Cu)',
         },
       ],
       table: {
@@ -235,16 +243,19 @@ export const CHEMISTRY_9701_A2_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
           label: 'Standard cell potential',
           expr: 'E°_cell = E°(cathode / more positive) − E°(anode / more negative)',
           note: 'A reaction is feasible under standard conditions when E°_cell > 0.',
+          example: 'Cu²⁺/Cu (+0.34 V) vs Zn²⁺/Zn (−0.76 V) ⇒ E°cell = +0.34 − (−0.76) = +1.10 V',
         },
         {
           label: 'Nernst equation (at 298 K)',
           expr: 'E = E° + (0.059 / z) log₁₀([oxidised species] / [reduced species])',
           note: 'z = electrons transferred. For solid metals/gases at 101 kPa, treat activity as 1 (e.g. [Cu(s)] = 1).',
+          example: 'Cu²⁺ + 2e⁻ ⇌ Cu, [Cu²⁺] = 0.010 mol dm⁻³ (z = 2) ⇒ E = +0.34 + (0.059/2) log₁₀(0.010) = +0.281 V',
         },
         {
           label: 'Gibbs free energy and cell potential',
           expr: 'ΔG° = −nE°_cell F',
           note: 'n = mol of electrons transferred in the overall equation; F = 9.65 × 10⁴ C mol⁻¹; gives ΔG° in J mol⁻¹.',
+          example: 'n = 2, E°cell = +1.10 V ⇒ ΔG° = −2 × 1.10 × 9.65 × 10⁴ = −212.3 kJ mol⁻¹',
         },
       ],
       table: {
@@ -302,26 +313,31 @@ export const CHEMISTRY_9701_A2_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
           label: 'pH and [H⁺]',
           expr: 'pH = −log₁₀[H⁺(aq)]   |   [H⁺(aq)] = 10^(−pH)',
           note: 'Units of [H⁺]: mol dm⁻³. pH has no units.',
+          example: '[H⁺] = 0.010 mol dm⁻³ ⇒ pH = 2.00; pH = 3.00 ⇒ [H⁺] = 1.0 × 10⁻³ mol dm⁻³',
         },
         {
           label: 'Ionic product of water, K_w',
           expr: 'K_w = [H⁺(aq)][OH⁻(aq)] = 1.00 × 10⁻¹⁴ mol² dm⁻⁶  (at 298 K)',
           note: 'For strong alkalis: [H⁺] = K_w / [OH⁻].',
+          example: '0.10 mol dm⁻³ NaOH ⇒ [H⁺] = 1.0 × 10⁻¹⁴ / 0.10 = 1.0 × 10⁻¹³ ⇒ pH = 13.0',
         },
         {
           label: 'Acid dissociation constant K_a & pK_a',
           expr: 'K_a = [H⁺][A⁻] / [HA]   |   pK_a = −log₁₀K_a',
           note: 'Weak acid assumption: [H⁺] = [A⁻] and [HA]_eqm ≈ [HA]_initial ⇒ [H⁺] = √(K_a × [HA]).',
+          example: '[HA] = 0.10 mol dm⁻³, Kₐ = 1.0 × 10⁻⁵ (pKₐ = 5.0) ⇒ [H⁺] = √(10⁻⁶) = 1.0 × 10⁻³ ⇒ pH = 3.0',
         },
         {
           label: 'Acidic buffer pH',
           expr: '[H⁺] = K_a × ([HA] / [A⁻])   |   pH = pK_a + log₁₀([A⁻] / [HA])',
           note: 'Valid when HA and A⁻ are present in comparable high concentrations.',
+          example: 'pKₐ = 4.76, [A⁻] = [HA] = 0.20 mol dm⁻³ ⇒ pH = 4.76 + log₁₀(1) = 4.76',
         },
         {
           label: 'Solubility product, K_sp (general M_aX_b)',
           expr: 'M_aX_b(s) ⇌ aM^(b+)(aq) + bX^(a−)(aq)   ⇒   K_sp = [M^(b+)]^a [X^(a−)]^b',
           note: 'Omit the solid [M_aX_b(s)]. Units depend on a + b: (mol dm⁻³)^(a+b).',
+          example: 'AgCl (s = 1.3 × 10⁻⁵ mol dm⁻³) ⇒ K_sp = (1.3 × 10⁻⁵)² = 1.69 × 10⁻¹⁰ mol² dm⁻⁶',
         },
       ],
       table: {
@@ -358,6 +374,7 @@ export const CHEMISTRY_9701_A2_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
           label: 'Partition coefficient expression',
           expr: 'K_pc = [X(solvent 1)] / [X(solvent 2)]',
           note: 'Always specify which solvent is the numerator as defined in the question. Dimensionless when concentrations share the same units.',
+          example: '[X(hexane)] = 0.80, [X(water)] = 0.020 mol dm⁻³ ⇒ K_pc = 0.80 / 0.020 = 40',
         },
       ],
       points: [
@@ -401,11 +418,13 @@ export const CHEMISTRY_9701_A2_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
           label: 'Rate equation (m, n = 0, 1 or 2)',
           expr: 'rate = k[A]^m[B]^n',
           note: 'k depends only on temperature (and presence of a catalyst); it is independent of concentration.',
+          example: 'm = 1, n = 2, k = 0.50 dm⁶ mol⁻² s⁻¹, [A] = 0.20, [B] = 0.10 ⇒ rate = 1.0 × 10⁻³ mol dm⁻³ s⁻¹',
         },
         {
           label: 'First-order rate constant from half-life',
           expr: 'k = 0.693 / t₁/₂',
           note: 'Derived from ln 2 / t₁/₂. Units of k: s⁻¹ (or min⁻¹ matching t₁/₂).',
+          example: 't₁/₂ = 100 s ⇒ k = 0.693 / 100 = 6.93 × 10⁻³ s⁻¹',
         },
       ],
       table: {
@@ -505,6 +524,7 @@ export const CHEMISTRY_9701_A2_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
           label: 'Enthalpy change of solution',
           expr: 'ΔH°_sol = ΔH°_hyd(M²⁺) + ΔH°_hyd(anion) − ΔH°_latt',
           note: 'Watch signs: ΔH°_latt is negative, so −ΔH°_latt is positive (endothermic lattice breaking).',
+          example: 'Mg(OH)₂: −1920 + 2(−460) − (−2990) = +150 kJ mol⁻¹',
         },
       ],
       points: [
@@ -625,6 +645,7 @@ export const CHEMISTRY_9701_A2_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
           label: 'Photon energy absorbed',
           expr: 'ΔE = hf = hc / λ',
           note: 'Larger ΔE → higher frequency (f) / shorter wavelength (λ) of visible light absorbed.',
+          example: 'λ = 600 nm absorbed ⇒ ΔE = (6.63 × 10⁻³⁴ × 3.00 × 10⁸) / (6.00 × 10⁻⁷) = 3.315 × 10⁻¹⁹ J',
         },
       ],
       points: [
@@ -674,6 +695,7 @@ export const CHEMISTRY_9701_A2_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
           label: 'Example: [Cu(NH₃)₄(H₂O)₂]²⁺ formation',
           expr: 'K_stab = [[Cu(NH₃)₄(H₂O)₂]²⁺] / ([[Cu(H₂O)₆]²⁺] [NH₃]⁴)',
           note: '[H₂O] is omitted because water is the solvent in large excess. Units here: mol⁻⁴ dm¹².',
+          example: '[complex] = 0.010, [Cu²⁺] = 1.0 × 10⁻¹⁰, [NH₃] = 0.10 ⇒ K_stab = 1.0 × 10¹² mol⁻⁴ dm¹²',
         },
       ],
       points: [

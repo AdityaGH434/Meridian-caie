@@ -26,10 +26,10 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
         },
       ],
       equations: [
-        { label: 'Capacitance definition', expr: 'C = Q / V', note: 'Unit: farad (F) = C V⁻¹' },
-        { label: 'Isolated sphere capacitance', expr: 'C = 4πε₀r', note: 'Substitute V = Q/(4πε₀r) into C = Q/V' },
-        { label: 'Capacitors in series', expr: '1 / C = 1 / C₁ + 1 / C₂ + …', note: 'Same Q on each; V_tot = V₁ + V₂ + …' },
-        { label: 'Capacitors in parallel', expr: 'C = C₁ + C₂ + …', note: 'Same V across each; Q_tot = Q₁ + Q₂ + …' },
+        { label: 'Capacitance definition', expr: 'C = Q / V', note: 'Unit: farad (F) = C V⁻¹', example: 'Q = 200 μC, V = 10 V ⇒ C = 200 μC / 10 V = 20 μF' },
+        { label: 'Isolated sphere capacitance', expr: 'C = 4πε₀r', note: 'Substitute V = Q/(4πε₀r) into C = Q/V', example: 'r = 0.090 m ⇒ C = 0.090 / (8.99 × 10⁹) ≈ 1.00 × 10⁻¹¹ F (10 pF)' },
+        { label: 'Capacitors in series', expr: '1 / C = 1 / C₁ + 1 / C₂ + …', note: 'Same Q on each; V_tot = V₁ + V₂ + …', example: 'C₁ = 6 μF, C₂ = 3 μF ⇒ 1/C = 1/6 + 1/3 = 1/2 ⇒ C = 2 μF' },
+        { label: 'Capacitors in parallel', expr: 'C = C₁ + C₂ + …', note: 'Same V across each; Q_tot = Q₁ + Q₂ + …', example: 'C₁ = 6 μF, C₂ = 3 μF ⇒ C = 6 + 3 = 9 μF' },
       ],
       points: [
         'Derivation trap: capacitors in SERIES share the SAME charge Q (because inner plates form an isolated neutral conductor whose net charge stays zero), while p.d. divides as V = V₁ + V₂ → Q/C = Q/C₁ + Q/C₂ → 1/C = 1/C₁ + 1/C₂.',
@@ -43,7 +43,7 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
       summary:
         'Charging a capacitor requires work to separate charges against the rising potential difference. Stored electric potential energy equals the area under the V–Q (or Q–V) graph.',
       equations: [
-        { label: 'Stored electric PE', expr: 'W = ½ QV = ½ CV² = Q² / (2C)', note: 'Area of triangle under linear V–Q graph' },
+        { label: 'Stored electric PE', expr: 'W = ½ QV = ½ CV² = Q² / (2C)', note: 'Area of triangle under linear V–Q graph', example: 'C = 20 μF, V = 10 V (Q = 200 μC) ⇒ W = ½ × 20 × 10⁻⁶ × 10² = 1.0 × 10⁻³ J (1.0 mJ)' },
       ],
       points: [
         'Why the factor of ½ (NOT W = QV)? During charging from 0 to V, the average potential difference is ½V (the supply does total work E = QV; the other ½QV is dissipated as thermal energy in circuit resistance!).',
@@ -64,10 +64,10 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
         },
       ],
       equations: [
-        { label: 'Time constant', expr: 'τ = RC', note: 'Unit: s (Ω × F = s)' },
-        { label: 'Exponential discharge', expr: 'x = x₀ e^(−t / RC)', note: 'Applies to x = Q, V, or I' },
-        { label: 'Logarithmic linear form', expr: 'ln x = ln x₀ − t / (RC)', note: 'Straight line; gradient = −1 / (RC)' },
-        { label: 'Half-life of discharge', expr: 't_½ = RC ln 2 ≈ 0.693 RC', note: 'Time for Q, V, or I to halve' },
+        { label: 'Time constant', expr: 'τ = RC', note: 'Unit: s (Ω × F = s)', example: 'R = 10 kΩ, C = 500 μF ⇒ τ = 10 × 10³ × 500 × 10⁻⁶ = 5.0 s' },
+        { label: 'Exponential discharge', expr: 'x = x₀ e^(−t / RC)', note: 'Applies to x = Q, V, or I', example: 'V₀ = 10 V, RC = 5.0 s, t = 5.0 s ⇒ V = 10 e⁻¹ ≈ 3.68 V' },
+        { label: 'Logarithmic linear form', expr: 'ln x = ln x₀ − t / (RC)', note: 'Straight line; gradient = −1 / (RC)', example: 'RC = 5.0 s ⇒ gradient of ln V vs t is −1 / 5.0 = −0.20 s⁻¹' },
+        { label: 'Half-life of discharge', expr: 't_½ = RC ln 2 ≈ 0.693 RC', note: 'Time for Q, V, or I to halve', example: 'RC = 5.0 s ⇒ t_{½} = 5.0 × ln 2 ≈ 3.47 s' },
       ],
       points: [
         'After t = RC: x = 0.37 x₀ (63% discharged). After t = 2RC: x = 0.14 x₀. After t = 5RC: x < 0.01 x₀ (effectively fully discharged).',
@@ -106,7 +106,7 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
         },
       ],
       equations: [
-        { label: 'Magnetic force on wire', expr: 'F = BIL sin θ', note: 'θ = angle between wire/current I and field B' },
+        { label: 'Magnetic force on wire', expr: 'F = BIL sin θ', note: 'θ = angle between wire/current I and field B', example: 'B = 0.20 T, I = 5.0 A, L = 0.50 m, θ = 30° ⇒ F = 0.20 × 5.0 × 0.50 × 0.5 = 0.25 N' },
       ],
       points: [
         'Use Fleming’s LEFT-hand rule for the motor effect (force on current): Thumb = Force (Motion), First finger = Field (N → S), seCond finger = Conventional Current (+ → −).',
@@ -120,10 +120,10 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
       summary:
         'A single charge q moving at velocity v in a magnetic field B experiences a magnetic force always perpendicular to v, causing uniform circular motion in a uniform perpendicular field.',
       equations: [
-        { label: 'Magnetic force on moving charge', expr: 'F = BQv sin θ', note: 'Zero if v ∥ B or charge is stationary' },
-        { label: 'Circular path radius (θ = 90°)', expr: 'r = mv / (BQ)', note: 'Equate BQv = mv²/r' },
-        { label: 'Hall voltage', expr: 'V_H = BI / (ntq)', note: 't = thickness parallel to B; n = number density' },
-        { label: 'Velocity selector balance', expr: 'v = E / B', note: 'Undeflected when qE = Bqv (F_E = F_B)' },
+        { label: 'Magnetic force on moving charge', expr: 'F = BQv sin θ', note: 'Zero if v ∥ B or charge is stationary', example: 'B = 0.50 T, Q = 1.60 × 10⁻¹⁹ C, v = 2.0 × 10⁶ m s⁻¹, θ = 90° ⇒ F = 1.60 × 10⁻¹³ N' },
+        { label: 'Circular path radius (θ = 90°)', expr: 'r = mv / (BQ)', note: 'Equate BQv = mv²/r', example: 'electron (m = 9.11 × 10⁻³¹ kg), v = 1.6 × 10⁶ m s⁻¹, B = 0.010 T ⇒ r ≈ 9.11 × 10⁻⁴ m' },
+        { label: 'Hall voltage', expr: 'V_H = BI / (ntq)', note: 't = thickness parallel to B; n = number density', example: 'B = 0.10 T, I = 0.020 A, n = 10²³ m⁻³, t = 1.0 × 10⁻³ m, q = 1.60 × 10⁻¹⁹ C ⇒ V_H = 1.25 × 10⁻⁴ V' },
+        { label: 'Velocity selector balance', expr: 'v = E / B', note: 'Undeflected when qE = Bqv (F_E = F_B)', example: 'E = 2000 V m⁻¹, B = 0.040 T ⇒ v = 2000 / 0.040 = 5.0 × 10⁴ m s⁻¹' },
       ],
       points: [
         'Fleming’s left-hand rule uses the direction of CONVENTIONAL current: for a NEGATIVE charge (electron) moving right, point your second finger LEFT!',
@@ -173,9 +173,9 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
         },
       ],
       equations: [
-        { label: 'Magnetic flux', expr: 'Φ = BA  (or BA cos θ)', note: 'Unit: weber (Wb) = T m²; θ from normal to area' },
-        { label: 'Magnetic flux linkage', expr: 'NΦ = BAN', note: 'Unit: Wb (or Wb-turn)' },
-        { label: 'Faraday + Lenz law', expr: 'E = −Δ(NΦ) / Δt', note: 'Negative sign represents Lenz’s law' },
+        { label: 'Magnetic flux', expr: 'Φ = BA  (or BA cos θ)', note: 'Unit: weber (Wb) = T m²; θ from normal to area', example: 'B = 0.40 T, A = 0.050 m², θ = 0° ⇒ Φ = 0.40 × 0.050 = 0.020 Wb' },
+        { label: 'Magnetic flux linkage', expr: 'NΦ = BAN', note: 'Unit: Wb (or Wb-turn)', example: 'N = 100 turns, Φ = 0.020 Wb ⇒ NΦ = 100 × 0.020 = 2.0 Wb' },
+        { label: 'Faraday + Lenz law', expr: 'E = −Δ(NΦ) / Δt', note: 'Negative sign represents Lenz’s law', example: 'Δ(NΦ) = 2.0 Wb reduced to 0 in Δt = 0.50 s ⇒ |E| = 2.0 / 0.50 = 4.0 V' },
       ],
       points: [
         'Lenz’s law is a direct consequence of the conservation of energy (you must do mechanical work pushing a magnet against the opposing induced magnetic pole to generate electrical energy).',
@@ -199,9 +199,9 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
         },
       ],
       equations: [
-        { label: 'Sinusoidal a.c. / voltage', expr: 'x = x₀ sin(ωt)', note: 'x = I or V; ω = 2πf = 2π / T (in rad s⁻¹)' },
-        { label: 'r.m.s. relationships (sinusoidal)', expr: 'I_r.m.s. = I₀ / √2   |   V_r.m.s. = V₀ / √2', note: 'Valid strictly for sinusoidal waves' },
-        { label: 'Mean vs peak power', expr: 'P_mean = ½ P_max = ½ I₀V₀ = I_r.m.s. V_r.m.s.', note: 'Also I_r.m.s.²R = V_r.m.s.² / R' },
+        { label: 'Sinusoidal a.c. / voltage', expr: 'x = x₀ sin(ωt)', note: 'x = I or V; ω = 2πf = 2π / T (in rad s⁻¹)', example: 'I₀ = 4.0 A, f = 50 Hz (ω = 100π rad s⁻¹), t = 0.0050 s ⇒ I = 4.0 sin(π/2) = 4.0 A' },
+        { label: 'r.m.s. relationships (sinusoidal)', expr: 'I_r.m.s. = I₀ / √2   |   V_r.m.s. = V₀ / √2', note: 'Valid strictly for sinusoidal waves', example: 'V_r.m.s. = 230 V ⇒ V₀ = 230 × √2 ≈ 325 V' },
+        { label: 'Mean vs peak power', expr: 'P_mean = ½ P_max = ½ I₀V₀ = I_r.m.s. V_r.m.s.', note: 'Also I_r.m.s.²R = V_r.m.s.² / R', example: 'I₀ = 4.0 A, V₀ = 10 V ⇒ P_max = 40 W, P_mean = ½ × 40 = 20 W' },
       ],
       points: [
         'For any sinusoidal a.c. in a resistive load, power P = I₀²R sin²(ωt) is always ≥ 0 (fluctuates between 0 and P_max at frequency 2f!) so mean power is exactly ½ P_max.',
@@ -251,9 +251,9 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
         },
       ],
       equations: [
-        { label: 'Photon energy', expr: 'E = hf = hc / λ', note: 'h = 6.63 × 10⁻³⁴ J s; c = 3.00 × 10⁸ m s⁻¹' },
-        { label: 'Photon momentum', expr: 'p = E / c = h / λ', note: 'Unit: N s (or kg m s⁻¹)' },
-        { label: 'Intensity & photon rate', expr: 'P = (N / t) hf', note: 'N/t = photons emitted/incident per second' },
+        { label: 'Photon energy', expr: 'E = hf = hc / λ', note: 'h = 6.63 × 10⁻³⁴ J s; c = 3.00 × 10⁸ m s⁻¹', example: 'λ = 500 nm ⇒ E = (6.63 × 10⁻³⁴ × 3.00 × 10⁸) / (5.00 × 10⁻⁷) ≈ 3.98 × 10⁻¹⁹ J (2.49 eV)' },
+        { label: 'Photon momentum', expr: 'p = E / c = h / λ', note: 'Unit: N s (or kg m s⁻¹)', example: 'λ = 6.63 × 10⁻⁷ m ⇒ p = (6.63 × 10⁻³⁴) / (6.63 × 10⁻⁷) = 1.00 × 10⁻²⁷ N s' },
+        { label: 'Intensity & photon rate', expr: 'P = (N / t) hf', note: 'N/t = photons emitted/incident per second', example: 'E = 4.0 × 10⁻¹⁹ J per photon, N/t = 5.0 × 10¹⁵ s⁻¹ ⇒ P = 2.0 × 10⁻³ W (2.0 mW)' },
       ],
       points: [
         'Always convert energies between eV and J BEFORE using E = hf or E = ½mv²: eV → J multiply by 1.60 × 10⁻¹⁹; J → eV divide by 1.60 × 10⁻¹⁹.',
@@ -283,8 +283,8 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
         },
       ],
       equations: [
-        { label: 'Einstein photoelectric equation', expr: 'hf = Φ + ½ mv_max²', note: 'Rearrange: E_K,max = hf − Φ' },
-        { label: 'Threshold links', expr: 'Φ = hf₀ = hc / λ₀', note: 'E_K,max = 0 at f = f₀' },
+        { label: 'Einstein photoelectric equation', expr: 'hf = Φ + ½ mv_max²', note: 'Rearrange: E_K,max = hf − Φ', example: 'hf = 5.0 eV, Φ = 2.2 eV ⇒ E_K,max = 5.0 − 2.2 = 2.8 eV (4.48 × 10⁻¹⁹ J)' },
+        { label: 'Threshold links', expr: 'Φ = hf₀ = hc / λ₀', note: 'E_K,max = 0 at f = f₀', example: 'Φ = 3.315 × 10⁻¹⁹ J ⇒ f₀ = Φ / h = 5.00 × 10¹⁴ Hz (λ₀ = 600 nm)' },
       ],
       points: [
         'Why E_K,max is INDEPENDENT of intensity: increasing intensity increases the number of photons per second (NOT the energy of each photon hf). One photon interacts with one electron, so max KE stays unchanged.',
@@ -300,7 +300,7 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
       summary:
         'Both light and matter exhibit dual wave and particle properties: interference/diffraction show wave behaviour, while the photoelectric effect shows particulate behaviour.',
       equations: [
-        { label: 'de Broglie wavelength', expr: 'λ = h / p = h / (mv)', note: 'For electrons from p.d. V: ½mv² = eV → λ = h/√(2meV)' },
+        { label: 'de Broglie wavelength', expr: 'λ = h / p = h / (mv)', note: 'For electrons from p.d. V: ½mv² = eV → λ = h/√(2meV)', example: 'electron at v = 6.63 × 10⁶ m s⁻¹ ⇒ λ = (6.63 × 10⁻³⁴) / (9.11 × 10⁻³¹ × 6.63 × 10⁶) ≈ 1.10 × 10⁻¹⁰ m' },
       ],
       points: [
         'Evidence for particulate EM waves: photoelectric effect (threshold frequency, instantaneous emission, KE independent of intensity).',
@@ -314,7 +314,7 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
       summary:
         'Electrons in isolated atoms occupy discrete energy levels. Transitions between levels emit or absorb photons with exact frequencies determined by the energy gap ΔE = hf.',
       equations: [
-        { label: 'Photon transition equation', expr: 'hf = E₁ − E₂   (hc / λ = |ΔE|)', note: 'Both E₁, E₂ in J (convert from eV!)' },
+        { label: 'Photon transition equation', expr: 'hf = E₁ − E₂   (hc / λ = |ΔE|)', note: 'Both E₁, E₂ in J (convert from eV!)', example: 'E₁ = −1.5 eV, E₂ = −3.4 eV ⇒ ΔE = 1.9 eV = 3.04 × 10⁻¹⁹ J ⇒ f ≈ 4.59 × 10¹⁴ Hz' },
       ],
       table: {
         caption: 'Emission vs absorption line spectra',
@@ -351,8 +351,8 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
         },
       ],
       equations: [
-        { label: 'Mass–energy equivalence', expr: 'E = mc²   and   ΔE = c² Δm', note: '1 u = 1.66 × 10⁻²⁷ kg (≈ 931–934 MeV)' },
-        { label: 'Binding energy per nucleon', expr: 'BE / A = (total binding energy) / A', note: 'Measure of nuclear stability (peak ≈ 8.8 MeV near Fe-56)' },
+        { label: 'Mass–energy equivalence', expr: 'E = mc²   and   ΔE = c² Δm', note: '1 u = 1.66 × 10⁻²⁷ kg (≈ 931–934 MeV)', example: 'Δm = 0.010 u = 1.66 × 10⁻²⁹ kg ⇒ ΔE = 1.66 × 10⁻²⁹ × (3.00 × 10⁸)² ≈ 1.49 × 10⁻¹² J (9.34 MeV)' },
+        { label: 'Binding energy per nucleon', expr: 'BE / A = (total binding energy) / A', note: 'Measure of nuclear stability (peak ≈ 8.8 MeV near Fe-56)', example: '⁴He: total BE ≈ 28.3 MeV, A = 4 ⇒ BE / A = 28.3 / 4 ≈ 7.08 MeV' },
       ],
       points: [
         'Nuclear fusion: two light nuclei join together (e.g. H isotopes → He) to form a heavier nucleus with HIGHER binding energy per nucleon → net mass decreases → energy released.',
@@ -395,9 +395,9 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
         },
       ],
       equations: [
-        { label: 'Activity law', expr: 'A = λN', note: 'A in becquerel (Bq = s⁻¹); λ in s⁻¹' },
-        { label: 'Decay constant & half-life', expr: 'λ = ln 2 / t_½ = 0.693 / t_½', note: 'Match time units of λ and t_½!' },
-        { label: 'Exponential decay law', expr: 'x = x₀ e^(−λt)', note: 'Applies to x = A, N, or corrected count rate R' },
+        { label: 'Activity law', expr: 'A = λN', note: 'A in becquerel (Bq = s⁻¹); λ in s⁻¹', example: 'λ = 2.0 × 10⁻⁵ s⁻¹, N = 5.0 × 10¹⁰ ⇒ A = 1.0 × 10⁶ Bq' },
+        { label: 'Decay constant & half-life', expr: 'λ = ln 2 / t_½ = 0.693 / t_½', note: 'Match time units of λ and t_½!', example: 't_{½} = 100 s ⇒ λ = ln 2 / 100 ≈ 6.93 × 10⁻³ s⁻¹' },
+        { label: 'Exponential decay law', expr: 'x = x₀ e^(−λt)', note: 'Applies to x = A, N, or corrected count rate R', example: 'A₀ = 800 Bq, t = 2 t_{½} ⇒ A = 800 e^{−2 ln 2} = 800 / 4 = 200 Bq' },
       ],
       points: [
         'Examiner trap: ALWAYS subtract background count rate BEFORE applying x = x₀ e^(−λt) or reading half-life from a received count-rate graph!',
@@ -426,9 +426,9 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
         },
       ],
       equations: [
-        { label: 'Acoustic impedance', expr: 'Z = ρc', note: 'Unit: kg m⁻² s⁻¹' },
-        { label: 'Intensity reflection coefficient', expr: 'I_R / I₀ = (Z₁ − Z₂)² / (Z₁ + Z₂)²', note: '0 ≤ α ≤ 1; dimensionless ratio' },
-        { label: 'Exponential attenuation', expr: 'I = I₀ e^(−μx)', note: 'μ = linear absorption/attenuation coefficient (m⁻¹)' },
+        { label: 'Acoustic impedance', expr: 'Z = ρc', note: 'Unit: kg m⁻² s⁻¹', example: 'soft tissue ρ = 1060 kg m⁻³, c = 1540 m s⁻¹ ⇒ Z ≈ 1.63 × 10⁶ kg m⁻² s⁻¹' },
+        { label: 'Intensity reflection coefficient', expr: 'I_R / I₀ = (Z₁ − Z₂)² / (Z₁ + Z₂)²', note: '0 ≤ α ≤ 1; dimensionless ratio', example: 'Z₁ = 1.6 × 10⁶, Z₂ = 6.4 × 10⁶ ⇒ (4.8)² / (8.0)² = 0.36 (36% reflected)' },
+        { label: 'Exponential attenuation', expr: 'I = I₀ e^(−μx)', note: 'μ = linear absorption/attenuation coefficient (m⁻¹)', example: 'I₀ = 100 W m⁻², μ = 10 m⁻¹, x = 0.10 m ⇒ I = 100 e⁻¹ ≈ 36.8 W m⁻²' },
       ],
       points: [
         'Transducer operation: an alternating p.d. at ultrasonic frequency makes the quartz crystal vibrate, emitting pulses into the body; between pulses, the same crystal receives reflected echoes, which deform it and generate a small alternating e.m.f.',
@@ -443,8 +443,8 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
       summary:
         'X-rays are produced when high-speed electrons accelerated through a large p.d. V strike a heavy metal target (e.g. tungsten) and rapidly decelerate (Bremsstrahlung).',
       equations: [
-        { label: 'Minimum X-ray wavelength', expr: 'λ_min = hc / (eV)', note: 'When 100% of electron KE (eV) converts to one photon' },
-        { label: 'X-ray attenuation', expr: 'I = I₀ e^(−μx)', note: 'Half-value thickness: x_½ = ln 2 / μ' },
+        { label: 'Minimum X-ray wavelength', expr: 'λ_min = hc / (eV)', note: 'When 100% of electron KE (eV) converts to one photon', example: 'V = 50 kV ⇒ λ_{min} = (6.63 × 10⁻³⁴ × 3.00 × 10⁸) / (1.60 × 10⁻¹⁹ × 5.0 × 10⁴) ≈ 2.49 × 10⁻¹¹ m' },
+        { label: 'X-ray attenuation', expr: 'I = I₀ e^(−μx)', note: 'Half-value thickness: x_½ = ln 2 / μ', example: 'μ = 0.693 cm⁻¹ ⇒ x_{½} = ln 2 / 0.693 = 1.00 cm (I halves per cm)' },
       ],
       points: [
         'Contrast in X-ray imaging: a good-contrast image shows a clear difference in transmitted intensity (darkening) between different tissues (e.g. bone has much higher μ than soft tissue; contrast media like barium absorb strongly in soft organs).',
@@ -470,7 +470,7 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
         },
       ],
       equations: [
-        { label: 'Single γ-photon energy in PET', expr: 'E_γ = m_e c²   (2 E_γ = 2 m_e c²)', note: '≈ 8.20 × 10⁻¹⁴ J ≈ 0.511 MeV each' },
+        { label: 'Single γ-photon energy in PET', expr: 'E_γ = m_e c²   (2 E_γ = 2 m_e c²)', note: '≈ 8.20 × 10⁻¹⁴ J ≈ 0.511 MeV each', example: 'm_e = 9.11 × 10⁻³¹ kg ⇒ E_{γ} = 9.11 × 10⁻³¹ × (3.00 × 10⁸)² ≈ 8.20 × 10⁻¹⁴ J' },
       ],
       points: [
         'Why two photons travel in OPPOSITE directions (180° apart): initial momentum of the e⁻ + e⁺ pair is essentially zero, so by conservation of momentum, the two emitted γ-photons must have equal magnitude and opposite direction (and equal energy/frequency).',
@@ -504,7 +504,7 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
         },
       ],
       equations: [
-        { label: 'Inverse-square flux law', expr: 'F = L / (4πd²)', note: 'F in W m⁻²; L in W; d in m' },
+        { label: 'Inverse-square flux law', expr: 'F = L / (4πd²)', note: 'F in W m⁻²; L in W; d in m', example: 'Sun: L = 3.83 × 10²⁶ W, d = 1.50 × 10¹¹ m ⇒ F ≈ 1.35 × 10³ W m⁻²' },
       ],
       points: [
         'Assumptions behind F = L/(4πd²): (1) star radiates uniformly in all directions (spherical wavefront area 4πd²), and (2) negligible absorption/scattering of radiation by interstellar dust/gas between star and Earth.',
@@ -517,8 +517,8 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
       summary:
         'By treating a star as a black-body radiator, Wien’s displacement law gives its surface temperature T from its peak wavelength λ_max, and the Stefan–Boltzmann law then gives its radius r from luminosity L.',
       equations: [
-        { label: "Wien's displacement law", expr: 'λ_max ∝ 1 / T   (λ_max T = constant)', note: 'Higher T → shorter λ_max (bluer star)' },
-        { label: 'Stefan–Boltzmann law', expr: 'L = 4πσr²T⁴', note: 'σ = 5.67 × 10⁻⁸ W m⁻² K⁻⁴; T strictly in K' },
+        { label: "Wien's displacement law", expr: 'λ_max ∝ 1 / T   (λ_max T = constant)', note: 'Higher T → shorter λ_max (bluer star)', example: 'T = 5800 K ⇒ λ_{max} = (2.90 × 10⁻³) / 5800 = 5.00 × 10⁻⁷ m (500 nm)' },
+        { label: 'Stefan–Boltzmann law', expr: 'L = 4πσr²T⁴', note: 'σ = 5.67 × 10⁻⁸ W m⁻² K⁻⁴; T strictly in K', example: 'r = 7.0 × 10⁸ m, T = 5800 K ⇒ L ≈ 3.95 × 10²⁶ W' },
       ],
       points: [
         'Two-step radius recipe: (1) Find surface temperature T from the emission spectrum peak λ_max using Wien’s displacement law (λ_max T = 2.90 × 10⁻³ m K when given, or ratio λ₁T₁ = λ₂T₂); (2) substitute T and luminosity L into r = √(L / (4πσT⁴)).',
@@ -545,9 +545,9 @@ export const PHYSICS_9702_A2_NOTES_EM_MODERN_ASTRO: Record<string, SyllabusSubto
         },
       ],
       equations: [
-        { label: 'Doppler redshift (v ≪ c)', expr: 'Δλ / λ ≈ Δf / f ≈ v / c', note: 'λ, f = known laboratory values; Δλ = λ_obs − λ_lab' },
-        { label: "Hubble's law (SI units)", expr: 'v ≈ H₀ d', note: 'H₀ in s⁻¹; v in m s⁻¹; d in m' },
-        { label: 'Estimated age of Universe', expr: 't ≈ 1 / H₀', note: 'From constant-expansion assumption d = vt' },
+        { label: 'Doppler redshift (v ≪ c)', expr: 'Δλ / λ ≈ Δf / f ≈ v / c', note: 'λ, f = known laboratory values; Δλ = λ_obs − λ_lab', example: 'λ_{lab} = 500 nm, λ_{obs} = 505 nm (Δλ = 5 nm) ⇒ v ≈ (5 / 500) × 3.00 × 10⁸ = 3.00 × 10⁶ m s⁻¹' },
+        { label: "Hubble's law (SI units)", expr: 'v ≈ H₀ d', note: 'H₀ in s⁻¹; v in m s⁻¹; d in m', example: 'H₀ = 2.3 × 10⁻¹⁸ s⁻¹, d = 1.0 × 10²⁴ m ⇒ v ≈ 2.3 × 10⁶ m s⁻¹' },
+        { label: 'Estimated age of Universe', expr: 't ≈ 1 / H₀', note: 'From constant-expansion assumption d = vt', example: 'H₀ = 2.3 × 10⁻¹⁸ s⁻¹ ⇒ t ≈ 4.35 × 10¹⁷ s (≈ 13.8 billion years)' },
       ],
       points: [
         '2025–2027 syllabus wording: emission and absorption spectral lines from distant objects show an INCREASE in wavelength from their known (laboratory) values.',

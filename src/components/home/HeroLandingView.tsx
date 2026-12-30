@@ -70,6 +70,7 @@ export function HeroLandingView({
   onOpenWorkspace,
   onOpenSyllabus,
   onOpenVaultSection,
+  onOpenTopicals,
   onOpenDecoder,
   onPlayCambrillion,
   onDropPdfFiles,
@@ -293,13 +294,13 @@ export function HeroLandingView({
           {/* Text Left */}
           <div className="flex flex-col items-start text-left">
             <span className="font-mono text-xs uppercase tracking-wider text-[#0071E3] dark:text-[#64D2FF] font-bold mb-2">
-              01 / AI Examiner Audit
+              01 / Examiner Audit
             </span>
             <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl tracking-tight text-[#141414] dark:text-[#F5F5F7]">
               Mark-Scheme Decoder
             </h2>
             <p className="mt-4 text-lg sm:text-xl text-[#141414]/80 dark:text-[#F5F5F7]/85 font-normal leading-relaxed">
-              Snap your working for instant AI marking feedback.
+              Snap your working for instant examiner-calibrated feedback.
             </p>
             <div className="mt-8">
               <button
@@ -399,7 +400,7 @@ export function HeroLandingView({
               Read past papers split-screen.
             </p>
             <p className="mt-2 text-[13px] text-zinc-600 dark:text-zinc-400">
-              Pages you send to the Decoder are uploaded for AI marking.
+              Pages you send to the Decoder are uploaded for mark-scheme analysis.
             </p>
             <div className="mt-8">
               <button
@@ -561,7 +562,7 @@ export function HeroLandingView({
             <div className="font-mono text-xs uppercase tracking-wider text-zinc-400 font-semibold">Study Tools</div>
             <ul className="space-y-2 text-sm text-zinc-300">
               <li>
-                <button type="button" onClick={() => onOpenVaultSection('topicals')} className="hover:text-white transition-colors cursor-pointer">
+                <button type="button" onClick={onOpenTopicals} className="hover:text-white transition-colors cursor-pointer">
                   Topicals Archive
                 </button>
               </li>
@@ -572,7 +573,7 @@ export function HeroLandingView({
               </li>
               <li>
                 <button type="button" onClick={onOpenDecoder} className="hover:text-white transition-colors cursor-pointer">
-                  AI Examiner Audit
+                  Examiner Audit
                 </button>
               </li>
               <li>

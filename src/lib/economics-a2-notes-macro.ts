@@ -33,11 +33,11 @@ export const ECONOMICS_9708_A2_NOTES_MACRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'Closed economy (no govt)', expr: 'k = 1 / (1 − MPC) = 1 / MPS', note: 'MPC + MPS = 1' },
-        { label: 'Closed economy (with govt)', expr: 'k = 1 / (MPS + MRT)', note: 'MRT (MPT) = marginal rate of tax' },
-        { label: 'Open economy (with govt)', expr: 'k = 1 / (MPS + MRT + MPM) = 1 / MPW', note: 'MPW = marginal propensity to withdraw' },
-        { label: 'Income change', expr: 'ΔY = k × ΔJ', note: 'Autonomous ΔJ = ΔI, ΔG, or ΔX' },
-        { label: 'Propensities', expr: 'APC = C/Y · MPC = ΔC/ΔY · APS = S/Y · MPS = ΔS/ΔY · APM = M/Y · MPM = ΔM/ΔY', note: 'Average = total ratio; Marginal = change ratio' },
+        { label: 'Closed economy (no govt)', expr: 'k = 1 / (1 − MPC) = 1 / MPS', note: 'MPC + MPS = 1', example: 'MPC = 0.8 (MPS = 0.2) ⇒ k = 1 / 0.2 = 5.' },
+        { label: 'Closed economy (with govt)', expr: 'k = 1 / (MPS + MRT)', note: 'MRT (MPT) = marginal rate of tax', example: 'MPS = 0.2, MRT = 0.2 ⇒ k = 1 / (0.2 + 0.2) = 2.5.' },
+        { label: 'Open economy (with govt)', expr: 'k = 1 / (MPS + MRT + MPM) = 1 / MPW', note: 'MPW = marginal propensity to withdraw', example: 'MPS = 0.2, MRT = 0.1, MPM = 0.2 ⇒ MPW = 0.5 ⇒ k = 1 / 0.5 = 2.' },
+        { label: 'Income change', expr: 'ΔY = k × ΔJ', note: 'Autonomous ΔJ = ΔI, ΔG, or ΔX', example: 'With k = 2 and ΔG = +$50m ⇒ ΔY = 2 × $50m = +$100m.' },
+        { label: 'Propensities', expr: 'APC = C/Y · MPC = ΔC/ΔY · APS = S/Y · MPS = ΔS/ΔY · APM = M/Y · MPM = ΔM/ΔY', note: 'Average = total ratio; Marginal = change ratio', example: 'Y = $1000, C = $800 ⇒ APC = 0.8; ΔY = +$100, ΔC = +$75 ⇒ MPC = 0.75, MPS = 0.25.' },
       ],
       points: [
         'Worked numerical example: in an open economy with MPS = 0.2, MRT = 0.1, MPM = 0.2 → MPW = 0.5 → k = 1 / 0.5 = 2. If government raises infrastructure spending by +$50m, final ΔY = 2 × $50m = +$100m (assuming spare capacity and constant PL!).',
@@ -103,8 +103,8 @@ export const ECONOMICS_9708_A2_NOTES_MACRO: Record<string, SyllabusSubtopicNote[
       summary:
         'Master the Quantity Theory of Money (MV = PT), commercial bank credit creation, quantitative easing, liquidity preference, and loanable funds vs Keynesian interest rate theories.',
       equations: [
-        { label: 'Quantity Theory of Money (Fisher)', expr: 'M · V = P · T', note: 'M = money supply, V = velocity, P = price level, T = transactions' },
-        { label: 'Bank credit multiplier', expr: 'Credit multiplier = 1 / reserve ratio (r)', note: 'ΔTotal deposits = ΔInitial deposit × (1 / r)' },
+        { label: 'Quantity Theory of Money (Fisher)', expr: 'M · V = P · T', note: 'M = money supply, V = velocity, P = price level, T = transactions', example: 'With V and T fixed, a +10% rise in M ($100bn → $110bn) raises P by +10%.' },
+        { label: 'Bank credit multiplier', expr: 'Credit multiplier = 1 / reserve ratio (r)', note: 'ΔTotal deposits = ΔInitial deposit × (1 / r)', example: 'r = 10% (0.10) ⇒ k = 10; $100m deposit creates up to $1,000m total deposits.' },
       ],
       table: {
         caption: 'Three motives for holding money (Keynesian Liquidity Preference)',
@@ -225,8 +225,8 @@ export const ECONOMICS_9708_A2_NOTES_MACRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'Real exchange rate', expr: 'RER = Nominal ER × (P_domestic / P_foreign)', note: 'Rising RER = loss of export competitiveness' },
-        { label: 'Marshall–Lerner condition', expr: '|PED_X| + |PED_M| > 1', note: 'Condition for depreciation/devaluation to improve CAB' },
+        { label: 'Real exchange rate', expr: 'RER = Nominal ER × (P_domestic / P_foreign)', note: 'Rising RER = loss of export competitiveness', example: 'Nominal ER = 1.25, P_dom = 108, P_for = 100 ⇒ RER = 1.25 × (108 / 100) = 1.35.' },
+        { label: 'Marshall–Lerner condition', expr: '|PED_X| + |PED_M| > 1', note: 'Condition for depreciation/devaluation to improve CAB', example: '|PED_X| = 0.7 and |PED_M| = 0.5 ⇒ sum = 1.2 > 1 (depreciation improves CAB).' },
       ],
       points: [
         'Fixed exchange rate: central bank pegs currency via buying/selling FX reserves and changing domestic interest rates. Strength: eliminates FX volatility, anchors low inflation. Weakness: huge FX reserves needed, loses independent monetary policy ("impossible trinity"). Managed float: currency floats inside target band with occasional intervention to smooth shocks.',
@@ -284,8 +284,8 @@ export const ECONOMICS_9708_A2_NOTES_MACRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'Gini coefficient calculation', expr: 'Gini = A / (A + B)', note: '0 = perfect equality; 1 = one person holds all income' },
-        { label: 'Natural population change', expr: 'Growth = Birth rate − Death rate + Net migration', note: 'Dependency ratio = (youth + elderly) / working age' },
+        { label: 'Gini coefficient calculation', expr: 'Gini = A / (A + B)', note: '0 = perfect equality; 1 = one person holds all income', example: 'Area A = 0.18, total area A + B = 0.50 ⇒ Gini = 0.18 / 0.50 = 0.36.' },
+        { label: 'Natural population change', expr: 'Growth = Birth rate − Death rate + Net migration', note: 'Dependency ratio = (youth + elderly) / working age', example: 'BR 18 − DR 8 + net migration +2 = +12 per 1,000 (+1.2%).' },
       ],
       points: [
         'Worked Gini interpretation: if area A between the 45° line and Lorenz curve is 0.18 and total area under the 45° line (A + B) is 0.50 → Gini = 0.18 / 0.50 = 0.36 (moderate inequality). A Gini of 0.58 signals stark inequality.',

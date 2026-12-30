@@ -435,7 +435,7 @@ export function PdfCanvasViewer({
             className="inline-flex h-6.5 items-center gap-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-2.5 text-[11px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] disabled:opacity-45 transition-colors whitespace-nowrap cursor-pointer shadow-sm"
           >
             <ScanText className="h-3 w-3 shrink-0" />
-            <span>Send Visible Page to AI Decoder</span>
+            <span>Send Visible Page to Mark-Scheme Decoder</span>
           </button>
         </div>
       </div>

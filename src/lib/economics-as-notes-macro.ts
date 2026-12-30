@@ -27,9 +27,9 @@ export const ECONOMICS_9708_AS_NOTES_MACRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'GNI identity', expr: 'GNI = GDP + net primary income from abroad', note: 'Also called net property income from abroad' },
-        { label: 'Market prices → basic prices', expr: 'Basic prices = Market prices − indirect taxes + subsidies', note: 'Removes price distortions caused by government taxes/subsidies' },
-        { label: 'Gross → net (NNI)', expr: 'NNI = GNI − depreciation (capital consumption)', note: 'Accounts for wear and tear on capital stock' },
+        { label: 'GNI identity', expr: 'GNI = GDP + net primary income from abroad', note: 'Also called net property income from abroad', example: 'GDP = $500bn, net primary income = +$20bn ⇒ GNI = $520bn.' },
+        { label: 'Market prices → basic prices', expr: 'Basic prices = Market prices − indirect taxes + subsidies', note: 'Removes price distortions caused by government taxes/subsidies', example: 'Market $100bn − taxes $15bn + subsidies $5bn = $90bn at basic prices.' },
+        { label: 'Gross → net (NNI)', expr: 'NNI = GNI − depreciation (capital consumption)', note: 'Accounts for wear and tear on capital stock', example: 'GNI = $520bn, depreciation = $40bn ⇒ NNI = $480bn.' },
       ],
       points: [
         'Three equivalent measurement methods: output (value added to avoid double counting), income (sum of wages, rent, interest, profit — excluding transfer payments!), and expenditure (C + I + G + X − M).',
@@ -55,8 +55,8 @@ export const ECONOMICS_9708_AS_NOTES_MACRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'Closed economy equilibrium', expr: 'S + T = I + G', note: 'No international trade sector (X = M = 0)' },
-        { label: 'Open economy equilibrium', expr: 'S + T + M = I + G + X', note: 'Planned withdrawals W equal planned injections J' },
+        { label: 'Closed economy equilibrium', expr: 'S + T = I + G', note: 'No international trade sector (X = M = 0)', example: 'S ($60bn) + T ($40bn) = $100bn = I ($70bn) + G ($30bn).' },
+        { label: 'Open economy equilibrium', expr: 'S + T + M = I + G + X', note: 'Planned withdrawals W equal planned injections J', example: 'S ($60bn) + T ($40bn) + M ($50bn) = $150bn = I ($70bn) + G ($30bn) + X ($50bn).' },
       ],
       points: [
         'Closed economy without government: S = I. With government: S + T = I + G. Open economy: S + T + M = I + G + X.',
@@ -83,7 +83,7 @@ export const ECONOMICS_9708_AS_NOTES_MACRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'Aggregate Demand identity', expr: 'AD = C + I + G + (X − M)', note: 'Consumption + Investment + Gov. spending + Net exports' },
+        { label: 'Aggregate Demand identity', expr: 'AD = C + I + G + (X − M)', note: 'Consumption + Investment + Gov. spending + Net exports', example: 'C $300 + I $80 + G $100 + (X $70 − M $50) = $500bn.' },
       ],
       points: [
         'Why AD slopes downward: (1) Wealth effect (higher PL lowers real value of money assets → ↓C), (2) Interest-rate effect (higher PL raises demand for money → ↑interest rates → ↓C, ↓I), (3) International trade/competitiveness effect (higher domestic PL makes exports less competitive → ↓X, ↑M).',
@@ -114,8 +114,8 @@ export const ECONOMICS_9708_AS_NOTES_MACRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'Annual real GDP growth rate', expr: 'Growth (%) = ((Real GDP₂ − Real GDP₁) / Real GDP₁) × 100%', note: 'Always use REAL, not nominal, GDP' },
-        { label: 'Nominal → Real GDP', expr: 'Real GDP = (Nominal GDP / Price Index) × 100', note: 'Base year price index = 100' },
+        { label: 'Annual real GDP growth rate', expr: 'Growth (%) = ((Real GDP₂ − Real GDP₁) / Real GDP₁) × 100%', note: 'Always use REAL, not nominal, GDP', example: 'Real GDP rises from $400bn to $412bn ⇒ (12 / 400) × 100% = +3.0%.' },
+        { label: 'Nominal → Real GDP', expr: 'Real GDP = (Nominal GDP / Price Index) × 100', note: 'Base year price index = 100', example: 'Nominal GDP $420bn, price index 105 ⇒ (420 / 105) × 100 = $400bn.' },
       ],
       points: [
         'Causes of actual growth (AD shifts right): rising C, I, G, or (X − M). Causes of potential growth (LRAS shifts right / PPC shifts out): capital investment, technological innovation, human capital improvements, resource discovery, productivity gains.',
@@ -137,7 +137,7 @@ export const ECONOMICS_9708_AS_NOTES_MACRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'Unemployment rate', expr: 'Rate (%) = (Unemployed / Labour Force) × 100%', note: 'Labour force = employed + unemployed' },
+        { label: 'Unemployment rate', expr: 'Rate (%) = (Unemployed / Labour Force) × 100%', note: 'Labour force = employed + unemployed', example: '2 million unemployed out of a 40 million labour force ⇒ (2 / 40) × 100% = 5.0%.' },
       ],
       table: {
         caption: 'Five types of unemployment (AS 4.5.3)',
@@ -178,8 +178,8 @@ export const ECONOMICS_9708_AS_NOTES_MACRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'CPI inflation rate', expr: 'Inflation (%) = ((CPI₂ − CPI₁) / CPI₁) × 100%', note: 'Weighted basket index; base year = 100' },
-        { label: 'Real vs nominal value', expr: 'Real change ≈ Nominal change − Inflation rate', note: 'e.g. +4% wage rise with +6% inflation ≈ −2% real wage' },
+        { label: 'CPI inflation rate', expr: 'Inflation (%) = ((CPI₂ − CPI₁) / CPI₁) × 100%', note: 'Weighted basket index; base year = 100', example: 'CPI rises from 120 to 123 ⇒ (3 / 120) × 100% = 2.5%.' },
+        { label: 'Real vs nominal value', expr: 'Real change ≈ Nominal change − Inflation rate', note: 'e.g. +4% wage rise with +6% inflation ≈ −2% real wage', example: 'Nominal savings interest +5% minus inflation 3% ≈ +2% real return.' },
       ],
       points: [
         'CPI measurement: household survey tracks representative basket of goods/services, weighted by proportion of household expenditure, compared to base year (100). Difficulties: outdated weights, quality improvements not captured, new products lag, individual households differ from the "average" basket.',
@@ -233,8 +233,8 @@ export const ECONOMICS_9708_AS_NOTES_MACRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'Average rate of tax (art)', expr: 'art = (Total tax paid / Total income) × 100%', note: 'Proportion of total income paid in tax' },
-        { label: 'Marginal rate of tax (mrt)', expr: 'mrt = (ΔTax paid / ΔIncome) × 100%', note: 'Tax paid on the last extra unit of income' },
+        { label: 'Average rate of tax (art)', expr: 'art = (Total tax paid / Total income) × 100%', note: 'Proportion of total income paid in tax', example: '$10,000 tax paid on $50,000 income ⇒ (10,000 / 50,000) × 100% = 20%.' },
+        { label: 'Marginal rate of tax (mrt)', expr: 'mrt = (ΔTax paid / ΔIncome) × 100%', note: 'Tax paid on the last extra unit of income', example: 'Extra $3,000 tax on an extra $10,000 income ⇒ (3,000 / 10,000) × 100% = 30%.' },
       ],
       table: {
         caption: 'Tax structures (AS 5.2.4)',
@@ -325,7 +325,7 @@ export const ECONOMICS_9708_AS_NOTES_MACRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'Terms of trade (ToT)', expr: 'ToT = (Export price index / Import price index) × 100', note: 'Base year = 100; >100 = improvement (more imports per export unit)' },
+        { label: 'Terms of trade (ToT)', expr: 'ToT = (Export price index / Import price index) × 100', note: 'Base year = 100; >100 = improvement (more imports per export unit)', example: 'Export index 112, Import index 105 ⇒ (112 / 105) × 100 = 106.7 (improvement).' },
       ],
       points: [
         'Trading possibility curve (TPC): sits outside the domestic PPC when trade occurs at mutually beneficial terms of trade (between each country’s domestic opportunity cost ratio), proving consumers enjoy combinations unattainable in autarky.',
@@ -363,10 +363,10 @@ export const ECONOMICS_9708_AS_NOTES_MACRO: Record<string, SyllabusSubtopicNote[
       summary:
         'The current account records all cross-border flows of goods, services, primary income, and secondary income over a year. (Capital & financial accounts are A2 Topic 11.1.)',
       equations: [
-        { label: 'Balance of trade in goods', expr: 'Goods balance = Export of goods − Import of goods', note: 'Visible trade balance' },
-        { label: 'Balance of trade in services', expr: 'Services balance = Export of services − Import of services', note: 'Invisible trade (tourism, banking, shipping)' },
-        { label: 'Goods & services balance', expr: 'Trade balance = Goods balance + Services balance', note: 'Equals net exports (X − M) in AD' },
-        { label: 'Current Account Balance (CAB)', expr: 'CAB = Trade in goods + Trade in services + Primary income + Secondary income', note: 'Deficit if CAB < 0; Surplus if CAB > 0' },
+        { label: 'Balance of trade in goods', expr: 'Goods balance = Export of goods − Import of goods', note: 'Visible trade balance', example: 'Exports $80bn − Imports $95bn = −$15bn (deficit).' },
+        { label: 'Balance of trade in services', expr: 'Services balance = Export of services − Import of services', note: 'Invisible trade (tourism, banking, shipping)', example: 'Exports $40bn − Imports $30bn = +$10bn (surplus).' },
+        { label: 'Goods & services balance', expr: 'Trade balance = Goods balance + Services balance', note: 'Equals net exports (X − M) in AD', example: '−$15bn + $10bn = −$5bn overall trade deficit.' },
+        { label: 'Current Account Balance (CAB)', expr: 'CAB = Trade in goods + Trade in services + Primary income + Secondary income', note: 'Deficit if CAB < 0; Surplus if CAB > 0', example: '−$15bn + $10bn + $4bn + (−$2bn) = −$3bn current account deficit.' },
       ],
       table: {
         caption: 'Four components of the current account (AS 6.3.1)',

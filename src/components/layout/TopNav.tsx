@@ -23,6 +23,7 @@ interface TopNavProps {
 const WORKSPACES: ReadonlyArray<SegmentedPillItem<WorkspaceId>> = [
   { id: 'vault', label: 'Vault' },
   { id: 'syllabus', label: 'Syllabus' },
+  { id: 'topicals', label: 'Topicals' },
   { id: 'decoder', label: 'Decoder' },
   { id: 'blitz', label: 'Cambrillion' },
   { id: 'studio', label: 'Studio' },
@@ -170,8 +171,8 @@ export function TopNav({
           items={WORKSPACES}
           value={visualWorkspace}
           onChange={handleSelectTab}
-          trackClassName="inline-flex w-full max-w-md items-center justify-between p-1 rounded-full"
-          buttonClassName="px-2 min-[380px]:px-3 py-1 text-[11px] min-[380px]:text-[11.5px] whitespace-nowrap"
+          trackClassName="inline-flex w-full max-w-lg items-center justify-between p-1 rounded-full overflow-x-auto no-scrollbar"
+          buttonClassName="px-2 min-[420px]:px-2.5 sm:px-3 py-1 text-[10.5px] min-[380px]:text-[11px] whitespace-nowrap shrink-0"
         />
       </div>
     </header>

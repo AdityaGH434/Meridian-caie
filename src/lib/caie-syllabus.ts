@@ -539,7 +539,7 @@ const RAW_CAIE_SYLLABUS_9701: SyllabusTopic[] = [
     subject: '9701',
     code: '21',
     level: 'AS',
-    paperComponents: ['Paper 2 Structured'],
+    paperComponents: ['Paper 2 Structured', 'Paper 1 MCQ'],
     title: 'Organic synthesis',
     examWeight: 'High',
     keySubtopics: [

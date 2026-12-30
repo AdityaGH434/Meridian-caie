@@ -10,6 +10,8 @@ export const MATHS_9709_A2_STATS2_NOTES: Record<string, SyllabusSubtopicNote[]> 
     {
       code: '6.1',
       title: 'The Poisson distribution, interval scaling & B → Po / Po → N approximations',
+      intuition:
+        'The Poisson model counts rare, random arrivals happening independently over a stretch of time or space — like phone calls in an hour or flaws per metre of cloth. Its beauty is that one single rate number λ sets both its average count and its variance.',
       summary:
         'Po(λ) models rare, independent events occurring singly at a constant average rate λ. Always scale λ proportionally to the interval before applying Po(λ) or approximating from B(n, p) or into N(λ, λ).',
       definitions: [
@@ -24,11 +26,13 @@ export const MATHS_9709_A2_STATS2_NOTES: Record<string, SyllabusSubtopicNote[]> 
           label: 'Poisson probabilities, mean & variance · Given in MF19',
           expr: 'P(X = r) = e^{−λ} · (λ)^r / r!   (r = 0, 1, 2, …)   |   μ = λ,   σ² = λ',
           note: 'Why: A single parameter λ governs both centre and spread; notice P(X ≥ 1) = 1 − e^{−λ}.',
+          example: 'X ~ Po(3): P(X = 2) = e⁻³ × 3² / 2! = 4.5e⁻³ ≈ 0.224; μ = 3, σ² = 3.',
         },
         {
           label: 'Approximation conditions & continuity correction · Must Memorize',
           expr: 'B(n, p) → Po(np)  when  n > 50  and  np < 5   |   Po(λ) → N(λ, λ)  when  λ > 15',
           note: 'Why: When approximating discrete Po(λ) by continuous N(λ, λ), apply ±0.5 continuity correction before standardising Z = (Y − λ) / √λ.',
+          example: 'B(100, 0.02): n > 50 & np = 2 < 5 ⇒ Po(2). Po(24): λ = 24 > 15 ⇒ N(24, 24) with σ = √24 ≈ 4.90.',
         },
       ],
       table: {
@@ -53,6 +57,8 @@ export const MATHS_9709_A2_STATS2_NOTES: Record<string, SyllabusSubtopicNote[]> 
     {
       code: '6.2',
       title: 'Linear combinations of random variables (E, Var, Normal & Poisson)',
+      intuition:
+        'When you scale or combine independent measurements, their averages combine straightforwardly by addition or subtraction. Their uncertainties (variances) never cancel out, however — every random ingredient adds more wobble, and scaling a measurement squares its variance.',
       summary:
         'Expectations combine linearly in every case, whereas variances scale by the square of each coefficient and ALWAYS ADD for independent variables — even when subtracting X − Y.',
       equations: [
@@ -60,16 +66,19 @@ export const MATHS_9709_A2_STATS2_NOTES: Record<string, SyllabusSubtopicNote[]> 
           label: 'Single-variable scaling & shift · Must Memorize',
           expr: 'E(aX + b) = a E(X) + b   and   Var(aX + b) = a^2 Var(X)',
           note: 'Why: Shifting every value by +b moves the mean by +b but leaves spread (variance) unchanged; scaling by a multiplies variance by a^2.',
+          example: 'E(X) = 10, Var(X) = 4 ⇒ E(3X + 5) = 3(10) + 5 = 35; Var(3X + 5) = 3²(4) = 36.',
         },
         {
           label: 'Two independent variables aX ± bY · Must Memorize',
           expr: 'E(aX ± bY) = a E(X) ± b E(Y)   and   Var(aX ± bY) = a^2 Var(X) + b^2 Var(Y)',
           note: 'Why: Variances ALWAYS ADD when X and Y are independent because uncertainty accumulates regardless of whether you add or subtract.',
+          example: 'A ~ N(150, 12), P ~ N(180, 18): E(A − 2P) = 150 − 360 = −210; Var(A − 2P) = 12 + 2²(18) = 84.',
         },
         {
           label: '2X vs X_1 + X_2 distinction · Must Memorize',
           expr: 'Var(2X) = 4 Var(X)   vs   Var(X_1 + X_2) = Var(X_1) + Var(X_2) = 2 Var(X)',
           note: 'Why: 2X doubles ONE draw (4× variance), whereas X_1 + X_2 sums TWO independent draws from the same distribution (2× variance).',
+          example: 'If Var(X) = 12: Var(2X) = 4(12) = 48, whereas Var(X₁ + X₂) = 12 + 12 = 24.',
         },
       ],
       points: [
@@ -84,6 +93,8 @@ export const MATHS_9709_A2_STATS2_NOTES: Record<string, SyllabusSubtopicNote[]> 
     {
       code: '6.3',
       title: 'Continuous random variables, PDFs, mean, variance & percentiles',
+      intuition:
+        'For continuous measurements like height or time, the chance of hitting one razor-thin exact number is zero, so probability lives in area under a smooth density curve. Total area equals 1, and integration simply replaces the discrete table sums you used in Paper 5.',
       summary:
         'A probability density function f(x) over a single interval encodes probability as area under the curve, requiring total area ∫f(x) dx = 1 and non-negativity f(x) ≥ 0 everywhere.',
       definitions: [
@@ -103,11 +114,13 @@ export const MATHS_9709_A2_STATS2_NOTES: Record<string, SyllabusSubtopicNote[]> 
           label: 'Normalisation & probability · Must Memorize',
           expr: '∫ f(x) dx = 1  (over domain)   and   P(c ≤ X ≤ d) = ∫ f(x) dx  (from c to d)',
           note: 'Why: Integration sums probability density across an interval; strict (<) and non-strict (≤) inequalities give identical probabilities for continuous variables.',
+          example: 'f(x) = 3x⁻⁴ for x ≥ 1: ∫ 3x⁻⁴ dx (1 to ∞) = [−x⁻³] from 1 to ∞ = 0 − (−1) = 1.',
         },
         {
           label: 'Mean & variance of continuous X · Given in MF19',
           expr: 'E(X) = ∫ x f(x) dx   and   Var(X) = ∫ x^2 f(x) dx − [E(X)]^2',
           note: 'Why: Integrals run over the exact support interval where f(x) > 0; take care when integrating improper infinite upper limits x → ∞.',
+          example: 'For f(x) = 3x⁻⁴ (x ≥ 1): E(X) = ∫ 3x⁻³ dx (1 to ∞) = 1.5; E(X²) = ∫ 3x⁻² dx = 3 ⇒ Var(X) = 3 − 1.5² = 0.75.',
         },
       ],
       points: [
@@ -122,6 +135,8 @@ export const MATHS_9709_A2_STATS2_NOTES: Record<string, SyllabusSubtopicNote[]> 
     {
       code: '6.4',
       title: 'Random sampling, unbiased estimators, CLT & confidence intervals',
+      intuition:
+        'Because averaging smooths out individual highs and lows, a sample mean bounces around far less than a single observation — shrinking in spread by √n. Confidence intervals build an honest margin of error around that sample estimate to capture the true population figure.',
       summary:
         'Random sampling avoids selection bias so sample mean X̄ has mean μ and variance σ² / n. The Central Limit Theorem makes X̄ approximately Normal for large n, powering confidence intervals for μ and population proportion p.',
       definitions: [
@@ -141,16 +156,19 @@ export const MATHS_9709_A2_STATS2_NOTES: Record<string, SyllabusSubtopicNote[]> 
           label: 'Unbiased sample mean & variance · Given in MF19',
           expr: 'x̄ = Σx / n   and   s^2 = Σ(x − x̄)^2 / (n − 1) = (1 / (n − 1)) [ Σx^2 − (Σx)^2 / n ]',
           note: 'Why: Dividing by (n − 1) instead of n corrects the slight downward bias caused by measuring spread around sample mean x̄ rather than true μ.',
+          example: 'Sample 2, 4, 6 (n = 3): x̄ = 4; Σ(x − 4)² = 4 + 0 + 4 = 8 ⇒ s² = 8 / (3 − 1) = 4.',
         },
         {
           label: 'Central Limit Theorem (CLT) & sample proportion · Given in MF19',
           expr: 'X̄ ~ N(μ, σ² / n)   (exact if X Normal; approx for large n)   |   P̂ ≈ N(p, p(1 − p) / n)',
           note: 'Why: Spread shrinks by √n in the standard error σ / √n; note specific named sampling methods like quota or stratified sampling are NOT required.',
+          example: 'μ = 50, σ² = 16, n = 64 ⇒ X̄ ~ N(50, 16 / 64) = N(50, 0.25), standard error = 4 / √64 = 0.5.',
         },
         {
           label: 'Confidence intervals for mean μ and proportion p · Must Memorize',
           expr: 'Mean:  x̄ ± z (σ / √n)   (use s if σ unknown & large n)   |   Proportion:  p̂ ± z √(p̂(1 − p̂) / n)',
           note: 'Why: Look up z for ½(1 + C) in MF19 (e.g. 95% CI uses Φ(z) = 0.975 ⇒ z = 1.960; 90% uses z = 1.645; 99% uses z = 2.576).',
+          example: 'p̂ = 64/200 = 0.32, 95% CI (z = 1.960): 0.32 ± 1.960√(0.32 × 0.68 / 200) = (0.255, 0.385).',
         },
       ],
       points: [
@@ -165,6 +183,8 @@ export const MATHS_9709_A2_STATS2_NOTES: Record<string, SyllabusSubtopicNote[]> 
     {
       code: '6.5a',
       title: 'Hypothesis testing (1-tail vs 2-tail, Binomial, Poisson & Normal mean)',
+      intuition:
+        'A hypothesis test works like a courtroom trial: assume the status quo (H₀) is innocent until the sample data becomes too surprising to explain by pure luck alone. The significance level α draws the exact rarity line where we reject that assumption.',
       summary:
         'A hypothesis test weighs sample evidence against null H_0 under a chosen significance level α. Always write hypotheses in terms of population parameters, keep 2-tail tests split to α / 2 per tail, and conclude in non-assertive context.',
       definitions: [
@@ -184,6 +204,7 @@ export const MATHS_9709_A2_STATS2_NOTES: Record<string, SyllabusSubtopicNote[]> 
           label: 'Normal mean test statistic · Must Memorize',
           expr: 'Z = (x̄ − μ₀) / (σ / √n)   (under H_0:  X̄ ~ N(μ₀, σ² / n))',
           note: 'Why: Measures how many standard errors sample mean x̄ sits from hypothesised μ₀; use s in place of σ only when σ is unknown and n is large.',
+          example: 'μ₀ = 50, σ = 8, n = 16, x̄ = 54: Z = (54 − 50) / (8 / √16) = 4 / 2 = 2.00 (> 1.645, reject at 5% 1-tail).',
         },
       ],
       points: [
@@ -194,6 +215,8 @@ export const MATHS_9709_A2_STATS2_NOTES: Record<string, SyllabusSubtopicNote[]> 
     {
       code: '6.5b',
       title: 'Type I and Type II errors (Normal, Binomial & Poisson)',
+      intuition:
+        'Because samples are random, even a well-built test can reach the wrong verdict in two ways. A Type I error is a false alarm (rejecting a true H₀), while a Type II error is a missed detection (failing to reject a false H₀ when the alternative is true).',
       summary:
         'A Type I error rejects a true H_0, whereas a Type II error accepts a false H_0. Exact Type I and Type II probabilities follow straight from the critical region boundary under H_0 and the specified alternative value under H_1.',
       table: {
@@ -209,6 +232,7 @@ export const MATHS_9709_A2_STATS2_NOTES: Record<string, SyllabusSubtopicNote[]> 
           label: 'Type I & Type II error probabilities · Must Memorize',
           expr: 'P(Type I) = P(test statistic ∈ Critical Region | H_0)   |   P(Type II) = P(test statistic ∈ Acceptance Region | H_1)',
           note: 'Why: For a continuous Normal test, P(Type I) equals the nominal significance level α; for discrete Binomial/Poisson tests, P(Type I) is the exact sum inside the critical region (which is strictly ≤ α).',
+          example: 'B(10, 0.5), reject if X ≤ 1: P(Type I) = (1 + 10)/1024 = 0.0107. If true p = 0.2, P(Type II) = P(X ≥ 2) = 0.624.',
         },
       ],
       points: [

@@ -388,8 +388,8 @@ export const CHEMISTRY_9701_AS_NOTES_ORG_ANALYSIS: Record<string, SyllabusSubtop
       code: '22.2',
       title: 'Mass spectrometry',
       equations: [
-        { label: 'Isotopic A_r', expr: 'A_r = Σ(m/e × abundance) / Σ(abundance)', note: 'From peak heights / % abundance' },
-        { label: 'Carbon count (M+1)', expr: 'n = (100 × abundance of [M+1]⁺) / (1.1 × abundance of M⁺)', note: 'Due to ¹³C (1.1% natural abundance)' },
+        { label: 'Isotopic A_r', expr: 'A_r = Σ(m/e × abundance) / Σ(abundance)', note: 'From peak heights / % abundance', example: 'Cu (m/e 63 at 69%, m/e 65 at 31%) ⇒ Aᵣ = (63 × 69 + 65 × 31) / 100 = 63.62' },
+        { label: 'Carbon count (M+1)', expr: 'n = (100 × abundance of [M+1]⁺) / (1.1 × abundance of M⁺)', note: 'Due to ¹³C (1.1% natural abundance)', example: 'M⁺ = 90%, [M+1]⁺ = 3.0% ⇒ n = (100 × 3.0) / (1.1 × 90) ≈ 3.03 ⇒ 3 C atoms' },
       ],
       points: [
         'Knowledge of how the mass spectrometer operates is NOT required at AS Level.',

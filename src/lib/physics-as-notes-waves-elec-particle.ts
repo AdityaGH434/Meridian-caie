@@ -35,10 +35,10 @@ export const PHYSICS_9702_AS_NOTES_WAVES_ELEC_PARTICLE: Record<string, SyllabusS
         },
       ],
       equations: [
-        { label: 'Wave equation', expr: 'v = f λ = λ / T', note: 'Derived: speed = distance (λ) / time (T)' },
-        { label: 'Phase difference (path x / time t)', expr: 'Δφ = 2πx / λ = 2πt / T', note: 'Replace 2π with 360° for degrees' },
-        { label: 'Intensity', expr: 'I = P / A  |  I ∝ x₀²', note: 'SI unit W m⁻²; doubling amplitude quadruples I' },
-        { label: 'CRO readings', expr: 'V₀ = (y-divs) × (y-gain)  |  T = (x-divs) × (time-base)', note: 'Then f = 1 / T' },
+        { label: 'Wave equation', expr: 'v = f λ = λ / T', note: 'Derived: speed = distance (λ) / time (T)', example: 'f = 50 Hz, λ = 0.40 m (T = 0.020 s) ⇒ v = 50 × 0.40 = 20 m s⁻¹' },
+        { label: 'Phase difference (path x / time t)', expr: 'Δφ = 2πx / λ = 2πt / T', note: 'Replace 2π with 360° for degrees', example: 'x = ¼λ ⇒ Δφ = 2π(¼) = π/2 rad (90°)' },
+        { label: 'Intensity', expr: 'I = P / A  |  I ∝ x₀²', note: 'SI unit W m⁻²; doubling amplitude quadruples I', example: 'P = 20 W, A = 4.0 m² ⇒ I = 5.0 W m⁻²; doubling x₀ ⇒ I = 20 W m⁻²' },
+        { label: 'CRO readings', expr: 'V₀ = (y-divs) × (y-gain)  |  T = (x-divs) × (time-base)', note: 'Then f = 1 / T', example: '3.0 divs × 2.0 V div⁻¹ ⇒ V₀ = 6.0 V; 4.0 divs × 5.0 ms div⁻¹ ⇒ T = 20 ms (f = 50 Hz)' },
       ],
       points: [
         'Derivation of v = fλ: in one period T, the wave advances a distance equal to one wavelength λ, so v = λ / T. Since f = 1 / T, v = fλ.',
@@ -72,7 +72,7 @@ export const PHYSICS_9702_AS_NOTES_WAVES_ELEC_PARTICLE: Record<string, SyllabusS
       summary:
         'When a source of sound waves moves relative to a stationary observer, the wavefronts are compressed ahead of the source (shorter λ, higher observed f) and stretched behind it (longer λ, lower observed f). (Stationary source + moving observer is NOT required.)',
       equations: [
-        { label: 'Doppler shift (moving source)', expr: 'fₒ = fₛ v / (v ± vₛ)', note: 'Given on Data & Formulae sheet' },
+        { label: 'Doppler shift (moving source)', expr: 'fₒ = fₛ v / (v ± vₛ)', note: 'Given on Data & Formulae sheet', example: 'fₛ = 500 Hz, v = 330 m s⁻¹, vₛ = 30 m s⁻¹ towards ⇒ fₒ = 500 × 330 / (330 − 30) = 550 Hz' },
       ],
       points: [
         'Sign rule: use MINUS (−) when the source moves TOWARDS the stationary observer (smaller denominator ⇒ higher observed frequency fₒ > fₛ).',
@@ -118,8 +118,8 @@ export const PHYSICS_9702_AS_NOTES_WAVES_ELEC_PARTICLE: Record<string, SyllabusS
         },
       ],
       equations: [
-        { label: 'Malus’s law (single analyser)', expr: 'I = I₀ cos²θ', note: 'θ = angle between plane of polarisation & transmission axis' },
-        { label: 'Amplitude after analyser', expr: 'A = A₀ cos θ', note: 'Since I ∝ A² ⇒ I = I₀ cos²θ' },
+        { label: 'Malus’s law (single analyser)', expr: 'I = I₀ cos²θ', note: 'θ = angle between plane of polarisation & transmission axis', example: 'I₀ = 80 W m⁻², θ = 60° ⇒ I = 80 × (0.5)² = 20 W m⁻²' },
+        { label: 'Amplitude after analyser', expr: 'A = A₀ cos θ', note: 'Since I ∝ A² ⇒ I = I₀ cos²θ', example: 'A₀ = 10 cm, θ = 60° ⇒ A = 10 × 0.5 = 5.0 cm' },
       ],
       points: [
         'At θ = 0° or 180°, transmitted intensity is maximum (I = I₀). At θ = 90° (crossed polarisers), transmitted intensity is zero (I = 0).',
@@ -202,9 +202,9 @@ export const PHYSICS_9702_AS_NOTES_WAVES_ELEC_PARTICLE: Record<string, SyllabusS
         },
       ],
       equations: [
-        { label: 'Constructive interference (in-phase sources)', expr: 'path difference = n λ', note: 'n = 0, 1, 2… (Δφ = 2nπ)' },
-        { label: 'Destructive interference (in-phase sources)', expr: 'path difference = (n + ½) λ', note: 'n = 0, 1, 2… (Δφ = (2n + 1)π)' },
-        { label: 'Young’s double-slit equation', expr: 'λ = a x / D', note: 'a = slit separation; x = fringe width; D = slit–screen dist.' },
+        { label: 'Constructive interference (in-phase sources)', expr: 'path difference = n λ', note: 'n = 0, 1, 2… (Δφ = 2nπ)', example: 'λ = 0.60 m, path difference = 1.80 m = 3λ (n = 3) ⇒ maximum' },
+        { label: 'Destructive interference (in-phase sources)', expr: 'path difference = (n + ½) λ', note: 'n = 0, 1, 2… (Δφ = (2n + 1)π)', example: 'λ = 0.60 m, path difference = 1.50 m = 2.5λ (n = 2) ⇒ minimum' },
+        { label: 'Young’s double-slit equation', expr: 'λ = a x / D', note: 'a = slit separation; x = fringe width; D = slit–screen dist.', example: 'a = 0.50 mm, x = 2.4 mm, D = 2.0 m ⇒ λ = (5.0 × 10⁻⁴ × 2.4 × 10⁻³) / 2.0 = 6.0 × 10⁻⁷ m' },
       ],
       points: [
         'Conditions for observable two-source interference fringes: (1) waves must be coherent (constant phase difference); (2) waves must overlap with the same type/polarisation; (3) amplitudes should be equal (or similar) so minima have zero (or very low) intensity for high contrast.',
@@ -217,8 +217,8 @@ export const PHYSICS_9702_AS_NOTES_WAVES_ELEC_PARTICLE: Record<string, SyllabusS
       code: '8.4',
       title: 'The diffraction grating',
       equations: [
-        { label: 'Grating equation', expr: 'd sin θ = n λ', note: 'n = order of maximum (0, 1, 2…)' },
-        { label: 'Line spacing d', expr: 'd = 1 / N  (or 10⁻³ m / lines per mm)', note: 'Convert lines per mm to metres!' },
+        { label: 'Grating equation', expr: 'd sin θ = n λ', note: 'n = order of maximum (0, 1, 2…)', example: 'd = 2.0 × 10⁻⁶ m, n = 1, λ = 500 nm ⇒ sin θ = 0.25 ⇒ θ = 14.5°' },
+        { label: 'Line spacing d', expr: 'd = 1 / N  (or 10⁻³ m / lines per mm)', note: 'Convert lines per mm to metres!', example: '500 lines mm⁻¹ = 5.0 × 10⁵ m⁻¹ ⇒ d = 1 / (5.0 × 10⁵) = 2.0 × 10⁻⁶ m' },
       ],
       points: [
         'Advantages of a diffraction grating over a double slit: maxima are much sharper and brighter (far more slits reinforce at the exact angle θ), and angles θ are much larger, giving lower percentage uncertainty in measuring λ.',
@@ -247,8 +247,8 @@ export const PHYSICS_9702_AS_NOTES_WAVES_ELEC_PARTICLE: Record<string, SyllabusS
         },
       ],
       equations: [
-        { label: 'Charge & current', expr: 'Q = I t', note: '1 C = 1 A s; 1 A = 1 C s⁻¹' },
-        { label: 'Drift velocity equation', expr: 'I = A n v q', note: 'Given on Data & Formulae sheet' },
+        { label: 'Charge & current', expr: 'Q = I t', note: '1 C = 1 A s; 1 A = 1 C s⁻¹', example: 'I = 2.0 A, t = 5.0 s ⇒ Q = 2.0 × 5.0 = 10 C' },
+        { label: 'Drift velocity equation', expr: 'I = A n v q', note: 'Given on Data & Formulae sheet', example: 'A = 1.0 × 10⁻⁶ m², n = 8.0 × 10²⁸ m⁻³, v = 1.0 × 10⁻⁴ m s⁻¹, q = 1.60 × 10⁻¹⁹ C ⇒ I = 1.28 A' },
       ],
       points: [
         'Symbols in I = Anvq: A = cross-sectional area (m²); n = number density of free charge carriers per unit volume (m⁻³); v = mean drift velocity (m s⁻¹); q = charge on each carrier (typically e = 1.60 × 10⁻¹⁹ C).',
@@ -268,8 +268,8 @@ export const PHYSICS_9702_AS_NOTES_WAVES_ELEC_PARTICLE: Record<string, SyllabusS
         },
       ],
       equations: [
-        { label: 'Potential difference', expr: 'V = W / Q', note: '1 V = 1 J C⁻¹' },
-        { label: 'Electrical power', expr: 'P = V I = I² R = V² / R', note: 'SI unit W (J s⁻¹); energy E = VIt' },
+        { label: 'Potential difference', expr: 'V = W / Q', note: '1 V = 1 J C⁻¹', example: 'W = 24 J, Q = 2.0 C ⇒ V = 24 / 2.0 = 12 V' },
+        { label: 'Electrical power', expr: 'P = V I = I² R = V² / R', note: 'SI unit W (J s⁻¹); energy E = VIt', example: 'V = 12 V, I = 2.0 A, R = 6.0 Ω ⇒ P = 12 × 2.0 = 24 W (= 2² × 6 = 12² / 6)' },
       ],
       points: [
         'Always express volt in base units using V = P / I = W / (A s) = kg m² s⁻³ A⁻¹.',
@@ -292,8 +292,8 @@ export const PHYSICS_9702_AS_NOTES_WAVES_ELEC_PARTICLE: Record<string, SyllabusS
         },
       ],
       equations: [
-        { label: 'Resistance & Ohm’s law', expr: 'R = V / I', note: 'SI unit Ω (V A⁻¹)' },
-        { label: 'Resistivity', expr: 'R = ρ L / A  ⇒  ρ = R A / L', note: 'ρ unit: Ω m (NOT Ω m⁻¹)' },
+        { label: 'Resistance & Ohm’s law', expr: 'R = V / I', note: 'SI unit Ω (V A⁻¹)', example: 'V = 12 V, I = 2.0 A ⇒ R = 12 / 2.0 = 6.0 Ω' },
+        { label: 'Resistivity', expr: 'R = ρ L / A  ⇒  ρ = R A / L', note: 'ρ unit: Ω m (NOT Ω m⁻¹)', example: 'ρ = 1.7 × 10⁻⁸ Ω m, L = 10 m, A = 1.0 × 10⁻⁶ m² ⇒ R = 0.17 Ω' },
       ],
       points: [
         'Ohmic metallic conductor (constant T): straight line through the origin on an I–V graph (R = 1/gradient is constant).',
@@ -318,8 +318,8 @@ export const PHYSICS_9702_AS_NOTES_WAVES_ELEC_PARTICLE: Record<string, SyllabusS
         },
       ],
       equations: [
-        { label: 'e.m.f. & internal resistance', expr: 'E = I(R + r)  ⇒  V = E − I r', note: 'Lost volts = I r; V = terminal p.d.' },
-        { label: 'Power in external load', expr: 'P_out = I V = E I − I² r', note: 'Max power delivered when R = r' },
+        { label: 'e.m.f. & internal resistance', expr: 'E = I(R + r)  ⇒  V = E − I r', note: 'Lost volts = I r; V = terminal p.d.', example: 'E = 6.0 V, R = 5.0 Ω, r = 1.0 Ω ⇒ I = 1.0 A; V = 6.0 − 1.0 = 5.0 V' },
+        { label: 'Power in external load', expr: 'P_out = I V = E I − I² r', note: 'Max power delivered when R = r', example: 'E = 6.0 V, I = 1.0 A, r = 1.0 Ω ⇒ P_out = 6.0(1.0) − 1.0²(1.0) = 5.0 W' },
       ],
       points: [
         'e.m.f. vs p.d.: e.m.f. is energy transferred INTO electrical energy per unit charge (complete circuit); p.d. is energy transferred FROM electrical energy to other forms per unit charge (across a component).',
@@ -346,8 +346,8 @@ export const PHYSICS_9702_AS_NOTES_WAVES_ELEC_PARTICLE: Record<string, SyllabusS
         },
       ],
       equations: [
-        { label: 'Resistors in series', expr: 'R = R₁ + R₂ + R₃ + …', note: 'Derived from V = V₁ + V₂ + … with same I' },
-        { label: 'Resistors in parallel', expr: '1/R = 1/R₁ + 1/R₂ + 1/R₃ + …', note: 'Derived from I = I₁ + I₂ + … with same V' },
+        { label: 'Resistors in series', expr: 'R = R₁ + R₂ + R₃ + …', note: 'Derived from V = V₁ + V₂ + … with same I', example: 'R₁ = 2 Ω, R₂ = 4 Ω, R₃ = 6 Ω ⇒ R = 2 + 4 + 6 = 12 Ω' },
+        { label: 'Resistors in parallel', expr: '1/R = 1/R₁ + 1/R₂ + 1/R₃ + …', note: 'Derived from I = I₁ + I₂ + … with same V', example: 'R₁ = 6 Ω, R₂ = 3 Ω ⇒ 1/R = 1/6 + 1/3 = 1/2 ⇒ R = 2 Ω' },
       ],
       points: [
         'Derivation of series formula (Kirchhoff’s 2nd law): same current I passes through all resistors; total p.d. V = V₁ + V₂ + … ⇒ IR = IR₁ + IR₂ + … ⇒ R = R₁ + R₂ + …',
@@ -361,9 +361,9 @@ export const PHYSICS_9702_AS_NOTES_WAVES_ELEC_PARTICLE: Record<string, SyllabusS
       summary:
         'Two or more resistors in series divide the supply p.d. in the ratio of their resistances. Replacing one resistor with a thermistor or LDR produces a sensor output voltage dependent on temperature or light intensity.',
       equations: [
-        { label: 'Potential divider ratio', expr: 'V₁ / V₂ = R₁ / R₂', note: 'Same current I flows through both' },
-        { label: 'Output voltage across R₂', expr: 'V_out = V_in × R₂ / (R₁ + R₂)', note: 'Assumes negligible current drawn by load' },
-        { label: 'Potentiometer (null balance)', expr: 'E_unknown / E_driver = L₁ / L_total', note: 'Galvanometer reads 0 A at balance' },
+        { label: 'Potential divider ratio', expr: 'V₁ / V₂ = R₁ / R₂', note: 'Same current I flows through both', example: 'R₁ = 4 Ω, R₂ = 2 Ω ⇒ V₁ / V₂ = 2 (V₁ is twice V₂)' },
+        { label: 'Output voltage across R₂', expr: 'V_out = V_in × R₂ / (R₁ + R₂)', note: 'Assumes negligible current drawn by load', example: 'V_in = 12 V, R₁ = 4 Ω, R₂ = 2 Ω ⇒ V_out = 12 × 2 / (4 + 2) = 4.0 V' },
+        { label: 'Potentiometer (null balance)', expr: 'E_unknown / E_driver = L₁ / L_total', note: 'Galvanometer reads 0 A at balance', example: 'E_{driver} = 2.0 V, L_{total} = 1.00 m, L₁ = 0.75 m ⇒ E_{unknown} = 1.50 V' },
       ],
       points: [
         'Temperature sensor (NTC thermistor in series with fixed resistor): in cold conditions R_therm is high ⇒ takes larger share of V_in; when warmed, R_therm drops ⇒ p.d. across thermistor falls and p.d. across the fixed resistor rises.',
@@ -408,9 +408,9 @@ export const PHYSICS_9702_AS_NOTES_WAVES_ELEC_PARTICLE: Record<string, SyllabusS
         ],
       },
       equations: [
-        { label: 'Alpha decay', expr: '²³⁸₉₂U → ²³⁴₉₀Th + ⁴₂α', note: 'A − 4, Z − 2 (conserved)' },
-        { label: 'Beta-minus decay', expr: 'ᴬ_Z X → ᴬ_(Z+1) Y + ⁰₋₁e + ν̄ₑ', note: 'Emits electron antineutrino ν̄ₑ' },
-        { label: 'Beta-plus decay', expr: 'ᴬ_Z X → ᴬ_(Z−1) Y + ⁰₊₁e + νₑ', note: 'Emits electron neutrino νₑ' },
+        { label: 'Alpha decay', expr: '²³⁸₉₂U → ²³⁴₉₀Th + ⁴₂α', note: 'A − 4, Z − 2 (conserved)', example: 'Check: A: 238 = 234 + 4; Z: 92 = 90 + 2' },
+        { label: 'Beta-minus decay', expr: 'ᴬ_Z X → ᴬ_(Z+1) Y + ⁰₋₁e + ν̄ₑ', note: 'Emits electron antineutrino ν̄ₑ', example: '¹⁴₆C → ¹⁴₇N + ⁰₋₁e + ν̄ₑ (A: 14 = 14 + 0; Z: 6 = 7 − 1)' },
+        { label: 'Beta-plus decay', expr: 'ᴬ_Z X → ᴬ_(Z−1) Y + ⁰₊₁e + νₑ', note: 'Emits electron neutrino νₑ', example: '¹¹₆C → ¹¹₅B + ⁰₊₁e + νₑ (A: 11 = 11 + 0; Z: 6 = 5 + 1)' },
       ],
       points: [
         'α-particle scattering observations → inferences: (1) Most α-particles pass straight through undeflected ⇒ the atom is mostly empty space. (2) A tiny fraction deflect through large angles (> 90°) ⇒ the nucleus is very small, massive/dense, and positively charged (repelling positive α-particles).',

@@ -61,7 +61,7 @@ interface SyllabusTopicPageProps {
   onSelectTopic: (topic: SyllabusTopic) => void;
   onSendToDecoder: (prefill: DecoderPrefill) => void;
   onLaunchCambrillionPack: (packId: string, subject: SubjectCode) => void;
-  onOpenTopicalInVault: (topicId: string) => void;
+  onOpenTopicals: (topicId: string) => void;
 }
 
 export function SyllabusTopicPage({
@@ -71,7 +71,7 @@ export function SyllabusTopicPage({
   onBack,
   onSelectTopic,
   onLaunchCambrillionPack,
-  onOpenTopicalInVault,
+  onOpenTopicals,
 }: SyllabusTopicPageProps) {
   const subjectMeta = SUBJECTS[topic.subject];
   const hasRevisionNotes = Boolean(topic.revisionNotes && topic.revisionNotes.length > 0);
@@ -295,6 +295,17 @@ export function SyllabusTopicPage({
 
                       {isExpanded && (
                         <div className="px-5 pb-6 pt-3 space-y-5 border-t border-black/[0.06] dark:border-white/[0.08]">
+                          {note.intuition && (
+                            <div className="rounded-[12px] border-l-[3px] border-[#0071E3] dark:border-[#0A84FF] bg-[#0071E3]/[0.045] dark:bg-[#0A84FF]/[0.09] px-4 py-3 space-y-1">
+                              <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-[#0058B0] dark:text-[#7DC4FF]">
+                                Core Intuition &amp; Why It Works
+                              </span>
+                              <p className="text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                <RichMathText text={note.intuition} />
+                              </p>
+                            </div>
+                          )}
+
                           {note.summary && (
                             <p className="text-[14.5px] leading-relaxed text-[#3A3A3C] dark:text-[#D1D1D6]">
                               <RichMathText text={note.summary} />
@@ -329,24 +340,32 @@ export function SyllabusTopicPage({
                               <h3 className="font-[family-name:-apple-system,BlinkMacSystemFont,'SF_Pro_Display','SF_Pro_Text',system-ui,sans-serif] text-[12px] font-semibold tracking-tight text-[#6E6E73] dark:text-[#98989D]">
                                 Key Equations &amp; Units
                               </h3>
-                              <div className="grid grid-cols-1 gap-2">
+                              <div className="grid grid-cols-1 gap-2.5">
                                 {note.equations.map((eq, idx) => (
                                   <div
                                     key={`${note.code}-eq-${idx}`}
-                                    className="rounded-[12px] border border-black/[0.07] dark:border-white/[0.09] bg-[#FAFAFC] dark:bg-zinc-950/70 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5"
+                                    className="rounded-[12px] border border-black/[0.07] dark:border-white/[0.09] bg-[#FAFAFC] dark:bg-zinc-950/70 px-4 py-3 flex flex-col gap-2 min-w-0"
                                   >
-                                    <div className="min-w-0">
+                                    <div className="min-w-0 space-y-1">
                                       <span className="text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D] block">
                                         <RichMathText text={eq.label} />
                                       </span>
-                                      <span className="font-mono text-[13.5px] font-semibold text-[#1D1D1F] dark:text-white break-words">
+                                      <div className="font-mono text-[13.5px] font-semibold text-[#1D1D1F] dark:text-white break-words">
                                         <RichMathText text={eq.expr} isEquationBlock />
-                                      </span>
+                                      </div>
                                     </div>
+                                    {eq.example && (
+                                      <div className="rounded-[8px] border-l-2 border-[#248A3D] dark:border-[#30D158] bg-[#30D158]/[0.06] dark:bg-[#30D158]/[0.09] px-3 py-1.5 text-[12.5px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                        <span className="font-semibold text-[#1D6F31] dark:text-[#6EE78E] mr-1.5">
+                                          Plug-In Example:
+                                        </span>
+                                        <RichMathText text={eq.example} />
+                                      </div>
+                                    )}
                                     {eq.note && (
-                                      <span className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] sm:text-right sm:max-w-[360px]">
+                                      <p className="text-[12px] leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6] break-words">
                                         <RichMathText text={eq.note} />
-                                      </span>
+                                      </p>
                                     )}
                                   </div>
                                 ))}
@@ -588,10 +607,10 @@ export function SyllabusTopicPage({
           <div className="rounded-[18px] border border-black/[0.08] dark:border-white/[0.1] bg-white/85 dark:bg-zinc-900/75 p-4 space-y-2.5">
             <button
               type="button"
-              onClick={() => onOpenTopicalInVault(topic.id)}
+              onClick={() => onOpenTopicals(topic.id)}
               className="w-full inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#0071E3] dark:bg-[#0A84FF] px-4 text-[13px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] shadow-[0_2px_8px_rgba(0,113,227,0.22)] transition-all cursor-pointer"
             >
-              <span>Practice Topic in Vault</span>
+              <span>Practice Topic in Topicals</span>
               <ArrowRight className="h-4 w-4" />
             </button>
             <button
@@ -686,16 +705,16 @@ export function SyllabusTopicPage({
           </section>
 
           {/* Common Examiner Report Traps */}
-          <section className="rounded-[18px] border border-[#FF9F0A]/25 bg-[#FF9F0A]/[0.07] dark:bg-[#FF9F0A]/[0.11] p-4 space-y-3">
+          <section className="rounded-[18px] border border-[#FF9F0A]/25 dark:border-[#FFD60A]/25 bg-[#FF9F0A]/[0.05] dark:bg-[#FF9F0A]/[0.08] p-4 space-y-3">
             <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#9A5B00] dark:text-[#FFD60A]">
-              <AlertTriangle className="h-3.5 w-3.5" />
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               <span>Common Examiner Report Traps</span>
             </div>
-            <ul className="space-y-2.5 divide-y divide-[#FF9F0A]/20">
+            <ul className="space-y-2.5">
               {topic.examinerTraps.map((trap, idx) => (
                 <li
                   key={`${topic.id}-trap-${idx}`}
-                  className="pt-2.5 first:pt-0 text-[12.5px] leading-relaxed text-[#3A3A3C] dark:text-[#F5F5F7]"
+                  className="rounded-r-[10px] border-l-[3px] border-[#D97706] dark:border-[#FFD60A] bg-[#FF9F0A]/[0.09] dark:bg-[#FF9F0A]/[0.12] pl-3 pr-2.5 py-2 text-[12.5px] leading-relaxed text-[#2C2C2E] dark:text-[#F5F5F7]"
                 >
                   <RichMathText text={trap} />
                 </li>

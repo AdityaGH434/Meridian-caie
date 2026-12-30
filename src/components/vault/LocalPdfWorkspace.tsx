@@ -271,7 +271,7 @@ export function LocalPdfWorkspace({
               setRightTab('decoder');
               setMobilePane('right');
               setDecoderError(null);
-              showToast('Screenshot attached to AI Decoder');
+              showToast('Screenshot attached to Mark-Scheme Decoder');
             }
           };
           reader.readAsDataURL(blob);
@@ -608,7 +608,7 @@ export function LocalPdfWorkspace({
       if (!res.ok) {
         setDecoderError(
           data.error ||
-            'AI grading is unavailable right now. You can still log mistakes directly to your weak-topic tracker.'
+            'Examiner-calibrated grading is unavailable right now. You can still log mistakes directly to your weak-topic tracker.'
         );
         return;
       }
@@ -623,7 +623,7 @@ export function LocalPdfWorkspace({
         showToast('Graded & synced to Studio mastery ring');
       }
     } catch {
-      setDecoderError('Network error reaching AI Examiner. Check your connection and try again.');
+      setDecoderError('Network error reaching Mark-Scheme Decoder. Check your connection and try again.');
     } finally {
       setDecoderLoading(false);
     }
@@ -689,7 +689,7 @@ export function LocalPdfWorkspace({
       setMobilePane('right');
       setDecoderError(null);
       showToast(
-        `Page ${capture.pageNumber} of ${capture.totalPages} (${paneLabel}) sent to AI Decoder`
+        `Page ${capture.pageNumber} of ${capture.totalPages} (${paneLabel}) sent to Mark-Scheme Decoder`
       );
     },
     [showToast]
@@ -1092,7 +1092,7 @@ export function LocalPdfWorkspace({
                         : 'text-[#6E6E73] dark:text-[#A1A1A6]'
                     }`}
                   >
-                    {rightTab === 'ms' ? 'MS' : rightTab === 'decoder' ? 'AI' : 'Notes'}
+                    {rightTab === 'ms' ? 'MS' : rightTab === 'decoder' ? 'Decoder' : 'Notes'}
                   </button>
                 </div>
               </div>
@@ -1189,7 +1189,7 @@ export function LocalPdfWorkspace({
                     {(
                       [
                         { id: 'ms', label: 'Mark Scheme PDF', icon: FileText },
-                        { id: 'decoder', label: 'AI Decoder', icon: ScanText },
+                        { id: 'decoder', label: 'Decoder', icon: ScanText },
                         { id: 'scratchpad', label: 'Scratchpad', icon: PenLine },
                       ] as const
                     ).map(({ id, label, icon: Icon }) => {
@@ -1262,7 +1262,7 @@ export function LocalPdfWorkspace({
                             Drop your Mark Scheme PDF here
                           </div>
                           <p className="text-[12.5px] text-[#6E6E73] dark:text-[#98989D] max-w-xs">
-                            Pair the matching <code className="font-mono">_ms_</code> PDF to check answers side-by-side, or switch to AI Decoder.
+                            Pair the matching <code className="font-mono">_ms_</code> PDF to check answers side-by-side, or switch to Mark-Scheme Decoder.
                           </p>
                         </div>
                         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -1278,7 +1278,7 @@ export function LocalPdfWorkspace({
                             onClick={() => setRightTab('decoder')}
                             className="rounded-full bg-black/[0.06] dark:bg-white/[0.1] px-4 py-1.5 text-[12px] font-medium text-[#1D1D1F] dark:text-white hover:bg-black/[0.1]"
                           >
-                            Use AI Decoder
+                            Use Mark-Scheme Decoder
                           </button>
                         </div>
                       </div>
@@ -1354,7 +1354,7 @@ export function LocalPdfWorkspace({
                             {attachedImage.sourceLabel}
                           </div>
                           <div className="text-[11px] text-[#6E6E73] dark:text-[#98989D]">
-                            Attached for multimodal AI grading
+                            Attached for mark-scheme analysis
                           </div>
                         </div>
                         <button
@@ -1509,7 +1509,7 @@ export function LocalPdfWorkspace({
                         ) : (
                           <Sparkles className="h-3.5 w-3.5" />
                         )}
-                        <span>{decoderLoading ? 'Grading...' : 'Grade with AI Examiner'}</span>
+                        <span>{decoderLoading ? 'Analyzing...' : 'Grade with Mark-Scheme Decoder'}</span>
                       </button>
 
                       {decoderAnalysis && (
@@ -1601,7 +1601,7 @@ export function LocalPdfWorkspace({
                         className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-4 py-1.5 text-[12px] font-semibold text-white disabled:opacity-40 hover:bg-[#0077ED] transition-colors"
                       >
                         <ScanText className="h-3.5 w-3.5" />
-                        <span>Send Notes to AI Decoder</span>
+                        <span>Send Notes to Mark-Scheme Decoder</span>
                       </button>
                     </div>
                   </div>

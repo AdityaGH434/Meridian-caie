@@ -10,6 +10,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.1a',
       title: 'Completing the square & vertex form',
+      intuition:
+        'A quadratic curve is a symmetrical U-shape (or arch) whose highest or lowest point is hard to spot when x appears twice. Completing the square packs x into a single bracket squared, instantly exposing the curve’s exact turning point because a squared number can never drop below zero.',
       summary:
         'Rewriting ax^2 + bx + c into a(x + p)^2 + q reveals the turning point (vertex), line of symmetry, and minimum or maximum value directly without calculus.',
       definitions: [
@@ -24,11 +26,13 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
           label: 'Completed square identity · Must Memorize',
           expr: 'ax^2 + bx + c = a(x + b / (2a))^2 + (c − b^2 / (4a))',
           note: 'Why: Factor out a from the x terms first so the square (x + p)^2 shifts the parabola horizontally by −p and vertically by q.',
+          example: '2x² − 12x + 23 (a = 2, b = −12, c = 23): 2(x − 12/4)² + (23 − 144/8) = 2(x − 3)² + 5.',
         },
         {
           label: 'Vertex (turning point) & symmetry · Must Memorize',
           expr: 'Vertex = (−p, q)  and  line of symmetry: x = −p',
           note: 'Why: Since (x + p)^2 ≥ 0 for all real x, the vertex gives a global minimum if a > 0 or a global maximum if a < 0.',
+          example: 'For 2(x − 3)² + 5: p = −3, q = 5 ⇒ minimum vertex (3, 5) and symmetry line x = 3.',
         },
       ],
       points: [
@@ -39,6 +43,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.1b',
       title: 'Discriminant, inequalities, simultaneous & disguised quadratics',
+      intuition:
+        'Before solving a quadratic or finding where a line meets a curve, you only need to look inside the square root of the quadratic formula. That single number tells you whether the graph crosses twice, kisses at one tangent point, or misses completely.',
       summary:
         'The discriminant b^2 − 4ac classifies real roots and line–curve intersections. Always pair algebraic roots with a quick parabola sketch for quadratic inequalities.',
       equations: [
@@ -46,16 +52,19 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
           label: 'Quadratic formula · Given in MF19',
           expr: 'x = (−b ± √(b^2 − 4ac)) / (2a)',
           note: 'Why: Directly extracts both x-intercepts from the completed-square form whenever factorisation is not obvious.',
+          example: '2x² − 5x + 2 = 0 (a = 2, b = −5, c = 2): x = (5 ± √(25 − 16)) / 4 = (5 ± 3) / 4 ⇒ x = 2 or ½.',
         },
         {
           label: 'Discriminant conditions · Must Memorize',
           expr: 'Δ = b^2 − 4ac  (> 0: 2 distinct roots | = 0: repeated root | < 0: 0 real roots)',
           note: 'Why: Determines whether the parabola crosses, touches tangentially, or sits strictly away from the x-axis.',
+          example: '2x² − 5x + 2: Δ = (−5)² − 4(2)(2) = 9 > 0 ⇒ 2 distinct real roots (2 and ½).',
         },
         {
           label: 'Real roots (possibly equal) · Must Memorize',
           expr: 'b^2 − 4ac ≥ 0',
           note: 'Why: Combines two distinct real intersections (> 0) and tangent contact (= 0) when a question says "has real roots" or "meets".',
+          example: 'x² − 4x + 4 = 0: Δ = (−4)² − 4(1)(4) = 0 ≥ 0 ⇒ repeated real root x = 2.',
         },
       ],
       table: {
@@ -80,6 +89,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.2a',
       title: 'Domain, range, composite & inverse functions',
+      intuition:
+        'Think of a function as a reliable machine: every allowed input produces one predictable output. You can only run the machine backwards (an inverse) if each output came from a single unique input, and chaining two machines only works when the first machine’s outputs fit inside the second machine’s allowed inputs.',
       summary:
         'A function maps each domain input to exactly one output. Only one-one functions possess an inverse f^{-1}, whose graph is the mirror image of f in y = x.',
       definitions: [
@@ -104,11 +115,13 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
           label: 'Domain–range swap for inverse · Must Memorize',
           expr: 'Domain(f^{-1}) = Range(f)  and  Range(f^{-1}) = Domain(f)',
           note: 'Why: Reflecting (x, y) across y = x swaps x and y coordinates, turning outputs into allowed inputs.',
+          example: 'f(x) = 2x + 3 for x ≥ 1 has Range [5, ∞), so f⁻¹(x) = (x − 3)/2 has Domain x ≥ 5 and Range ≥ 1.',
         },
         {
           label: 'Existence condition for gf · Must Memorize',
           expr: 'Range(f) ⊆ Domain(g)',
           note: 'Why: Every output produced by f must be a legal input accepted by g.',
+          example: 'f(x) = x² + 1 (Range ≥ 1) and g(x) = √x (Domain ≥ 0): since [1, ∞) ⊆ [0, ∞), gf(x) = √(x² + 1) exists.',
         },
       ],
       points: [
@@ -120,6 +133,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.2b',
       title: 'Graph transformations & combinations',
+      intuition:
+        'Changes written outside the function brackets behave honestly — they shift or stretch the graph vertically just as you expect. Changes written inside the brackets act in reverse horizontally because you have to compensate for them before reaching the original input value.',
       summary:
         'Algebraic changes outside f(...) alter y-coordinates directly; changes inside f(...) affect x-coordinates in the inverse direction.',
       table: {
@@ -144,6 +159,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.3a',
       title: 'Straight lines, gradients & perpendicular bisectors',
+      intuition:
+        'A straight line is completely pinned down by its steepness and one anchor point on it. Turning a slope triangle by a right angle swaps its horizontal and vertical sides and flips one sign, which is why perpendicular gradients always multiply to −1.',
       summary:
         'Two non-vertical lines are parallel when gradients match and perpendicular when their gradient product equals −1.',
       equations: [
@@ -151,16 +168,19 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
           label: 'Gradient, midpoint & distance · Must Memorize',
           expr: 'm = (y_2 − y_1) / (x_2 − x_1) ,  M = ((x_1 + x_2) / 2, (y_1 + y_2) / 2) ,  d = √((x_2 − x_1)^2 + (y_2 − y_1)^2)',
           note: 'Why: Applies Pythagoras and coordinate averaging directly to the right triangle between (x_1, y_1) and (x_2, y_2).',
+          example: 'A(1, 3), B(5, −5): m = (−5 − 3)/(5 − 1) = −2, M = (3, −1), d = √(4² + (−8)²) = √80 = 4√5.',
         },
         {
           label: 'Point–gradient line form · Must Memorize',
           expr: 'y − y_1 = m(x − x_1)',
           note: 'Why: Enforces rise / run = m from a fixed anchor point (x_1, y_1) to any general point (x, y) on the line.',
+          example: 'Through (3, −1) with m = ½: y − (−1) = ½(x − 3) ⇒ x − 2y − 5 = 0.',
         },
         {
           label: 'Perpendicular condition · Must Memorize',
           expr: 'm_1 m_2 = −1',
           note: 'Why: Rotating a slope triangle (dx, dy) by 90° turns it into (−dy, dx), inverting and negating the gradient.',
+          example: 'AB has gradient m₁ = −2 ⇒ perpendicular bisector has m₂ = −1/(−2) = ½ (check: −2 × ½ = −1).',
         },
       ],
       points: [
@@ -171,6 +191,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.3b',
       title: 'Circle equations, tangents & line–circle intersections',
+      intuition:
+        'A circle equation is just Pythagoras’ theorem dressed up for every point that stays the exact same distance from a chosen centre. Classic circle rules — like a tangent meeting its radius at 90° — let you solve geometric problems quickly without calculus.',
       summary:
         'A circle is the locus of points at fixed distance r from centre (a, b). Circle geometry theorems simplify tangent and chord equations cleanly.',
       equations: [
@@ -178,11 +200,13 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
           label: 'Standard centre–radius form · Must Memorize',
           expr: '(x − a)^2 + (y − b)^2 = r^2',
           note: 'Why: Pythagoras equates squared distance from centre (a, b) to (x, y) with r^2.',
+          example: 'Centre (2, 3), radius 5: (x − 2)² + (y − 3)² = 25 (check point (6, 6): 4² + 3² = 25).',
         },
         {
           label: 'Expanded circle form · Must Memorize',
           expr: 'x^2 + y^2 + 2gx + 2fy + c = 0  with  Centre = (−g, −f)  and  r = √(g^2 + f^2 − c)',
           note: 'Why: Completing the square on x^2 + 2gx and y^2 + 2fy shifts centre to (−g, −f) and leaves g^2 + f^2 − c as r^2.',
+          example: 'x² + y² − 4x − 6y − 12 = 0: g = −2, f = −3, c = −12 ⇒ Centre (2, 3), r = √(4 + 9 + 12) = 5.',
         },
       ],
       points: [
@@ -198,6 +222,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.4',
       title: 'Radians, arc length, sector & segment area',
+      intuition:
+        'Degrees are an arbitrary human division of a circle into 360 slices, whereas radians measure angle naturally by asking how many radius-lengths wrap around the curved arc. That natural unit strips away messy π/180 factors from every arc, sector, and calculus formula.',
       summary:
         'One radian is the angle subtended at the centre by an arc equal in length to the radius. Measuring θ in radians collapses arc and sector formulae into simple ratios.',
       definitions: [
@@ -212,16 +238,19 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
           label: 'Degree–radian conversion · Must Memorize',
           expr: 'π rad = 180°  and  θ (rad) = θ° × π / 180',
           note: 'Why: A full circle circumference 2πr contains 2π radii, so 2π rad equals 360°.',
+          example: '60° in radians: 60 × π / 180 = π / 3 rad (≈ 1.05 rad).',
         },
         {
           label: 'Arc length & sector area · Given in MF19',
           expr: 's = rθ  and  A_{sector} = r^2 θ / 2  (θ in radians)',
           note: 'Why: A sector is a fraction θ / (2π) of the full circumference 2πr and full area πr^2; the 2π cancels out.',
+          example: 'r = 8 cm, θ = 1.2 rad: s = 8 × 1.2 = 9.6 cm; A = ½ × 8² × 1.2 = 38.4 cm².',
         },
         {
           label: 'Triangle & circular segment area · Must Memorize',
           expr: 'A_{triangle} = a b sin C / 2  and  A_{segment} = r^2(θ − sin θ) / 2',
           note: 'Why: Subtracting the isosceles triangle r^2 sin θ / 2 from sector area r^2 θ / 2 leaves the curved segment.',
+          example: 'r = 8 cm, θ = 1.2 rad: A_seg = ½ × 8² × (1.2 − sin 1.2) = 32 × 0.2680 ≈ 8.57 cm².',
         },
       ],
       points: [
@@ -236,6 +265,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.5a',
       title: 'Exact values, trig graphs & principal inverse values',
+      intuition:
+        'As a point rides around a circle, its height traces a sine wave and its sideways position traces a cosine wave forever. To define an inverse function, we have to chop off one clean, non-repeating window of angles so every ratio points back to just one answer.',
       summary:
         'Periodic waves repeat every 2π (sin, cos) or π (tan). Restricting domains yields the standard principal value ranges of sin^{-1}, cos^{-1}, and tan^{-1}.',
       table: {
@@ -254,11 +285,13 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
           label: 'Principal values (range of inverses) · Given in MF19',
           expr: '−π / 2 ≤ sin^{-1} x ≤ π / 2 ,  0 ≤ cos^{-1} x ≤ π ,  −π / 2 < tan^{-1} x < π / 2',
           note: 'Why: Each domain slice makes sin, cos, and tan strictly one-one over [−1, 1] or ℝ so the inverse is unique.',
+          example: 'sin⁻¹(½) = π/6 (in [−π/2, π/2]), cos⁻¹(−½) = 2π/3 (in [0, π]), tan⁻¹(1) = π/4.',
         },
         {
           label: 'Amplitude & period transforms · Must Memorize',
           expr: 'y = A sin(kx + c) + d  has  amplitude |A| ,  period = 2π / k ,  mean line y = d',
           note: 'Why: Vertical stretch scales height by |A|, while horizontal stretch by 1 / k compresses the wave period k times.',
+          example: 'y = 3 sin(2x) + 1: amplitude 3, period = 2π / 2 = π, mean line y = 1.',
         },
       ],
       points: [
@@ -270,6 +303,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.5b',
       title: 'Trigonometric identities & solving equations in intervals',
+      intuition:
+        'An equation mixing sin and cos is like having two different unknowns until an identity rewrites both in terms of the same wave. Once you find one acute reference angle, the repeating symmetry of the circle reveals every other matching angle in the target interval.',
       summary:
         'Convert mixed trig terms into a single trig ratio using Pythagorean and quotient identities, then find ALL angles inside the scaled interval using the basic acute angle and CAST.',
       equations: [
@@ -277,6 +312,7 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
           label: 'Fundamental trig identities · Given in MF19',
           expr: 'tan θ ≡ sin θ / cos θ  and  sin^2 θ + cos^2 θ ≡ 1',
           note: 'Why: On the unit circle (cos θ, sin θ), slope is y / x and radius satisfies x^2 + y^2 = 1.',
+          example: 'At θ = π/6: tan(π/6) = (½) / (√3/2) = 1/√3, and (½)² + (√3/2)² = ¼ + ¾ = 1.',
         },
       ],
       points: [
@@ -291,6 +327,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.6a',
       title: 'Binomial expansion for positive integer n',
+      intuition:
+        'Multiplying out (a + b)ⁿ by hand means choosing either a or b from each of n identical brackets. Counting combinations with nCr gives the exact coefficient of every term immediately without expanding everything.',
       summary:
         'Expanding (a + b)^n uses binomial coefficients nCr to count how many ways r copies of b and (n − r) copies of a are chosen.',
       equations: [
@@ -298,11 +336,13 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
           label: 'Binomial theorem (positive integer n) · Given in MF19',
           expr: '(a + b)^n = a^n + C(n, 1) a^{n−1} b + C(n, 2) a^{n−2} b^2 + ... + b^n',
           note: 'Why: Expanding n identical brackets picks b from r brackets and a from the remaining n − r brackets in nCr ways.',
+          example: 'In (2 − 3x)⁵, the x² term (r = 2) is C(5, 2) × 2³ × (−3x)² = 10 × 8 × 9x² = 720x².',
         },
         {
           label: 'Binomial coefficient · Given in MF19',
           expr: 'C(n, r) = n! / (r!(n − r)!)',
           note: 'Why: Counts combinations of size r from n distinct brackets without caring about order.',
+          example: 'C(5, 2) = 5! / (2! × 3!) = 120 / (2 × 6) = 10.',
         },
       ],
       points: [
@@ -313,6 +353,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.6b',
       title: 'Arithmetic & geometric progressions, and sum to infinity',
+      intuition:
+        'An arithmetic sequence climbs in equal footsteps, so its average value is simply halfway between its first and last term. A geometric sequence scales by the same multiplier each step, so infinitely many shrinking terms can still add up to a single finite total.',
       summary:
         'APs grow linearly by adding common difference d; GPs grow exponentially by multiplying by common ratio r, converging to a finite sum only when |r| < 1.',
       equations: [
@@ -320,16 +362,19 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
           label: 'Arithmetic progression (AP) · Given in MF19',
           expr: 'u_n = a + (n − 1)d  and  S_n = n(a + l) / 2 = n{2a + (n − 1)d} / 2',
           note: 'Why: Average of first and last term (a + l) / 2 multiplied by n terms gives the total sum.',
+          example: 'a = 3, d = 4, n = 5: u₅ = 3 + 4(4) = 19, and S₅ = 5(3 + 19) / 2 = 55.',
         },
         {
           label: 'Geometric progression (GP) · Given in MF19',
           expr: 'u_n = a r^{n−1} ,  S_n = a(1 − r^n) / (1 − r)  (r ≠ 1) ,  S_{∞} = a / (1 − r)  (|r| < 1)',
           note: 'Why: As n → ∞ with |r| < 1, r^n → 0, leaving a / (1 − r).',
+          example: 'a = 24, r = ½: u₂ = 12, S₄ = 24(1 − 1/16) / (1 − ½) = 45, S_{∞} = 24 / (1 − ½) = 48.',
         },
         {
           label: 'Three consecutive terms test · Must Memorize',
           expr: 'AP: 2b = a + c  |  GP: b^2 = a c',
           note: 'Why: Equates consecutive differences (b − a = c − b) for AP and consecutive ratios (b / a = c / b) for GP.',
+          example: 'AP: 3, 7, 11 ⇒ 2(7) = 3 + 11 = 14. GP: 2, 6, 18 ⇒ 6² = 2 × 18 = 36.',
         },
       ],
       points: [
@@ -344,6 +389,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.7a',
       title: 'Chord limit intuition, power rule & chain rule',
+      intuition:
+        'If you zoom in close enough on a smooth curve, it looks just like a straight line whose slope tells you the exact instantaneous rate of change. For nested functions, the chain rule simply multiplies how fast the outer function responds by how fast the inner layer is moving.',
       summary:
         'The derivative at x is the limiting gradient of secant chords as step size h → 0. Differentiating composite functions multiplies the outer derivative by the inner derivative.',
       equations: [
@@ -351,16 +398,19 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
           label: 'Limit of chord gradient · Must Memorize',
           expr: 'f\'(x) = lim_{h → 0} (f(x + h) − f(x)) / h',
           note: 'Why: Moving a second point (x + h, f(x + h)) arbitrarily close to (x, f(x)) aligns the secant chord with the tangent.',
+          example: 'For f(x) = x² at x = 2: ((2 + h)² − 4) / h = (4h + h²) / h = 4 + h → 4 as h → 0.',
         },
         {
           label: 'Power rule (rational n) · Given in MF19',
           expr: 'd/dx (x^n) = n x^{n−1}',
           note: 'Why: Holds for positive, negative, and fractional exponents after rewriting roots/reciprocals in index form.',
+          example: 'd/dx (x³) = 3x²; at x = 2, the curve gradient is 3(2)² = 12.',
         },
         {
           label: 'Chain rule (composite functions) · Must Memorize',
           expr: 'dy/dx = (dy/du)(du/dx)  ⇒  d/dx (u^n) = n u^{n−1} (du/dx)',
           note: 'Why: Rates of change multiply across linked variables: how fast y changes with u times how fast u changes with x.',
+          example: 'y = (2x³ + 5)^{1/2}: dy/dx = ½(2x³ + 5)^{−1/2} × 6x² = 3x² / √(2x³ + 5).',
         },
       ],
       points: [
@@ -371,6 +421,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.7b',
       title: 'Tangents, normals, stationary points & connected rates',
+      intuition:
+        'A curve flattens out momentarily at every peak or valley, so setting its gradient to zero catches every turning point. Checking the second derivative then reveals whether the slope is bending upward like a bowl (minimum) or downward like an arch (maximum).',
       summary:
         'The sign of dy/dx determines whether a curve rises or falls, while dy/dx = 0 locates stationary points whose concavity is tested by d^2y/dx^2.',
       equations: [
@@ -378,16 +430,19 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
           label: 'Tangent & normal gradients · Must Memorize',
           expr: 'm_T = f\'(x_0)  and  m_N = −1 / m_T',
           note: 'Why: The normal at a point is perpendicular to the tangent, so their gradient product is −1.',
+          example: 'For y = x² at x₀ = 2: m_T = 2(2) = 4 and normal gradient m_N = −¼.',
         },
         {
           label: 'Stationary point test · Must Memorize',
           expr: 'dy/dx = 0  ⇒  d^2y/dx^2 > 0 (minimum) ,  d^2y/dx^2 < 0 (maximum)',
           note: 'Why: Positive d^2y/dx^2 means gradient increases from negative through 0 to positive (valley/minimum).',
+          example: 'y = x² − 6x + 5: dy/dx = 2x − 6 = 0 ⇒ x = 3; d²y/dx² = 2 > 0 ⇒ minimum at (3, −4).',
         },
         {
           label: 'Connected rates of change · Must Memorize',
           expr: 'dy/dt = (dy/dx) × (dx/dt)',
           note: 'Why: Converts a known time rate dx/dt into dy/dt via the geometric gradient dy/dx.',
+          example: 'A = πr², r = 5 cm, dr/dt = 0.4 cm s⁻¹: dA/dt = 2π(5)(0.4) = 4π ≈ 12.6 cm² s⁻¹.',
         },
       ],
       points: [
@@ -403,6 +458,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.8a',
       title: 'Indefinite integration, reverse chain rule & +c',
+      intuition:
+        'Integration asks the reverse question to differentiation: which function’s slope gives the formula in front of you? Because shifting any curve up or down does not change its slope, you must always leave room for an unknown constant + c until a known point locks it in.',
       summary:
         'Integration reverses differentiation. Always divide by both the new power and the inner coefficient a when integrating linear composites (ax + b)^n.',
       equations: [
@@ -410,11 +467,13 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
           label: 'Power integral · Given in MF19',
           expr: '∫ x^n dx = x^{n+1} / (n + 1) + c  (n ≠ −1)',
           note: 'Why: Differentiating x^{n+1} / (n + 1) brings down (n + 1) to cancel the denominator and lowers the power to n.',
+          example: '∫ x³ dx = x⁴ / 4 + c (check: d/dx(x⁴ / 4) = x³).',
         },
         {
           label: 'Reverse chain rule · Must Memorize',
           expr: '∫ (ax + b)^n dx = (ax + b)^{n+1} / (a(n + 1)) + c  (n ≠ −1)',
           note: 'Why: Dividing by a cancels the inner derivative factor produced when differentiating back.',
+          example: '∫ (2x + 1)^{1/2} dx = (2x + 1)^{3/2} / (2 × 3/2) + c = (2x + 1)^{3/2} / 3 + c.',
         },
       ],
       points: [
@@ -425,6 +484,8 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
     {
       code: '1.8b',
       title: 'Definite & improper integrals, areas & volumes of revolution',
+      intuition:
+        'Definite integration slices a curved region into infinitely many paper-thin strips and adds them up cleanly. If you spin those strips around an axis, each strip sweeps out a circular coin of volume π × radius² × thickness, giving the exact volume of the 3D solid.',
       summary:
         'Definite integration measures signed area and, when squaring and multiplying by π, stacks infinitesimal circular discs to compute solids of revolution.',
       equations: [
@@ -432,21 +493,25 @@ export const MATHS_9709_AS_NOTES_PURE1: Record<string, SyllabusSubtopicNote[]> =
           label: 'Area between two curves · Must Memorize',
           expr: 'Area = ∫ (y_{upper} − y_{lower}) dx  (from x = a to b)',
           note: 'Why: Sums vertical strips of height (y_{upper} − y_{lower}) and width dx from intersection x = a to x = b.',
+          example: 'Between y = 4 and y = x² (x from −2 to 2): [4x − x³/3] from −2 to 2 = 32 / 3.',
         },
         {
           label: 'Volume about x-axis · Must Memorize',
           expr: 'V_x = π ∫ y^2 dx  (from x = a to b)',
           note: 'Why: Each thin disc perpendicular to the x-axis has radius y, face area πy^2, and thickness dx.',
+          example: 'Rotate y = x (x from 0 to 3) about x-axis: π ∫ x² dx = π [x³/3]₀³ = 9π.',
         },
         {
           label: 'Volume about y-axis · Must Memorize',
           expr: 'V_y = π ∫ x^2 dy  (from y = c to d)',
           note: 'Why: Discs stacked vertically along the y-axis have horizontal radius x, area πx^2, and thickness dy between y-limits.',
+          example: 'Rotate y = x² (x² = y, y from 0 to 4) about y-axis: π ∫ y dy = π [y²/2]₀⁴ = 8π.',
         },
         {
           label: 'Annular (washer) volume between curves · Must Memorize',
           expr: 'V_x = π ∫ ((y_{outer})^2 − (y_{inner})^2) dx  (from x = a to b)',
           note: 'Why: Subtract inner cylinder/solid volume from outer solid volume — NEVER square (y_{outer} − y_{inner})!',
+          example: 'y = 9 − x² above y = 5 (x from −2 to 2): 2π ∫ (56 − 18x² + x⁴) dx (0 to 2) = 704π / 5.',
         },
       ],
       points: [

@@ -10,6 +10,8 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
     {
       code: '5.1a',
       title: 'Statistical diagrams, histograms & cumulative frequency',
+      intuition:
+        'Raw lists of numbers hide patterns until you turn them into a picture that respects scale. In a histogram, bar area — not height — shows how many values sit in a group, so wide classes have to be drawn shorter to stay honest.',
       summary:
         'Select plots by whether data is raw vs grouped: stem-and-leaf keeps every raw value, box plots compare spread and skew, and histograms use area to represent frequency.',
       table: {
@@ -27,11 +29,13 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
           label: 'Frequency density · Must Memorize',
           expr: 'Frequency Density = Frequency / Class Width',
           note: 'Why: Bar area (Width × Height) must equal frequency so wider classes do not look disproportionately tall.',
+          example: '10–14 (width 5, freq 12): FD = 12 / 5 = 2.4; 15–24 (width 10, freq 30): FD = 30 / 10 = 3.0.',
         },
         {
           label: 'Interquartile range · Must Memorize',
           expr: 'IQR = Q_3 − Q_1',
           note: 'Why: Spans the middle 50% of values, ignoring extreme outliers that distort the full range.',
+          example: 'If Q₁ = 24 and Q₃ = 42, then IQR = 42 − 24 = 18.',
         },
       ],
       points: [
@@ -43,6 +47,8 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
     {
       code: '5.1b',
       title: 'Mean, standard deviation, coded totals & combined sets',
+      intuition:
+        'The mean locates the balance point of a dataset, while standard deviation measures a typical distance away from that centre. Subtracting the same constant from every value slides the whole cloud sideways without stretching or squeezing it, so spread stays identical.',
       summary:
         'Standard deviation measures root-mean-square spread from the mean. Subtracting a constant a shifts the mean by a while leaving variance and standard deviation unchanged.',
       equations: [
@@ -50,16 +56,19 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
           label: 'Ungrouped mean & standard deviation · Given in MF19',
           expr: 'x̄ = Σx / n  and  sd = √(Σ(x − x̄)^2 / n) = √(Σx^2 / n − x̄²)',
           note: 'Why: Variance equals the mean of squares minus the square of the mean.',
+          example: 'Data 2, 4, 6 (n = 3): x̄ = 12 / 3 = 4; Σx² = 56 ⇒ sd = √(56 / 3 − 16) = √(8 / 3) ≈ 1.63.',
         },
         {
           label: 'Grouped mean & standard deviation · Given in MF19',
           expr: 'x̄ = Σxf / Σf  and  sd = √(Σx^2 f / Σf − x̄²)',
           note: 'Why: Uses each class midpoint x weighted by class frequency f.',
+          example: 'Midpoints 10 (f = 2) and 20 (f = 3): Σf = 5, x̄ = 80 / 5 = 16; Σx²f = 1400 ⇒ sd = √(280 − 256) = √24 ≈ 4.90.',
         },
         {
           label: 'Coded data (shift by constant a) · Must Memorize',
           expr: 'x̄ = a + Σ(x − a) / n  and  sd(x) = √(Σ(x − a)^2 / n − (Σ(x − a) / n)^2)',
           note: 'Why: Shifting every data point by −a leaves distances between points identical, so sd is unchanged.',
+          example: 'n = 20, a = 50, Σ(x − 50) = 60, Σ(x − 50)² = 980: x̄ = 50 + 3 = 53; sd = √(49 − 9) = √40 ≈ 6.32.',
         },
       ],
       points: [
@@ -74,6 +83,8 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
     {
       code: '5.2',
       title: 'Permutations, repetitions, restrictions & selections',
+      intuition:
+        'Counting huge lists of outcomes starts with one question: does the order of the line matter? When swapping two chosen items counts as a different result use permutations; when only the chosen team matters, divide out the duplicate reshuffles to get combinations.',
       summary:
         'Use permutations when arrangement order matters (lines, rows, digits) and combinations C(n, r) when choosing unordered groups. Handle restrictions constructively using blocks or the gaps method.',
       definitions: [
@@ -88,11 +99,13 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
           label: 'Permutations & combinations · Given in MF19 / Must Memorize',
           expr: 'nPr = n! / (n − r)!  and  C(n, r) = n! / (r!(n − r)!)',
           note: 'Why: Selecting r ordered slots gives nPr; dividing by r! removes the internal ordering to give C(n, r).',
+          example: 'From 6 items, choosing 3: 6P3 = 6! / 3! = 120 ordered lines; C(6, 3) = 120 / 3! = 20 unordered groups.',
         },
         {
           label: 'Line arrangements with repeats · Must Memorize',
           expr: 'Arrangements = n! / (p! q! ...)',
           note: 'Why: Dividing by p! and q! cancels indistinguishable swaps among identical repeated letters/objects.',
+          example: 'NEEDLESS (8 letters: 3 E’s, 2 S’s): 8! / (3! × 2!) = 40320 / 12 = 3360.',
         },
       ],
       points: [
@@ -108,6 +121,8 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
     {
       code: '5.3',
       title: 'Mutually exclusive, independent & conditional probability',
+      intuition:
+        'Conditional probability simply shrinks the universe down to the outcomes where you already know event B happened. Independence is a separate idea: it asks whether learning B changes the chance of A at all, which you always prove with numbers rather than intuition alone.',
       summary:
         'Test independence strictly by comparing P(A ∩ B) with P(A)P(B), and restrict the sample space to B when calculating conditional probability P(A | B).',
       definitions: [
@@ -122,11 +137,13 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
           label: 'Conditional probability · Must Memorize',
           expr: 'P(A | B) = P(A ∩ B) / P(B)',
           note: 'Why: Given B has occurred, B becomes the new 100% denominator and only A ∩ B succeeds.',
+          example: 'From 4 red, 6 blue without replacement: P(R₁ ∩ R₂) = 12/90, P(R₂) = 36/90 ⇒ P(R₁ | R₂) = 12 / 36 = ⅓.',
         },
         {
           label: 'Independence vs mutual exclusivity tests · Must Memorize',
           expr: 'Independent: P(A ∩ B) = P(A) P(B)  |  Mutually exclusive: P(A ∩ B) = 0',
           note: 'Why: Two positive-probability events CANNOT be both mutually exclusive and independent since 0 ≠ P(A)P(B).',
+          example: 'Fair die — A = even (3/6), B = > 4 (2/6): P(A ∩ B) = P({6}) = 1/6 = (3/6)(2/6) ⇒ independent.',
         },
       ],
       points: [
@@ -141,6 +158,8 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
     {
       code: '5.4a',
       title: 'Discrete probability tables, E(X) & Var(X)',
+      intuition:
+        'A probability distribution table is just a long-run forecast of what happens if you repeat a chance experiment forever. Expectation E(X) is the average score you would settle toward, and variance Var(X) tracks how wildly individual outcomes bounce around that average.',
       summary:
         'A valid discrete random variable table assigns non-negative probabilities summing to 1. Expectation acts as the balance point and variance measures expected squared deviation.',
       equations: [
@@ -148,11 +167,13 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
           label: 'Normalisation condition · Must Memorize',
           expr: 'Σp_i = 1  (with 0 ≤ p_i ≤ 1)',
           note: 'Why: Exhaustive outcomes of a sample space must hold 100% total probability.',
+          example: 'If P(X = 0) = k, P(X = 1) = 2k, P(X = 2) = 0.4: k + 2k + 0.4 = 1 ⇒ 3k = 0.6 ⇒ k = 0.2.',
         },
         {
           label: 'Expectation & variance · Given in MF19',
           expr: 'E(X) = Σx p  and  Var(X) = Σx^2 p − [E(X)]^2',
           note: 'Why: Subtracting [E(X)]^2 removes the squared mean offset so Var(X) measures pure spread around E(X).',
+          example: 'X = 0 (0.2), 1 (0.4), 2 (0.4): E(X) = 1.2; Σx²p = 0 + 0.4 + 1.6 = 2.0 ⇒ Var(X) = 2.0 − 1.2² = 0.56.',
         },
       ],
       points: [
@@ -163,6 +184,8 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
     {
       code: '5.4b',
       title: 'Binomial B(n, p) & geometric Geo(p) distributions',
+      intuition:
+        'Both models repeat independent yes-or-no trials with the same chance of success, but they ask opposite questions. Binomial locks the number of trials and counts how many successes arrive, while Geometric keeps going until the very first success finally lands.',
       summary:
         'B(n, p) counts total successes in n fixed trials; Geo(p) counts how many trials are needed up to and including the first success.',
       table: {
@@ -178,16 +201,19 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
           label: 'Binomial distribution B(n, p) · Given in MF19',
           expr: 'p_r = C(n, r) p^r (1 − p)^{n−r} ,  μ = np ,  σ² = np(1 − p)',
           note: 'Why: Any sequence of r successes and n − r failures has probability p^r q^{n−r}, occurring in C(n, r) orders.',
+          example: 'X ~ B(4, 0.5): P(X = 2) = C(4, 2)(0.5)²(0.5)² = 6 / 16 = 0.375; μ = 2, σ² = 4(0.5)(0.5) = 1.',
         },
         {
           label: 'Geometric distribution Geo(p) · Given in MF19',
           expr: 'p_r = p(1 − p)^{r−1}  (r = 1, 2, 3, ...)  and  μ = 1 / p',
           note: 'Why: Needs (r − 1) consecutive failures q^{r−1} followed by 1 success p on trial r.',
+          example: 'Fair die until 6, X ~ Geo(1/6): P(X = 3) = (1/6)(5/6)² = 25 / 216 ≈ 0.116; μ = 1 / (1/6) = 6.',
         },
         {
           label: 'Geometric tail shortcuts · Must Memorize',
           expr: 'P(X > r) = (1 − p)^r  and  P(X ≤ r) = 1 − (1 − p)^r',
           note: 'Why: Taking more than r trials for the first success simply means all first r trials failed!',
+          example: 'For X ~ Geo(1/6): P(X > 4) = (5/6)⁴ = 625 / 1296; P(X ≤ 4) = 1 − 625/1296 = 671/1296 ≈ 0.518.',
         },
       ],
       points: [
@@ -201,6 +227,8 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
     {
       code: '5.5a',
       title: 'Normal distribution N(μ, σ²), standardisation & MF19 lookup',
+      intuition:
+        'Instead of printing a separate probability table for every mean and spread in the world, we convert every measurement into a universal z-score counting how many standard deviations it sits from the mean. Symmetry of the bell curve then lets one table handle both left and right tails.',
       summary:
         'Every normal curve N(μ, σ²) maps onto the standard normal Z ~ N(0, 1) via Z = (X − μ) / σ so cumulative areas Φ(z) can be read directly from MF19.',
       equations: [
@@ -208,11 +236,13 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
           label: 'Standardisation formula · Must Memorize',
           expr: 'Z = (X − μ) / σ',
           note: 'Why: Measures how many standard deviations X sits above (positive) or below (negative) the mean μ.',
+          example: 'X ~ N(50, 4²), X = 45: Z = (45 − 50) / 4 = −1.25.',
         },
         {
           label: 'Symmetry rule for negative z · Given in MF19',
           expr: 'Φ(−z) = 1 − Φ(z)  and  P(Z > z) = 1 − Φ(z)',
           note: 'Why: Because Z ~ N(0, 1) is symmetric about 0, the left tail below −z equals the right tail above +z.',
+          example: 'Φ(−1.25) = 1 − Φ(1.25) = 1 − 0.8944 = 0.1056 ≈ 0.106.',
         },
       ],
       points: [
@@ -223,6 +253,8 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
     {
       code: '5.5b',
       title: 'Normal approximation to binomial & ±0.5 continuity correction',
+      intuition:
+        'With hundreds of coin flips or survey responses, the chunky binomial bars blend into a smooth bell curve that is far quicker to calculate with normal tables. Expanding or shrinking each boundary by 0.5 ensures you include or exclude the full width of the whole-number bar cleanly.',
       summary:
         'When n is large enough that both np > 5 and nq > 5, B(n, p) is closely approximated by N(np, npq), provided integer bars are widened by ±0.5.',
       equations: [
@@ -230,6 +262,7 @@ export const MATHS_9709_AS_NOTES_STATS1: Record<string, SyllabusSubtopicNote[]> 
           label: 'Approximation conditions & parameters · Must Memorize',
           expr: 'np > 5  and  nq > 5  ⇒  X ≈ N(np, npq)  where  q = 1 − p',
           note: 'Why: Both tails need > 5 expected events so the binomial histogram is roughly symmetric rather than skewed near 0 or n.',
+          example: 'n = 150, p = 0.4, q = 0.6: np = 60 > 5 and nq = 90 > 5 ⇒ X ≈ N(60, 36) (σ = √36 = 6).',
         },
       ],
       table: {

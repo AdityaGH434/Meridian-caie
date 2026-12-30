@@ -144,11 +144,20 @@ export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps
         action: { type: 'workspace', workspace: 'syllabus' },
       },
       {
+        id: 'ws-topicals',
+        group: 'Jump To',
+        title: 'Topicals Worksheet Builder',
+        subtitle: 'Filter 2022–2026 vector question clips & export printable A4 PDFs',
+        keywords: 'topicals worksheet pdf builder questions mark scheme appendix',
+        icon: Layers,
+        action: { type: 'workspace', workspace: 'topicals' },
+      },
+      {
         id: 'ws-decoder',
         group: 'Jump To',
-        title: 'AI Mark-Scheme Decoder',
+        title: 'Mark-Scheme Decoder',
         subtitle: 'Strict M1 / A1 auditing for typed or photographed answers',
-        keywords: 'ai decoder m1 a1 grade mark scheme camera photo',
+        keywords: 'decoder m1 a1 grade mark scheme camera photo',
         icon: Sparkles,
         action: { type: 'workspace', workspace: 'decoder' },
       },
@@ -156,7 +165,7 @@ export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps
         id: 'ws-studio',
         group: 'Jump To',
         title: 'Studio & Mastery Tracker',
-        subtitle: 'AI micro-tools, Quick Drills, and weak-topic rings',
+        subtitle: 'Exam micro-tools, Quick Drills, and weak-topic rings',
         keywords: 'studio tools mastery weak topics',
         icon: Sparkles,
         action: { type: 'workspace', workspace: 'studio' },
@@ -302,7 +311,7 @@ export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps
       const zeroActionItem: PaletteItem = {
         id: `zero-action-${rawQ}`,
         group: 'Syllabus Chapters',
-        title: `✨ Open "${rawQ}" in AI Decoder`,
+        title: `Open "${rawQ}" in Mark-Scheme Decoder`,
         subtitle: 'Launch strict M1/A1 audit with this query as the question prompt',
         keywords: rawQ,
         icon: Sparkles,
@@ -403,7 +412,7 @@ export function CommandPalette({ open, onClose, onExecute }: CommandPaletteProps
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder='Search chapters, packs, or query AI (e.g. "Chapter 13", "c13 organic", "sn2")'
+                placeholder='Search chapters, packs, or open in Decoder (e.g. "Chapter 13", "c13 organic", "sn2")'
                 aria-label="Search syllabus chapters, packs, or tools"
                 className="flex-1 bg-transparent text-[15px] text-[#1D1D1F] dark:text-white placeholder:text-[#8E8E93] focus:outline-none"
               />

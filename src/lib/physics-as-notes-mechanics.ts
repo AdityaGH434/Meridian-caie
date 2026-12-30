@@ -90,11 +90,11 @@ export const PHYSICS_9702_AS_NOTES_MECHANICS: Record<string, SyllabusSubtopicNot
         },
       ],
       equations: [
-        { label: 'Fractional & % uncertainty', expr: 'fractional = Δx / x  |  % = (Δx / x) × 100%', note: 'Δx is absolute uncertainty' },
-        { label: 'Repeated readings', expr: 'Δx = ½ × (x_max − x_min)', note: 'Half the range of repeat readings' },
-        { label: 'Addition / subtraction (y = a ± b)', expr: 'Δy = Δa + Δb', note: 'Always ADD absolute uncertainties' },
-        { label: 'Product / quotient (y = ab / c)', expr: 'Δy/y = Δa/a + Δb/b + Δc/c', note: 'Always ADD percentage uncertainties' },
-        { label: 'Power rule (y = k aⁿ)', expr: 'Δy/y = |n| × (Δa / a)', note: 'Multiply % uncertainty by the magnitude of n' },
+        { label: 'Fractional & % uncertainty', expr: 'fractional = Δx / x  |  % = (Δx / x) × 100%', note: 'Δx is absolute uncertainty', example: 'x = 2.00 m, Δx = 0.02 m ⇒ fractional = 0.01, % = 1%' },
+        { label: 'Repeated readings', expr: 'Δx = ½ × (x_max − x_min)', note: 'Half the range of repeat readings', example: 'readings 1.21, 1.25, 1.23 s ⇒ Δx = ½(1.25 − 1.21) = 0.02 s' },
+        { label: 'Addition / subtraction (y = a ± b)', expr: 'Δy = Δa + Δb', note: 'Always ADD absolute uncertainties', example: 'a = 5.0 ± 0.1 cm, b = 3.0 ± 0.1 cm ⇒ a + b = 8.0 ± 0.2 cm; a − b = 2.0 ± 0.2 cm' },
+        { label: 'Product / quotient (y = ab / c)', expr: 'Δy/y = Δa/a + Δb/b + Δc/c', note: 'Always ADD percentage uncertainties', example: '%a = 2%, %b = 1%, %c = 3% ⇒ %y = 2% + 1% + 3% = 6%' },
+        { label: 'Power rule (y = k aⁿ)', expr: 'Δy/y = |n| × (Δa / a)', note: 'Multiply % uncertainty by the magnitude of n', example: 'A = πr² (n = 2); %r = 1.5% ⇒ %A = 2 × 1.5% = 3.0%' },
       ],
       points: [
         'Reducing random error: repeat measurements and average; plot a graph and draw a line of best fit. Repeating readings does NOT reduce systematic error.',
@@ -119,8 +119,8 @@ export const PHYSICS_9702_AS_NOTES_MECHANICS: Record<string, SyllabusSubtopicNot
         },
       ],
       equations: [
-        { label: 'Perpendicular components', expr: 'Fₓ = F cos θ  |  Fᵧ = F sin θ', note: 'θ measured from the x-axis' },
-        { label: 'Resultant of orthogonal vectors', expr: 'R = √(Rₓ² + Rᵧ²)  |  tan θ = Rᵧ / Rₓ', note: 'Always state angle relative to a named axis' },
+        { label: 'Perpendicular components', expr: 'Fₓ = F cos θ  |  Fᵧ = F sin θ', note: 'θ measured from the x-axis', example: 'F = 10 N, θ = 60° ⇒ Fₓ = 10 cos 60° = 5.0 N; Fᵧ = 10 sin 60° = 8.66 N' },
+        { label: 'Resultant of orthogonal vectors', expr: 'R = √(Rₓ² + Rᵧ²)  |  tan θ = Rᵧ / Rₓ', note: 'Always state angle relative to a named axis', example: 'Rₓ = 3 N, Rᵧ = 4 N ⇒ R = √(9 + 16) = 5 N; tan θ = 4/3 ⇒ θ = 53.1°' },
       ],
       table: {
         caption: 'Common AS scalar vs vector quantities',
@@ -165,11 +165,11 @@ export const PHYSICS_9702_AS_NOTES_MECHANICS: Record<string, SyllabusSubtopicNot
         },
       ],
       equations: [
-        { label: 'SUVAT 1 (from definition of a)', expr: 'v = u + at', note: 'Constant acceleration only; units m s⁻¹' },
-        { label: 'SUVAT 2 (area of trapezium on v–t graph)', expr: 's = ½(u + v)t', note: 'Average velocity × time' },
-        { label: 'SUVAT 3 (substitute v = u + at)', expr: 's = ut + ½at²', note: 'Given on Data & Formulae sheet' },
-        { label: 'SUVAT 4 (eliminate t)', expr: 'v² = u² + 2as', note: 'Given on Data & Formulae sheet' },
-        { label: 'Projectile components (no air resistance)', expr: 'vₓ = u cos θ (const)  |  vᵧ = u sin θ − gt', note: 'Upwards taken as positive' },
+        { label: 'SUVAT 1 (from definition of a)', expr: 'v = u + at', note: 'Constant acceleration only; units m s⁻¹', example: 'u = 2 m s⁻¹, a = 3 m s⁻², t = 4 s ⇒ v = 2 + 3(4) = 14 m s⁻¹' },
+        { label: 'SUVAT 2 (area of trapezium on v–t graph)', expr: 's = ½(u + v)t', note: 'Average velocity × time', example: 'u = 2 m s⁻¹, v = 14 m s⁻¹, t = 4 s ⇒ s = ½(2 + 14)(4) = 32 m' },
+        { label: 'SUVAT 3 (substitute v = u + at)', expr: 's = ut + ½at²', note: 'Given on Data & Formulae sheet', example: 'u = 2 m s⁻¹, a = 3 m s⁻², t = 4 s ⇒ s = 2(4) + ½(3)(16) = 32 m' },
+        { label: 'SUVAT 4 (eliminate t)', expr: 'v² = u² + 2as', note: 'Given on Data & Formulae sheet', example: 'u = 2 m s⁻¹, a = 3 m s⁻², s = 32 m ⇒ v² = 4 + 192 = 196 ⇒ v = 14 m s⁻¹' },
+        { label: 'Projectile components (no air resistance)', expr: 'vₓ = u cos θ (const)  |  vᵧ = u sin θ − gt', note: 'Upwards taken as positive', example: 'u = 20 m s⁻¹, θ = 30°, t = 1.0 s, g = 9.81 m s⁻² ⇒ vₓ = 17.3 m s⁻¹, vᵧ = 10 − 9.81 = 0.19 m s⁻¹' },
       ],
       points: [
         'Graphical rules: gradient of displacement–time (s–t) graph = velocity; gradient of velocity–time (v–t) graph = acceleration; area under v–t graph = displacement (area above minus area below for net displacement).',
@@ -209,9 +209,9 @@ export const PHYSICS_9702_AS_NOTES_MECHANICS: Record<string, SyllabusSubtopicNot
         },
       ],
       equations: [
-        { label: 'Linear momentum', expr: 'p = m v', note: 'Vector; SI unit kg m s⁻¹ (or N s)' },
-        { label: 'Newton’s 2nd law', expr: 'F = Δp / Δt = (mv − mu) / t', note: 'Reduces to F = ma when mass is constant' },
-        { label: 'Weight', expr: 'W = m g', note: 'g = 9.81 m s⁻² near Earth’s surface' },
+        { label: 'Linear momentum', expr: 'p = m v', note: 'Vector; SI unit kg m s⁻¹ (or N s)', example: 'm = 2.0 kg, v = 3.0 m s⁻¹ ⇒ p = 2.0 × 3.0 = 6.0 kg m s⁻¹' },
+        { label: 'Newton’s 2nd law', expr: 'F = Δp / Δt = (mv − mu) / t', note: 'Reduces to F = ma when mass is constant', example: 'm = 2.0 kg, u = 1.0 m s⁻¹, v = 5.0 m s⁻¹, t = 2.0 s ⇒ F = (10 − 2) / 2.0 = 4.0 N' },
+        { label: 'Weight', expr: 'W = m g', note: 'g = 9.81 m s⁻² near Earth’s surface', example: 'm = 2.0 kg, g = 9.81 m s⁻² ⇒ W = 2.0 × 9.81 = 19.6 N' },
       ],
       points: [
         'Newton’s 1st law: an object remains at rest or moves at constant velocity unless acted on by a resultant external force.',
@@ -250,9 +250,9 @@ export const PHYSICS_9702_AS_NOTES_MECHANICS: Record<string, SyllabusSubtopicNot
         },
       ],
       equations: [
-        { label: 'Conservation (1D / each axis in 2D)', expr: 'm₁u₁ + m₂u₂ = m₁v₁ + m₂v₂', note: 'Assign + direction before substituting signs' },
-        { label: 'Elastic condition (2025–2027 wording)', expr: 'u₁ − u₂ = v₂ − v₁', note: 'Relative speed of approach = relative speed of separation' },
-        { label: 'Kinetic energy check', expr: '½m₁u₁² + ½m₂u₂² = ½m₁v₁² + ½m₂v₂²', note: 'True ONLY if perfectly elastic' },
+        { label: 'Conservation (1D / each axis in 2D)', expr: 'm₁u₁ + m₂u₂ = m₁v₁ + m₂v₂', note: 'Assign + direction before substituting signs', example: '2 kg at +3 m s⁻¹ hits 1 kg at rest & sticks ⇒ 6 = 3v ⇒ v = 2 m s⁻¹' },
+        { label: 'Elastic condition (2025–2027 wording)', expr: 'u₁ − u₂ = v₂ − v₁', note: 'Relative speed of approach = relative speed of separation', example: 'u₁ = 5 m s⁻¹, u₂ = 1 m s⁻¹, v₁ = 2 m s⁻¹ ⇒ v₂ − 2 = 4 ⇒ v₂ = 6 m s⁻¹' },
+        { label: 'Kinetic energy check', expr: '½m₁u₁² + ½m₂u₂² = ½m₁v₁² + ½m₂v₂²', note: 'True ONLY if perfectly elastic', example: 'Two 1 kg trolleys: u₁ = 4, u₂ = 0 → v₁ = 0, v₂ = 4 ⇒ 8 J + 0 = 0 + 8 J' },
       ],
       points: [
         'Momentum is ALWAYS conserved in any isolated interaction (elastic, inelastic, or explosive), even when kinetic energy is converted to thermal energy or sound.',
@@ -290,8 +290,8 @@ export const PHYSICS_9702_AS_NOTES_MECHANICS: Record<string, SyllabusSubtopicNot
         },
       ],
       equations: [
-        { label: 'Moment of a force', expr: 'M = F × d⊥', note: 'SI unit N m (state clockwise / anticlockwise)' },
-        { label: 'Torque of a couple', expr: 'τ = F × d⊥', note: 'Never 2F × d⊥; independent of pivot choice' },
+        { label: 'Moment of a force', expr: 'M = F × d⊥', note: 'SI unit N m (state clockwise / anticlockwise)', example: 'F = 20 N at d⊥ = 0.50 m from pivot ⇒ M = 20 × 0.50 = 10 N m' },
+        { label: 'Torque of a couple', expr: 'τ = F × d⊥', note: 'Never 2F × d⊥; independent of pivot choice', example: 'Two opposite 15 N forces, d⊥ = 0.40 m apart ⇒ τ = 15 × 0.40 = 6.0 N m' },
       ],
       points: [
         'For a force inclined at angle θ to a rod of length L, the moment about the pivot is F L sin θ (perpendicular component F sin θ × distance L).',
@@ -337,9 +337,9 @@ export const PHYSICS_9702_AS_NOTES_MECHANICS: Record<string, SyllabusSubtopicNot
         },
       ],
       equations: [
-        { label: 'Density & pressure', expr: 'ρ = m / V  |  p = F / A', note: 'Units: kg m⁻³ and Pa (N m⁻²)' },
-        { label: 'Hydrostatic pressure difference', expr: 'Δp = ρ g Δh', note: 'Given on sheet; Δh is vertical depth' },
-        { label: 'Upthrust', expr: 'F = ρ g V', note: 'ρ = fluid density; V = submerged volume' },
+        { label: 'Density & pressure', expr: 'ρ = m / V  |  p = F / A', note: 'Units: kg m⁻³ and Pa (N m⁻²)', example: 'm = 5.0 kg, V = 0.0020 m³ ⇒ ρ = 2500 kg m⁻³; F = 200 N, A = 0.040 m² ⇒ p = 5000 Pa' },
+        { label: 'Hydrostatic pressure difference', expr: 'Δp = ρ g Δh', note: 'Given on sheet; Δh is vertical depth', example: 'ρ = 1000 kg m⁻³, g = 9.81 m s⁻², Δh = 2.0 m ⇒ Δp = 19 620 Pa ≈ 19.6 kPa' },
+        { label: 'Upthrust', expr: 'F = ρ g V', note: 'ρ = fluid density; V = submerged volume', example: 'ρ = 1000 kg m⁻³, g = 9.81 m s⁻², V = 0.010 m³ ⇒ F = 98.1 N' },
       ],
       points: [
         'Derivation of Δp = ρgΔh: column of fluid height Δh and cross-sectional area A has volume V = AΔh, mass m = ρAΔh, weight W = ρAΔhg, so pressure Δp = W/A = ρgΔh.',
@@ -378,9 +378,9 @@ export const PHYSICS_9702_AS_NOTES_MECHANICS: Record<string, SyllabusSubtopicNot
         },
       ],
       equations: [
-        { label: 'Work done', expr: 'W = F s cos θ', note: 'SI unit J (N m = kg m² s⁻²)' },
-        { label: 'Efficiency', expr: 'η = E_useful / E_total = P_useful / P_total', note: 'Dimensionless ratio (×100% if asked for %)' },
-        { label: 'Power', expr: 'P = W / t  |  P = F v', note: 'Derived: P = Fs/t = F(s/t) = Fv' },
+        { label: 'Work done', expr: 'W = F s cos θ', note: 'SI unit J (N m = kg m² s⁻²)', example: 'F = 20 N, s = 5.0 m, θ = 60° ⇒ W = 20 × 5.0 × 0.5 = 50 J' },
+        { label: 'Efficiency', expr: 'η = E_useful / E_total = P_useful / P_total', note: 'Dimensionless ratio (×100% if asked for %)', example: 'E_{useful} = 150 J, E_{total} = 200 J ⇒ η = 150 / 200 = 0.75 (75%)' },
+        { label: 'Power', expr: 'P = W / t  |  P = F v', note: 'Derived: P = Fs/t = F(s/t) = Fv', example: 'W = 600 J in t = 3.0 s ⇒ P = 200 W; F = 50 N at v = 4.0 m s⁻¹ ⇒ P = 200 W' },
       ],
       points: [
         'Derivation of P = Fv: P = W/t = (F × s)/t = F × (s/t) = Fv (for constant driving force F acting in the direction of velocity v).',
@@ -392,8 +392,8 @@ export const PHYSICS_9702_AS_NOTES_MECHANICS: Record<string, SyllabusSubtopicNot
       code: '5.2',
       title: 'Gravitational potential energy and kinetic energy',
       equations: [
-        { label: 'Change in G.P.E. (uniform field)', expr: 'ΔEₚ = m g Δh', note: 'Derived from W = Fs with F = mg, s = Δh' },
-        { label: 'Kinetic energy', expr: 'Eₖ = ½ m v²', note: 'SI unit J (kg m² s⁻²)' },
+        { label: 'Change in G.P.E. (uniform field)', expr: 'ΔEₚ = m g Δh', note: 'Derived from W = Fs with F = mg, s = Δh', example: 'm = 2.0 kg, g = 9.81 m s⁻², Δh = 5.0 m ⇒ ΔEₚ = 2.0 × 9.81 × 5.0 = 98.1 J' },
+        { label: 'Kinetic energy', expr: 'Eₖ = ½ m v²', note: 'SI unit J (kg m² s⁻²)', example: 'm = 2.0 kg, v = 6.0 m s⁻¹ ⇒ Eₖ = ½ × 2.0 × 36 = 36 J' },
       ],
       points: [
         'Derivation of ΔEₚ = mgΔh: to lift a mass m vertically at constant speed requires upward force F = mg over displacement Δh, so W = Fs = mgΔh = ΔEₚ.',
@@ -435,9 +435,9 @@ export const PHYSICS_9702_AS_NOTES_MECHANICS: Record<string, SyllabusSubtopicNot
         },
       ],
       equations: [
-        { label: 'Spring constant (Hooke’s law)', expr: 'k = F / x', note: 'SI unit N m⁻¹ (linear region only)' },
-        { label: 'Stress & strain', expr: 'σ = F / A  |  ε = x / L', note: 'σ in Pa; ε has NO units' },
-        { label: 'Young modulus', expr: 'E = σ / ε = (F L) / (A x)', note: 'SI unit Pa (N m⁻²)' },
+        { label: 'Spring constant (Hooke’s law)', expr: 'k = F / x', note: 'SI unit N m⁻¹ (linear region only)', example: 'F = 12 N, x = 0.040 m ⇒ k = 12 / 0.040 = 300 N m⁻¹' },
+        { label: 'Stress & strain', expr: 'σ = F / A  |  ε = x / L', note: 'σ in Pa; ε has NO units', example: 'F = 100 N, A = 1.0 × 10⁻⁶ m² ⇒ σ = 1.0 × 10⁸ Pa; x = 2.0 mm, L = 2.0 m ⇒ ε = 1.0 × 10⁻³' },
+        { label: 'Young modulus', expr: 'E = σ / ε = (F L) / (A x)', note: 'SI unit Pa (N m⁻²)', example: 'σ = 1.0 × 10⁸ Pa, ε = 1.0 × 10⁻³ ⇒ E = 1.0 × 10¹¹ Pa (100 GPa)' },
       ],
       points: [
         'Springs in parallel: k_total = k₁ + k₂ (stiffer). Springs in series: 1/k_total = 1/k₁ + 1/k₂ (more stretchy).',
@@ -467,8 +467,8 @@ export const PHYSICS_9702_AS_NOTES_MECHANICS: Record<string, SyllabusSubtopicNot
         },
       ],
       equations: [
-        { label: 'Elastic potential energy (linear region)', expr: 'Eₚ = ½ F x = ½ k x²', note: 'Area under F–x triangle (limit of proportionality)' },
-        { label: 'Energy per unit volume (stress–strain)', expr: 'Eₚ / V = ½ σ ε', note: 'Area under stress–strain graph' },
+        { label: 'Elastic potential energy (linear region)', expr: 'Eₚ = ½ F x = ½ k x²', note: 'Area under F–x triangle (limit of proportionality)', example: 'k = 300 N m⁻¹, x = 0.040 m (F = 12 N) ⇒ Eₚ = ½ × 12 × 0.040 = 0.24 J' },
+        { label: 'Energy per unit volume (stress–strain)', expr: 'Eₚ / V = ½ σ ε', note: 'Area under stress–strain graph', example: 'σ = 1.0 × 10⁸ Pa, ε = 1.0 × 10⁻³ ⇒ Eₚ / V = 5.0 × 10⁴ J m⁻³' },
       ],
       points: [
         'The area under ANY force–extension (F–x) graph represents the work done stretching the material (even beyond the limit of proportionality).',

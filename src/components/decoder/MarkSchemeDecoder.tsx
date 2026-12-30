@@ -584,7 +584,7 @@ export function MarkSchemeDecoder({
         );
       }
     } catch {
-      setErrorMsg('Network error reaching the AI examiner endpoint. Please try again.');
+      setErrorMsg('Network error reaching the mark-scheme evaluation endpoint. Please try again.');
     } finally {
       setLoading(false);
     }

@@ -11,6 +11,7 @@ import {
   type VaultJumpRequest,
   type VaultSection,
 } from './components/vault/ResourceVault';
+import { TopicalsWorksheetBuilder } from './components/vault/TopicalsWorksheetBuilder';
 import { SyllabusWorkspace } from './components/syllabus/SyllabusWorkspace';
 import {
   MarkSchemeDecoder,
@@ -45,6 +46,7 @@ const VALID_SUBJECTS: ReadonlySet<SubjectCode> = new Set(['9701', '9702', '9708'
 const VALID_WORKSPACES: ReadonlySet<WorkspaceId> = new Set([
   'vault',
   'syllabus',
+  'topicals',
   'decoder',
   'studio',
   'blitz',
@@ -87,7 +89,7 @@ function buildUrlForState(opts: {
   const params = new URLSearchParams();
   if (!opts.showHero) {
     params.set('tab', opts.workspace);
-    if (opts.workspace === 'syllabus') {
+    if (opts.workspace === 'syllabus' || opts.workspace === 'topicals') {
       params.set('subject', opts.subject);
       if (opts.topicId) {
         params.set('topic', opts.topicId);
@@ -137,6 +139,11 @@ export default function App() {
     reqId: number;
   } | null>(null);
   const [vaultJumpReq, setVaultJumpReq] = useState<VaultJumpRequest | null>(null);
+  const [topicalsJumpReq, setTopicalsJumpReq] = useState<{ topicId: string; reqId: number } | null>(() =>
+    initialUrl.workspace === 'topicals' && initialUrl.topicId
+      ? { topicId: initialUrl.topicId, reqId: 1 }
+      : null
+  );
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [packJump, setPackJump] = useState<{ id: string; req: number } | null>(null);
   const [drillJump, setDrillJump] = useState<{ id: QuickDrillId; req: number } | null>(null);
@@ -148,17 +155,20 @@ export default function App() {
   >({
     vault: initialUrl.workspace === 'vault',
     syllabus: initialUrl.workspace === 'syllabus',
+    topicals: initialUrl.workspace === 'topicals',
     decoder: initialUrl.workspace === 'decoder',
     studio: initialUrl.workspace === 'studio',
   });
   const prefillSeqRef = useRef(0);
   const vaultJumpSeqRef = useRef(0);
+  const topicalsJumpSeqRef = useRef(initialUrl.workspace === 'topicals' && initialUrl.topicId ? 1 : 0);
   const prefersReducedMotion = useReducedMotion();
   const cambrillionActive = !showHero && state.activeWorkspace === 'blitz';
   const underlyingWorkspace: Exclude<WorkspaceId, 'blitz'> =
     state.activeWorkspace === 'blitz' ? lastStudyWorkspace : state.activeWorkspace;
   const isVaultActive = !showHero && !cambrillionActive && underlyingWorkspace === 'vault';
   const isSyllabusActive = !showHero && !cambrillionActive && underlyingWorkspace === 'syllabus';
+  const isTopicalsActive = !showHero && !cambrillionActive && underlyingWorkspace === 'topicals';
   const isDecoderActive = !showHero && !cambrillionActive && underlyingWorkspace === 'decoder';
   const isStudioActive = !showHero && !cambrillionActive && underlyingWorkspace === 'studio';
 
@@ -185,6 +195,10 @@ export default function App() {
       setSelectedSyllabusTopicId(
         parsed.workspace === 'syllabus' ? parsed.topicId : null
       );
+      if (parsed.workspace === 'topicals' && parsed.topicId) {
+        topicalsJumpSeqRef.current += 1;
+        setTopicalsJumpReq({ topicId: parsed.topicId, reqId: topicalsJumpSeqRef.current });
+      }
       setState((prev) => ({
         ...prev,
         activeSubject: parsed.subject ?? prev.activeSubject,
@@ -267,11 +281,10 @@ export default function App() {
   }, []);
 
   const triggerVaultJump = useCallback(
-    (opts: { section?: VaultSection; topicId?: string; openLocalPdfModal?: boolean }) => {
+    (opts: { section?: VaultSection; openLocalPdfModal?: boolean }) => {
       vaultJumpSeqRef.current += 1;
       setVaultJumpReq({
         section: opts.section,
-        topicId: opts.topicId,
         openLocalPdfModal: opts.openLocalPdfModal,
         reqId: vaultJumpSeqRef.current,
       });
@@ -279,13 +292,18 @@ export default function App() {
     []
   );
 
+  const triggerTopicalsJump = useCallback((topicId: string) => {
+    topicalsJumpSeqRef.current += 1;
+    setTopicalsJumpReq({ topicId, reqId: topicalsJumpSeqRef.current });
+  }, []);
+
   const handleSelectSubject = useCallback(
     (code: SubjectCode) => {
       setSelectedSyllabusTopicId(null);
-      if (!showHero && state.activeWorkspace === 'syllabus') {
+      if (!showHero && (state.activeWorkspace === 'syllabus' || state.activeWorkspace === 'topicals')) {
         pushAppUrl({
           showHero: false,
-          workspace: 'syllabus',
+          workspace: state.activeWorkspace,
           subject: code,
           topicId: null,
         });
@@ -416,19 +434,19 @@ export default function App() {
         return;
       }
       if (action.type === 'topic') {
-        setLastStudyWorkspace('vault');
+        setLastStudyWorkspace('topicals');
         setSelectedSyllabusTopicId(null);
-        triggerVaultJump({ section: 'topicals', topicId: action.topicId });
+        triggerTopicalsJump(action.topicId);
         pushAppUrl({
           showHero: false,
-          workspace: 'vault',
+          workspace: 'topicals',
           subject: action.subject,
-          topicId: null,
+          topicId: action.topicId,
         });
         setState((prev) => ({
           ...prev,
           activeSubject: action.subject,
-          activeWorkspace: 'vault',
+          activeWorkspace: 'topicals',
         }));
         return;
       }
@@ -483,7 +501,7 @@ export default function App() {
         return;
       }
     },
-    [state.activeSubject, state.activeWorkspace, triggerDecoderPrefill, triggerVaultJump]
+    [state.activeSubject, state.activeWorkspace, triggerDecoderPrefill, triggerTopicalsJump]
   );
 
   const handleClearPendingPdfFiles = useCallback(() => {
@@ -643,25 +661,27 @@ export default function App() {
     }));
   }, []);
 
-  const handleOpenTopicalInVault = useCallback(
+  const handleOpenTopicals = useCallback(
     (topicId: string) => {
       const topic = getTopicById(topicId);
       const subject = topic ? topic.subject : state.activeSubject;
-      setLastStudyWorkspace('vault');
-      triggerVaultJump({ section: 'topicals', topicId });
+      setShowHero(false);
+      setLastStudyWorkspace('topicals');
+      setSelectedSyllabusTopicId(null);
+      triggerTopicalsJump(topicId);
       pushAppUrl({
         showHero: false,
-        workspace: 'vault',
+        workspace: 'topicals',
         subject,
-        topicId: null,
+        topicId,
       });
       setState((prev) => ({
         ...prev,
         activeSubject: subject,
-        activeWorkspace: 'vault',
+        activeWorkspace: 'topicals',
       }));
     },
-    [state.activeSubject, triggerVaultJump]
+    [state.activeSubject, triggerTopicalsJump]
   );
 
   const handleLaunchCambrillionPack = useCallback((packId: string, subject: SubjectCode) => {
@@ -753,14 +773,11 @@ export default function App() {
                 handleLaunchFromHero('vault');
               }}
               onOpenSyllabus={() => handleLaunchFromHero('syllabus')}
-              onOpenVaultSection={(section, topicId) => {
-                triggerVaultJump({ section, topicId });
+              onOpenVaultSection={(section) => {
+                triggerVaultJump({ section });
                 handleLaunchFromHero('vault');
               }}
-              onOpenTopicals={() => {
-                triggerVaultJump({ section: 'topicals' });
-                handleLaunchFromHero('vault');
-              }}
+              onOpenTopicals={() => handleLaunchFromHero('topicals')}
               onOpenDecoder={() => handleLaunchFromHero('decoder')}
               onPlayCambrillion={() => handleLaunchFromHero('blitz')}
               onDropPdfFiles={(files) => {
@@ -800,7 +817,6 @@ export default function App() {
                   onSaveLocalPdfScratchpad={handleSaveLocalPdfScratchpad}
                   onRecordWeakTopic={handleRecordDecoderResult}
                   onPaperCompleted={handlePaperCompleted}
-                  onOpenSyllabusTopic={handleOpenSyllabusTopic}
                 />
               </div>
             )}
@@ -822,7 +838,38 @@ export default function App() {
                   onSelectTopic={handleSelectSyllabusTopic}
                   onOpenDecoderPrefill={handleOpenDecoderPrefill}
                   onLaunchCambrillionPack={handleLaunchCambrillionPack}
-                  onOpenTopicalInVault={handleOpenTopicalInVault}
+                  onOpenTopicals={handleOpenTopicals}
+                />
+              </div>
+            )}
+
+            {(visitedWorkspaces.topicals || underlyingWorkspace === 'topicals') && (
+              <div
+                aria-hidden={!isTopicalsActive || undefined}
+                inert={!isTopicalsActive || undefined}
+                className={
+                  underlyingWorkspace === 'topicals'
+                    ? 'flex-1 min-h-0 flex flex-col animate-workspace-enter'
+                    : 'hidden'
+                }
+              >
+                <TopicalsWorksheetBuilder
+                  activeSubject={state.activeSubject}
+                  onSelectSubject={handleSelectSubject}
+                  jumpTopicId={topicalsJumpReq?.topicId ?? null}
+                  jumpReqId={topicalsJumpReq?.reqId ?? 0}
+                  onSwitchToAnnotated={() => {
+                    setLastStudyWorkspace('vault');
+                    triggerVaultJump({ section: 'annotated' });
+                    pushAppUrl({
+                      showHero: false,
+                      workspace: 'vault',
+                      subject: state.activeSubject,
+                      topicId: null,
+                    });
+                    setState((prev) => ({ ...prev, activeWorkspace: 'vault' }));
+                  }}
+                  onOpenSyllabusTopic={handleOpenSyllabusTopic}
                 />
               </div>
             )}
@@ -875,7 +922,7 @@ export default function App() {
                   onClearInitialDrill={() => setDrillJump(null)}
                   onAddCustomTool={handleAddCustomTool}
                   onDeleteCustomTool={handleDeleteCustomTool}
-                  onOpenTopicalInVault={handleOpenTopicalInVault}
+                  onOpenTopicalInVault={handleOpenTopicals}
                   onOpenSyllabusTopic={handleOpenSyllabusTopic}
                   onRecordSingleAttempt={handleRecordSingleAttempt}
                   onUpdateThresholdBest={handleUpdateThresholdBest}
@@ -910,11 +957,13 @@ export default function App() {
               exitLabel={
                 lastStudyWorkspace === 'syllabus'
                   ? 'Syllabus'
-                  : lastStudyWorkspace === 'decoder'
-                    ? 'Decoder'
-                    : lastStudyWorkspace === 'studio'
-                      ? 'Studio'
-                      : 'Vault'
+                  : lastStudyWorkspace === 'topicals'
+                    ? 'Topicals'
+                    : lastStudyWorkspace === 'decoder'
+                      ? 'Decoder'
+                      : lastStudyWorkspace === 'studio'
+                        ? 'Studio'
+                        : 'Vault'
               }
               onSelectSubject={handleSelectSubject}
               onExitPortal={() => handleSelectWorkspace(lastStudyWorkspace)}

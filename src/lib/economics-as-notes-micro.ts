@@ -238,10 +238,10 @@ export const ECONOMICS_9708_AS_NOTES_MICRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'PED', expr: 'PED = %ΔQd / %ΔP', note: 'Normally negative; magnitude |PED| gives elasticity class' },
-        { label: 'YED', expr: 'YED = %ΔQd / %ΔY', note: 'Sign MUST be stated: + normal, − inferior' },
-        { label: 'XED', expr: 'XED = %ΔQd_A / %ΔP_B', note: 'Sign MUST be stated: + substitute, − complement' },
-        { label: 'Total expenditure / revenue', expr: 'TR = P × Q', note: 'Inelastic |PED|<1: P↑ → TR↑; Elastic |PED|>1: P↑ → TR↓' },
+        { label: 'PED', expr: 'PED = %ΔQd / %ΔP', note: 'Normally negative; magnitude |PED| gives elasticity class', example: 'If P rises +10% and Qd falls −4%: PED = −4 / 10 = −0.4 (price inelastic).' },
+        { label: 'YED', expr: 'YED = %ΔQd / %ΔY', note: 'Sign MUST be stated: + normal, − inferior', example: 'If income rises +5% and Qd rises +12%: YED = +12 / 5 = +2.4 (normal luxury).' },
+        { label: 'XED', expr: 'XED = %ΔQd_A / %ΔP_B', note: 'Sign MUST be stated: + substitute, − complement', example: 'If P_B rises +10% and Qd_A rises +8%: XED = +8 / 10 = +0.8 (substitute).' },
+        { label: 'Total expenditure / revenue', expr: 'TR = P × Q', note: 'Inelastic |PED|<1: P↑ → TR↑; Elastic |PED|>1: P↑ → TR↓', example: 'At P = $10, Q = 100 ⇒ TR = $1,000; if P = $11 and Q = 96, TR = $1,056 (rises).' },
       ],
       table: {
         caption: 'Sign conventions, magnitude rules & worked interpretations',
@@ -281,7 +281,7 @@ export const ECONOMICS_9708_AS_NOTES_MICRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'PES', expr: 'PES = %ΔQs / %ΔP', note: 'Always positive (+); 0 = perfectly inelastic, ∞ = perfectly elastic' },
+        { label: 'PES', expr: 'PES = %ΔQs / %ΔP', note: 'Always positive (+); 0 = perfectly inelastic, ∞ = perfectly elastic', example: 'If P rises +20% and Qs rises +8%: PES = +8 / 20 = +0.4 (inelastic).' },
       ],
       table: {
         caption: 'PES magnitude rules and geometric shortcuts',
@@ -352,8 +352,8 @@ export const ECONOMICS_9708_AS_NOTES_MICRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'Linear consumer surplus', expr: 'CS = ½ × (P_max − Pₑ) × Qₑ', note: 'Area below D curve and above market price Pₑ' },
-        { label: 'Linear producer surplus', expr: 'PS = ½ × (Pₑ − P_min) × Qₑ', note: 'Area above S curve and below market price Pₑ' },
+        { label: 'Linear consumer surplus', expr: 'CS = ½ × (P_max − Pₑ) × Qₑ', note: 'Area below D curve and above market price Pₑ', example: 'P_max = $20, Pₑ = $10, Qₑ = 100 ⇒ CS = ½ × (20 − 10) × 100 = $500.' },
+        { label: 'Linear producer surplus', expr: 'PS = ½ × (Pₑ − P_min) × Qₑ', note: 'Area above S curve and below market price Pₑ', example: 'Pₑ = $10, P_min = $2, Qₑ = 100 ⇒ PS = ½ × (10 − 2) × 100 = $400.' },
       ],
       points: [
         'Impact of shifts: rightward supply shift lowers Pₑ and raises Qₑ → consumer surplus expands (existing buyers pay less AND new buyers enter). Rightward demand shift raises Pₑ and Qₑ → producer surplus expands.',
@@ -395,8 +395,8 @@ export const ECONOMICS_9708_AS_NOTES_MICRO: Record<string, SyllabusSubtopicNote[
         ],
       },
       equations: [
-        { label: 'Total tax revenue', expr: 'Revenue = t × Q₂', note: 'Consumer share = (P₂ − P₁) × Q₂; Producer share = (P₁ − Pᵣ) × Q₂' },
-        { label: 'Total subsidy cost', expr: 'Cost = s × Q₂', note: 'Where s = vertical distance between S₁ and S₁ − sub' },
+        { label: 'Total tax revenue', expr: 'Revenue = t × Q₂', note: 'Consumer share = (P₂ − P₁) × Q₂; Producer share = (P₁ − Pᵣ) × Q₂', example: 'Tax t = $4/unit, Q₂ = 80 ⇒ Revenue = $320 ($160 consumer + $160 producer if P moves $2).' },
+        { label: 'Total subsidy cost', expr: 'Cost = s × Q₂', note: 'Where s = vertical distance between S₁ and S₁ − sub', example: 'Subsidy s = $3/unit, Q₂ = 120 ⇒ total government cost = 3 × 120 = $360.' },
       ],
       points: [
         'Tax incidence rule: if |PED| < PES (inelastic demand, elastic supply), consumers bear the larger burden of an indirect tax. If |PED| > PES, producers bear the larger burden.',

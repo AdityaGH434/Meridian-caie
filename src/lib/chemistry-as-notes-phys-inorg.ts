@@ -134,7 +134,7 @@ export const CHEMISTRY_9701_AS_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
         },
       ],
       equations: [
-        { label: 'A_r from isotopes', expr: 'A_r = Σ(isotopic mass × % abundance) / 100', note: 'Dimensionless ratio' },
+        { label: 'A_r from isotopes', expr: 'A_r = Σ(isotopic mass × % abundance) / 100', note: 'Dimensionless ratio', example: 'Cl (75% ³⁵Cl, 25% ³⁷Cl) ⇒ Aᵣ = (35 × 75 + 37 × 25) / 100 = 35.5' },
       ],
     },
     {
@@ -148,8 +148,8 @@ export const CHEMISTRY_9701_AS_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
         },
       ],
       equations: [
-        { label: 'Entities', expr: 'N = n × L', note: 'L = 6.022 × 10²³ mol⁻¹ (Data Section, p. 80)' },
-        { label: 'Solids / mass', expr: 'n = m / M_r', note: 'm in g, M_r in g mol⁻¹' },
+        { label: 'Entities', expr: 'N = n × L', note: 'L = 6.022 × 10²³ mol⁻¹ (Data Section, p. 80)', example: 'n = 0.50 mol ⇒ N = 0.50 × 6.022 × 10²³ = 3.01 × 10²³ entities' },
+        { label: 'Solids / mass', expr: 'n = m / M_r', note: 'm in g, M_r in g mol⁻¹', example: '11.7 g NaCl (Mᵣ = 58.5 g mol⁻¹) ⇒ n = 11.7 / 58.5 = 0.20 mol' },
       ],
     },
     {
@@ -188,10 +188,10 @@ export const CHEMISTRY_9701_AS_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
       code: '2.4',
       title: 'Reacting masses and volumes (solutions and gases)',
       equations: [
-        { label: 'Solutions', expr: 'n = c × V (dm³)', note: '1 dm³ = 1000 cm³; c in mol dm⁻³' },
-        { label: 'Gas (s.t.p.)', expr: 'V_m = 22.4 dm³ mol⁻¹', note: '101 kPa, 273 K (p. 80)' },
-        { label: 'Gas (room cond.)', expr: 'V_m = 24.0 dm³ mol⁻¹', note: 'Use value matching conditions (p. 80)' },
-        { label: '% yield', expr: '% yield = (actual yield / theoretical yield) × 100', note: 'Always compute theoretical from limiting reagent' },
+        { label: 'Solutions', expr: 'n = c × V (dm³)', note: '1 dm³ = 1000 cm³; c in mol dm⁻³', example: 'c = 0.50 mol dm⁻³, V = 250 cm³ (0.250 dm³) ⇒ n = 0.125 mol' },
+        { label: 'Gas (s.t.p.)', expr: 'V_m = 22.4 dm³ mol⁻¹', note: '101 kPa, 273 K (p. 80)', example: '0.50 mol gas at s.t.p. ⇒ V = 0.50 × 22.4 = 11.2 dm³' },
+        { label: 'Gas (room cond.)', expr: 'V_m = 24.0 dm³ mol⁻¹', note: 'Use value matching conditions (p. 80)', example: '0.50 mol gas at r.t.p. ⇒ V = 0.50 × 24.0 = 12.0 dm³' },
+        { label: '% yield', expr: '% yield = (actual yield / theoretical yield) × 100', note: 'Always compute theoretical from limiting reagent', example: 'actual = 4.0 g, theoretical = 5.0 g ⇒ % yield = (4.0 / 5.0) × 100 = 80%' },
       ],
       points: [
         'Always identify the limiting reagent before calculating product mass/volume or % yield; the other reactant is in excess.',
@@ -320,8 +320,8 @@ export const CHEMISTRY_9701_AS_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
       summary:
         'Gas pressure originates from collisions between rapidly moving gas molecules and the walls of the container.',
       equations: [
-        { label: 'Ideal gas law', expr: 'pV = nRT', note: 'R = 8.31 J K⁻¹ mol⁻¹ (Data Section, p. 80)' },
-        { label: 'M_r form', expr: 'M_r = (mRT) / (pV)', note: 'm in g; gives g mol⁻¹' },
+        { label: 'Ideal gas law', expr: 'pV = nRT', note: 'R = 8.31 J K⁻¹ mol⁻¹ (Data Section, p. 80)', example: 'n = 1.0 mol, T = 300 K, V = 0.025 m³ ⇒ p = (1.0 × 8.31 × 300) / 0.025 = 9.97 × 10⁴ Pa' },
+        { label: 'M_r form', expr: 'M_r = (mRT) / (pV)', note: 'm in g; gives g mol⁻¹', example: 'm = 1.60 g, T = 300 K, p = 1.00 × 10⁵ Pa, V = 1.25 × 10⁻³ m³ ⇒ Mᵣ ≈ 31.9 g mol⁻¹' },
       ],
       table: {
         caption: 'Mandatory SI unit conversions for pV = nRT',
@@ -386,9 +386,9 @@ export const CHEMISTRY_9701_AS_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
         },
       ],
       equations: [
-        { label: 'Calorimetry', expr: 'q = mcΔT', note: 'c(water) = 4.18 kJ kg⁻¹ K⁻¹ = 4.18 J g⁻¹ K⁻¹ (p. 80)' },
-        { label: 'Molar ΔH', expr: 'ΔH = −mcΔT / n', note: 'Convert q from J to kJ (÷1000); divide by limiting moles' },
-        { label: 'Bond energies', expr: 'ΔH_r = Σ(bonds broken) − Σ(bonds formed)', note: 'Bond breaking is endothermic (+)' },
+        { label: 'Calorimetry', expr: 'q = mcΔT', note: 'c(water) = 4.18 kJ kg⁻¹ K⁻¹ = 4.18 J g⁻¹ K⁻¹ (p. 80)', example: 'm = 100 g water, c = 4.18 J g⁻¹ K⁻¹, ΔT = 10.0 K ⇒ q = 4180 J (4.18 kJ)' },
+        { label: 'Molar ΔH', expr: 'ΔH = −mcΔT / n', note: 'Convert q from J to kJ (÷1000); divide by limiting moles', example: 'q = 4.18 kJ (ΔT = +10.0 K), n = 0.050 mol ⇒ ΔH = −4.18 / 0.050 = −83.6 kJ mol⁻¹' },
+        { label: 'Bond energies', expr: 'ΔH_r = Σ(bonds broken) − Σ(bonds formed)', note: 'Bond breaking is endothermic (+)', example: 'H₂ + Cl₂ → 2HCl: (436 + 242) − 2(431) = −184 kJ mol⁻¹' },
       ],
       points: [
         'Exact bond energies apply to diatomic molecules only (e.g. H–H = 436, N≡N = 944, O=O = 496, Cl–Cl = 242 kJ mol⁻¹, p. 83).',
@@ -407,8 +407,8 @@ export const CHEMISTRY_9701_AS_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
         },
       ],
       equations: [
-        { label: 'From ΔH_f⦵', expr: 'ΔH_r⦵ = ΣΔH_f⦵(products) − ΣΔH_f⦵(reactants)', note: 'Cycle arrows point UP from elements' },
-        { label: 'From ΔH_c⦵', expr: 'ΔH_r⦵ = ΣΔH_c⦵(reactants) − ΣΔH_c⦵(products)', note: 'Cycle arrows point DOWN to oxides' },
+        { label: 'From ΔH_f⦵', expr: 'ΔH_r⦵ = ΣΔH_f⦵(products) − ΣΔH_f⦵(reactants)', note: 'Cycle arrows point UP from elements', example: 'CH₄ + 2O₂ → CO₂ + 2H₂O: [−394 + 2(−286)] − (−75) = −891 kJ mol⁻¹' },
+        { label: 'From ΔH_c⦵', expr: 'ΔH_r⦵ = ΣΔH_c⦵(reactants) − ΣΔH_c⦵(products)', note: 'Cycle arrows point DOWN to oxides', example: '2C + 3H₂ → C₂H₆: [2(−394) + 3(−286)] − (−1560) = −86 kJ mol⁻¹' },
       ],
       diagramIds: ['hess-cycle'],
     },
@@ -463,10 +463,10 @@ export const CHEMISTRY_9701_AS_NOTES_PHYS_INORG: Record<string, SyllabusSubtopic
         },
       ],
       equations: [
-        { label: 'K_c', expr: 'K_c = ([C]^c [D]^d) / ([A]^a [B]^b)', note: 'For aA + bB ⇌ cC + dD (use equilibrium mol dm⁻³)' },
-        { label: 'Mole fraction', expr: 'x_A = n_A / n_{total}', note: 'Sum of all mole fractions = 1' },
-        { label: 'Partial pressure', expr: 'p_A = x_A × p_{total}', note: 'Same units as p_{total} (Pa or kPa)' },
-        { label: 'K_p', expr: 'K_p = (p_C^c × p_D^d) / (p_A^a × p_B^b)', note: 'Gases only; no K_p↔K_c conversion required at AS' },
+        { label: 'K_c', expr: 'K_c = ([C]^c [D]^d) / ([A]^a [B]^b)', note: 'For aA + bB ⇌ cC + dD (use equilibrium mol dm⁻³)', example: 'A + B ⇌ 2C: [A] = 0.5, [B] = 0.5, [C] = 1.0 mol dm⁻³ ⇒ K_c = 1.0² / (0.5 × 0.5) = 4.0' },
+        { label: 'Mole fraction', expr: 'x_A = n_A / n_{total}', note: 'Sum of all mole fractions = 1', example: 'n(A) = 2 mol, n(B) = 3 mol (total = 5 mol) ⇒ x(A) = 2 / 5 = 0.40' },
+        { label: 'Partial pressure', expr: 'p_A = x_A × p_{total}', note: 'Same units as p_{total} (Pa or kPa)', example: 'x(A) = 0.40, p(total) = 200 kPa ⇒ p(A) = 0.40 × 200 = 80 kPa' },
+        { label: 'K_p', expr: 'K_p = (p_C^c × p_D^d) / (p_A^a × p_B^b)', note: 'Gases only; no K_p↔K_c conversion required at AS', example: 'A(g) ⇌ 2B(g): p(A) = 2.0 kPa, p(B) = 4.0 kPa ⇒ K_p = 4.0² / 2.0 = 8.0 kPa' },
       ],
       table: {
         caption: 'Effect of changing conditions on equilibrium (ONLY temperature changes K_c or K_p)',

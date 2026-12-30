@@ -4,7 +4,6 @@ import {
   Bookmark,
   BookmarkCheck,
   RotateCcw,
-  ScanText,
   ChevronDown,
   FileUp,
 } from 'lucide-react';
@@ -33,11 +32,10 @@ import {
   type SegmentedPillItem,
 } from '../ui/LiquidGlassSegmentedControl';
 
-export type VaultSection = 'paperbank' | 'topicals' | 'local_pdf';
+export type VaultSection = 'paperbank' | 'annotated' | 'local_pdf';
 
 export interface VaultJumpRequest {
   section?: VaultSection;
-  topicId?: string;
   openLocalPdfModal?: boolean;
   reqId: number;
 }
@@ -65,7 +63,6 @@ interface ResourceVaultProps {
     marksAvailable: number
   ) => void;
   onPaperCompleted?: (paperId: string) => void;
-  onOpenSyllabusTopic: (topicId: string) => void;
 }
 
 const SUBJECT_ORDER: SubjectCode[] = ['9701', '9702', '9708', '9709'];
@@ -95,7 +92,7 @@ const SUBJECT_ITEMS: ReadonlyArray<SegmentedPillItem<SubjectCode>> = SUBJECT_ORD
 
 const VAULT_TAB_ITEMS: ReadonlyArray<SegmentedPillItem<VaultSection>> = [
   { id: 'paperbank', label: 'Paper Bank (2016–2026)' },
-  { id: 'topicals', label: 'Topicals' },
+  { id: 'annotated', label: 'Featured Annotated' },
   { id: 'local_pdf', label: 'Local PDF Workspace' },
 ];
 
@@ -117,22 +114,17 @@ export const ResourceVault = memo(function ResourceVault({
   onSaveLocalPdfScratchpad,
   onRecordWeakTopic,
   onPaperCompleted,
-  onOpenSyllabusTopic,
 }: ResourceVaultProps) {
   const subjectMeta = SUBJECTS[activeSubject];
   const [vaultSection, setVaultSection] = useState<VaultSection>(
     initialLocalPdfFiles && initialLocalPdfFiles.length > 0
       ? 'local_pdf'
-      : jumpRequest?.topicId
-        ? 'topicals'
-        : jumpRequest?.section ?? 'paperbank'
+      : jumpRequest?.section ?? 'paperbank'
   );
-  const [topicalMode, setTopicalMode] = useState<'questions' | 'annotated'>('questions');
   const [componentFilter, setComponentFilter] = useState('ALL');
   const [sessionFilter, setSessionFilter] = useState<'ALL' | ExamSession>('ALL');
   const [yearFilter, setYearFilter] = useState('ALL');
   const [variantFilter, setVariantFilter] = useState('ALL');
-  const [topicFilter, setTopicFilter] = useState(jumpRequest?.topicId || 'ALL');
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [localPdfOpen, setLocalPdfOpen] = useState(
@@ -155,20 +147,14 @@ export const ResourceVault = memo(function ResourceVault({
   if (prevSubject !== activeSubject) {
     setPrevSubject(activeSubject);
     setComponentFilter('ALL');
-    setTopicFilter('ALL');
     setReaderState(null);
   }
 
-  // Apply explicit navigation jumps (Topicals topic jump, Hero section link, Decoder -> Local PDF)
+  // Apply explicit navigation jumps (Hero section link, Topicals -> Annotated, Decoder -> Local PDF)
   useEffect(() => {
     if (!jumpRequest || jumpRequest.reqId === lastJumpReqIdRef.current) return;
     lastJumpReqIdRef.current = jumpRequest.reqId;
-    if (jumpRequest.topicId) {
-      setTopicalMode('questions');
-      setTopicFilter(jumpRequest.topicId);
-      setVaultSection('topicals');
-    } else if (jumpRequest.section) {
-      setTopicFilter('ALL');
+    if (jumpRequest.section) {
       setVaultSection(jumpRequest.section);
     }
     if (jumpRequest.openLocalPdfModal) {
@@ -191,7 +177,7 @@ export const ResourceVault = memo(function ResourceVault({
       session: sessionFilter,
       year: yearFilter,
       variant: variantFilter,
-      topicId: vaultSection === 'topicals' && topicalMode === 'questions' ? topicFilter : 'ALL',
+      topicId: 'ALL',
       bookmarkedOnly,
       searchQuery,
     }),
@@ -201,46 +187,21 @@ export const ResourceVault = memo(function ResourceVault({
       sessionFilter,
       yearFilter,
       variantFilter,
-      vaultSection,
-      topicalMode,
-      topicFilter,
       bookmarkedOnly,
       searchQuery,
     ]
   );
 
   const filteredPapers = useMemo(() => {
-    if (vaultSection !== 'topicals' || topicalMode !== 'annotated') return [];
+    if (vaultSection !== 'annotated') return [];
     return filterPapers(PAST_PAPERS, filters, bookmarkedPaperIds);
-  }, [vaultSection, topicalMode, filters, bookmarkedPaperIds]);
-
-  const topicalQuestions = useMemo(() => {
-    if (vaultSection !== 'topicals' || topicalMode !== 'questions') return [];
-    const items: Array<{ paper: PastPaper; question: PaperQuestion }> = [];
-    const qLower = searchQuery.trim().toLowerCase();
-    for (const paper of PAST_PAPERS) {
-      if (paper.subject !== activeSubject) continue;
-      for (const q of paper.questions) {
-        if (topicFilter !== 'ALL' && q.topicId !== topicFilter) continue;
-        if (
-          qLower &&
-          !q.prompt.toLowerCase().includes(qLower) &&
-          !paper.paperCode.toLowerCase().includes(qLower)
-        ) {
-          continue;
-        }
-        items.push({ paper, question: q });
-      }
-    }
-    return items;
-  }, [vaultSection, topicalMode, activeSubject, topicFilter, searchQuery]);
+  }, [vaultSection, filters, bookmarkedPaperIds]);
 
   const resetFilters = () => {
     setComponentFilter('ALL');
     setSessionFilter('ALL');
     setYearFilter('ALL');
     setVariantFilter('ALL');
-    setTopicFilter('ALL');
     setBookmarkedOnly(false);
     setSearchQuery('');
   };
@@ -250,7 +211,6 @@ export const ResourceVault = memo(function ResourceVault({
     sessionFilter !== 'ALL' ||
     yearFilter !== 'ALL' ||
     variantFilter !== 'ALL' ||
-    topicFilter !== 'ALL' ||
     bookmarkedOnly ||
     searchQuery.trim().length > 0;
 
@@ -282,9 +242,7 @@ export const ResourceVault = memo(function ResourceVault({
               ? `${PAPER_BANK_BY_SUBJECT[activeSubject].length} papers · ${FULL_PAPER_BANK.length.toLocaleString()} indexed`
               : vaultSection === 'local_pdf'
                 ? `${recentLocalPdfs.length} recent ${recentLocalPdfs.length === 1 ? 'PDF' : 'PDFs'}`
-                : topicalMode === 'annotated'
-                  ? `${filteredPapers.length} featured`
-                  : `${topicalQuestions.length} ${topicalQuestions.length === 1 ? 'question' : 'questions'}`}
+                : `${filteredPapers.length} featured`}
           </span>
         </div>
 
@@ -373,7 +331,7 @@ export const ResourceVault = memo(function ResourceVault({
                 className="w-full h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.08] pl-8 pr-3 text-[12.5px] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#0071E3] dark:focus:ring-[#0A84FF] transition-shadow"
               />
             </div>
-            {vaultSection === 'topicals' && (
+            {vaultSection === 'annotated' && (
               <button
                 type="button"
                 onClick={() => setBookmarkedOnly((prev) => !prev)}
@@ -412,7 +370,7 @@ export const ResourceVault = memo(function ResourceVault({
               <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8E8E93]" />
             </div>
 
-            {vaultSection === 'topicals' && (
+            {vaultSection === 'annotated' && (
               <>
                 <div className="relative min-w-0">
                   <select
@@ -500,82 +458,28 @@ export const ResourceVault = memo(function ResourceVault({
           </div>
         </div>
 
-        {/* Single-line scrollable syllabus chapter pills + Annotated toggle for Topicals */}
-        {vaultSection === 'topicals' && (
-          <div
-            className="flex items-center gap-2 pt-1 border-t border-black/[0.05] dark:border-white/[0.07]"
-            role="group"
-            aria-label="Filter by syllabus topic"
-          >
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 min-w-0">
-              {topicalMode === 'questions' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setTopicFilter('ALL')}
-                    className={`px-3 py-1 text-[11.5px] font-medium rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      topicFilter === 'ALL'
-                        ? 'bg-[#1D1D1F] text-white dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
-                        : 'bg-black/[0.04] text-[#6E6E73] hover:text-[#1D1D1F] dark:bg-white/[0.08] dark:text-[#A1A1A6] dark:hover:text-white'
-                    }`}
-                  >
-                    All chapters
-                  </button>
-                  {subjectMeta.topics.map((topic) => (
-                    <button
-                      key={topic.id}
-                      type="button"
-                      onClick={() => setTopicFilter(topic.id)}
-                      className={`px-3 py-1 text-[11.5px] font-medium rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        topicFilter === topic.id
-                          ? 'bg-[#1D1D1F] text-white dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
-                          : 'bg-black/[0.04] text-[#6E6E73] hover:text-[#1D1D1F] dark:bg-white/[0.08] dark:text-[#A1A1A6] dark:hover:text-white'
-                      }`}
-                    >
-                      <span className="font-mono opacity-75 mr-1">{topic.code}</span>
-                      {topic.title.split('(')[0].split('&')[0].trim()}
-                    </button>
-                  ))}
-                </>
-              ) : (
-                <span className="text-[11.5px] text-[#6E6E73] dark:text-[#98989D] whitespace-nowrap px-1">
-                  Showing {filteredPapers.length} annotated papers with interactive mark scheme &amp; examiner report reader
-                </span>
-              )}
-            </div>
+        {/* Info bar for Featured Annotated split reader */}
+        {vaultSection === 'annotated' && (
+          <div className="flex items-center justify-between gap-2 pt-1 border-t border-black/[0.05] dark:border-white/[0.07]">
+            <span className="text-[11.5px] text-[#6E6E73] dark:text-[#98989D] truncate px-1">
+              Showing {filteredPapers.length} annotated papers with interactive mark scheme &amp; examiner report reader
+            </span>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                aria-pressed={topicalMode === 'annotated'}
-                onClick={() =>
-                  setTopicalMode((prev) => (prev === 'annotated' ? 'questions' : 'annotated'))
-                }
-                className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11.5px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  topicalMode === 'annotated'
-                    ? 'bg-[#0071E3] text-white dark:bg-[#0A84FF]'
-                    : 'bg-black/[0.04] dark:bg-white/[0.08] text-[#1D1D1F] dark:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.14]'
-                }`}
-              >
-                <span>{topicalMode === 'annotated' ? '← Topical Questions' : 'Featured Annotated'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setLocalPdfOpen(true)}
-                className="hidden sm:inline-flex h-7 items-center gap-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] px-2.5 text-[11.5px] font-medium text-[#1D1D1F] dark:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.14] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <FileUp className="h-3 w-3 text-[#0071E3] dark:text-[#64D2FF]" />
-                <span>Open PDF</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setLocalPdfOpen(true)}
+              className="hidden sm:inline-flex h-7 items-center gap-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] px-2.5 text-[11.5px] font-medium text-[#1D1D1F] dark:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.14] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <FileUp className="h-3 w-3 text-[#0071E3] dark:text-[#64D2FF]" />
+              <span>Open PDF</span>
+            </button>
           </div>
         )}
       </div>
 
       {/* Main Bento Table / List Card (Internally Scrollable) */}
       <div className="apple-card flex-1 min-h-0 rounded-[20px] overflow-hidden flex flex-col">
-        {vaultSection === 'topicals' && topicalMode === 'annotated' ? (
+        {vaultSection === 'annotated' ? (
           filteredPapers.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center p-10 text-center space-y-3">
               <div className="text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -808,107 +712,7 @@ export const ResourceVault = memo(function ResourceVault({
               </table>
             </div>
           )
-        ) : topicalQuestions.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-10 text-center space-y-3">
-            <div className="text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-              No pre-indexed topical questions for this chapter yet
-            </div>
-            <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] max-w-md">
-              Browse all indexed {subjectMeta.code} questions or open this chapter in AI Decoder to grade a question from your own paper or PDF.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-              {topicFilter !== 'ALL' && (() => {
-                const activeTopic = subjectMeta.topics.find((t) => t.id === topicFilter);
-                return activeTopic ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onOpenDecoderPrefill({
-                        subject: activeTopic.subject,
-                        paperCode: `CAIE ${activeTopic.subject} · Topic ${activeTopic.code}`,
-                        topicId: activeTopic.id,
-                        marksAvailable: activeTopic.subject === '9708' ? 8 : 4,
-                        questionText: '',
-                        markSchemeText: '',
-                      })
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-4 py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] transition-colors cursor-pointer"
-                  >
-                    <ScanText className="h-3.5 w-3.5" />
-                    <span>Open in AI Decoder</span>
-                  </button>
-                ) : null;
-              })()}
-              <button
-                type="button"
-                onClick={() => {
-                  setTopicFilter('ALL');
-                  setSearchQuery('');
-                }}
-                className="rounded-full bg-black/[0.05] dark:bg-white/[0.1] px-4 py-1.5 text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.09] dark:hover:bg-white/[0.16] transition-colors cursor-pointer"
-              >
-                Show all chapters
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.07]">
-            {topicalQuestions.map(({ paper, question }) => {
-              const topic = subjectMeta.topics.find((t) => t.id === question.topicId);
-              return (
-                <div
-                  key={question.id}
-                  className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 even:bg-white/[0.26] dark:even:bg-white/[0.015] hover:bg-white/65 dark:hover:bg-white/[0.05] transition-colors"
-                >
-                  <div className="space-y-1.5 max-w-2xl min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2 text-[12px] text-[#6E6E73] dark:text-[#98989D] tabular-nums">
-                      <span className="font-mono font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                        {paper.paperCode}
-                      </span>
-                      <span>·</span>
-                      <span>{question.number}</span>
-                      <span>·</span>
-                      <span>{question.marks} marks</span>
-                      {topic && (
-                        <>
-                          <span>·</span>
-                          <button
-                            type="button"
-                            onClick={() => onOpenSyllabusTopic(topic.id)}
-                            className="text-[#0071E3] dark:text-[#0A84FF] font-medium hover:underline cursor-pointer"
-                          >
-                            {topic.code} {topic.title}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                    <p className="text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#E5E5EA]">
-                      {question.prompt}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setReaderState({ paper, tab: 'ms' })}
-                      className="rounded-full bg-black/[0.05] dark:bg-white/[0.1] px-3.5 py-1.5 text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.09] dark:hover:bg-white/[0.16] transition-colors whitespace-nowrap"
-                    >
-                      Open Reader
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSendToDecoder(question, paper)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] transition-colors whitespace-nowrap"
-                    >
-                      <ScanText className="h-3.5 w-3.5" />
-                      <span>Grade</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        ) : null}
       </div>
         </>
       )}

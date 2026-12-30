@@ -14,6 +14,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.1a',
       title: 'Modulus functions, polynomial division, Factor & Remainder theorems',
+      intuition:
+        'Modulus bars simply erase any minus sign to report distance from zero, folding negative parts of a straight line upward into a sharp V. Polynomial division works exactly like long division with whole numbers: you pull out a quotient until whatever remains has a smaller power than the divisor.',
       summary:
         'Modulus graphs y = |ax + b| form symmetric V-shapes reflecting negative y-values above the x-axis. Polynomials up to degree 4 divide cleanly into quotient plus remainder.',
       definitions: [
@@ -33,11 +35,13 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Modulus equation & interval equivalences · Must Memorize',
           expr: '|a| = |b| ⇔ a^2 = b^2   and   |x − a| < b ⇔ a − b < x < a + b',
           note: 'Why: Squaring eliminates both modulus bars safely when both sides are non-negative, while |x − a| < b measures distance less than b from centre a.',
+          example: '|x − 3| < 2 ⇔ 3 − 2 < x < 3 + 2 ⇒ 1 < x < 5. For |x − 1| = |3x − 5|: (x − 1)² = (3x − 5)² ⇒ x = 2 or x = 1.5.',
         },
         {
           label: 'Polynomial division identity (degree ≤ 4) · Must Memorize',
           expr: 'P(x) ≡ D(x) Q(x) + R(x)   with   deg(R) < deg(D)',
           note: 'Why: Dividing by a linear factor leaves a constant remainder; dividing by a quadratic factor leaves at most a linear remainder Ax + B.',
+          example: 'Divide x² + 5x + 7 by (x + 2): x² + 5x + 7 ≡ (x + 2)(x + 3) + 1 (check: P(−2) = 4 − 10 + 7 = 1).',
         },
       ],
       points: [
@@ -49,6 +53,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.1b',
       title: 'Partial fractions & rational binomial expansion (1 + x)^n',
+      intuition:
+        'Partial fractions reverse fraction addition, breaking a bulky fraction into simple building blocks you can actually integrate or expand. The generalised binomial series extends power expansion to negative and fractional powers — it only settles down to a meaningful answer when the variable term is smaller than 1.',
       summary:
         'Proper rational functions decompose into standard partial fractions for integration or series expansion. For rational n, (1 + x)^n expands as an infinite series valid strictly for |x| < 1.',
       equations: [
@@ -56,11 +62,13 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Binomial series for rational n · Given in MF19',
           expr: '(1 + x)^n = 1 + nx + (n(n − 1) / 2!) x^2 + (n(n − 1)(n − 2) / 3!) x^3 + …   (|x| < 1)',
           note: 'Why: Works for negative or fractional powers n as long as the constant term inside the bracket is scaled to 1 first.',
+          example: '(1 + x)^{−1} = 1 + (−1)x + (−1)(−2)/2 · x² + … = 1 − x + x² − … (at x = 0.1: 1/1.1 ≈ 0.909 vs 1 − 0.1 + 0.01 = 0.91).',
         },
         {
           label: 'Adapting (a + bx)^n · Must Memorize',
           expr: '(a + bx)^n = a^n (1 + (b / a) x)^n   valid for   |(b / a) x| < 1  ⇔  |x| < |a / b|',
           note: 'Why: Factoring out a^n converts the bracket into (1 + u)^n so the MF19 series applies directly.',
+          example: '(2 − ½x)⁻¹ = ½ (1 − ¼x)⁻¹ = ½ + (1/8)x + (1/32)x² + …, valid for |−¼x| < 1 ⇒ |x| < 4.',
         },
       ],
       table: {
@@ -83,6 +91,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.2',
       title: 'Logarithmic & exponential functions and linearisation',
+      intuition:
+        'An exponential function grows by multiplying repeatedly, while a logarithm undoes it by asking which exponent produced that number. Taking ln of both sides pulls exponents down to earth so curved power or growth laws flatten into straight lines.',
       summary:
         'y = e^x and y = ln x are exact inverse functions reflected in y = x. Logarithms unlock unknowns trapped in exponents and turn power or exponential laws into straight-line graphs.',
       definitions: [
@@ -97,11 +107,13 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Inverse & logarithm laws · Must Memorize',
           expr: 'e^{ln x} = x (x > 0),   ln(e^x) = x,   ln(ab) = ln a + ln b,   ln(a / b) = ln a − ln b,   ln(a^k) = k ln a',
           note: 'Why: Power law ln(a^k) = k ln a pulls unknown indices down to ground level; change-of-base formula is excluded from 9709.',
+          example: '2ˣ = 8 ⇒ ln(2ˣ) = ln 8 ⇒ x ln 2 = 3 ln 2 ⇒ x = 3; also e^{ln 5} = 5.',
         },
         {
           label: 'Linearising power & exponential curves · Must Memorize',
           expr: 'y = k x^n ⇒ ln y = ln k + n ln x   |   y = k a^x ⇒ ln y = ln k + (ln a) x',
           note: 'Why: Plotting ln y against ln x (or x) gives Y = mX + c, reading the exponent or base from gradient m and ln k from the vertical intercept c.',
+          example: 'y = 5x³ ⇒ ln y = ln 5 + 3 ln x (gradient 3, intercept ln 5). y = 2 × 4ˣ ⇒ ln y = ln 2 + (ln 4)x.',
         },
       ],
       points: [
@@ -116,6 +128,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.3a',
       title: 'Reciprocal trig functions, Pythagorean & compound/double-angle identities',
+      intuition:
+        'Reciprocal ratios (sec, cosec, cot) are just shorthand names for 1 divided by cos, sin, and tan so fractions stay tidy. Compound- and double-angle identities let you split or combine angles algebraically — like turning sin 2A into single-angle terms or flattening sin²A for integration.',
       summary:
         'sec θ, cosec θ, and cot θ extend trig ratios across all quadrants, while compound and double-angle expansions transform sums, products, and quadratic trig equations into solvable forms.',
       equations: [
@@ -123,16 +137,19 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Reciprocal & Pythagorean identities · Given in MF19',
           expr: 'sec θ ≡ 1 / cos θ,   cosec θ ≡ 1 / sin θ,   cot θ ≡ 1 / tan θ;   1 + tan^2 θ ≡ sec^2 θ,   cot^2 θ + 1 ≡ cosec^2 θ',
           note: 'Why: Dividing cos^2 θ + sin^2 θ ≡ 1 by cos^2 θ or sin^2 θ yields both reciprocal Pythagorean links instantly.',
+          example: 'At θ = 60°: sec 60° = 2, tan 60° = √3 ⇒ 1 + (√3)² = 1 + 3 = 4 = 2² = sec² 60°.',
         },
         {
           label: 'Compound-angle expansions · Given in MF19',
           expr: 'sin(A ± B) ≡ sin A cos B ± cos A sin B   |   cos(A ± B) ≡ cos A cos B ∓ sin A sin B   |   tan(A ± B) ≡ (tan A ± tan B) / (1 ∓ tan A tan B)',
           note: 'Why: Notice the sign flips on cos(A ± B) and in the denominator of tan(A ± B).',
+          example: 'sin(45° + 30°) = (√2/2)(√3/2) + (√2/2)(½) = (√6 + √2) / 4 ≈ 0.966 = sin 75°.',
         },
         {
           label: 'Double-angle identities · Given in MF19',
           expr: 'sin 2A ≡ 2 sin A cos A   |   cos 2A ≡ cos^2 A − sin^2 A ≡ 2 cos^2 A − 1 ≡ 1 − 2 sin^2 A   |   tan 2A ≡ 2 tan A / (1 − tan^2 A)',
           note: 'Why: Setting B = A in the compound-angle formulae yields all three cos 2A forms used in trig proofs, equations, and integration.',
+          example: 'At A = 30°: sin 60° = 2(½)(√3/2) = √3 / 2; cos 60° = 2(√3/2)² − 1 = 3/2 − 1 = ½.',
         },
       ],
       points: [
@@ -143,6 +160,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.3b',
       title: 'Harmonic form R sin(θ ± α) & R cos(θ ± α)',
+      intuition:
+        'Adding two waves of the same frequency — a sine wave and a cosine wave — always produces just one single shifted wave of the same frequency. Finding R and α reveals the combined wave’s peak height and phase shift at a glance.',
       summary:
         'Any linear combination a sin θ + b cos θ collapses into a single shifted sine or cosine wave of amplitude R = √(a^2 + b^2), making equations and max/min values effortless.',
       equations: [
@@ -150,11 +169,13 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Harmonic form equivalence · Must Memorize',
           expr: 'a sin θ ± b cos θ ≡ R sin(θ ± α)   with   R = √(a^2 + b^2),   tan α = b / a   (R > 0,  0 < α < 90°)',
           note: 'Why: Expanding R(sin θ cos α ± cos θ sin α) and matching coefficients gives R cos α = a and R sin α = b.',
+          example: '3 sin θ + 4 cos θ: R = √(3² + 4²) = 5, α = tan⁻¹(4/3) ≈ 53.13° ⇒ 5 sin(θ + 53.13°), max value 5.',
         },
         {
           label: 'Cosine harmonic form · Must Memorize',
           expr: 'a cos θ ∓ b sin θ ≡ R cos(θ ± α)   with   R = √(a^2 + b^2),   tan α = b / a   (R > 0,  0 < α < 90°)',
           note: 'Why: Match the requested form carefully — cos(θ + α) expands with a MINUS sign before sin θ.',
+          example: '3 cos θ + 2 sin θ: R = √(3² + 2²) = √13, α = tan⁻¹(2/3) ≈ 33.69° ⇒ √13 cos(θ − 33.69°).',
         },
       ],
       points: [
@@ -169,6 +190,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.4a',
       title: 'Derivatives of e^x, ln x, trig & tan⁻¹x; product & quotient rules',
+      intuition:
+        'When two functions are multiplied together, both parts contribute to the overall rate of change — so you differentiate one at a time while holding the other steady, then add the two effects. The quotient rule does the same careful balancing act when one function divides another.',
       summary:
         'Differentiating exponential, logarithmic, trigonometric, and inverse-tangent functions combines with the chain, product, and quotient rules to handle any composite expression.',
       table: {
@@ -187,11 +210,13 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Product rule · Given in MF19',
           expr: 'd/dx (uv) = v du/dx + u dv/dx',
           note: 'Why: Differentiates products such as x^2 ln x or x e^{1 − x²} by holding one factor fixed while differentiating the other.',
+          example: 'y = x e^{1−x²} (u = x, v = e^{1−x²}): dy/dx = 1·e^{1−x²} + x(−2x e^{1−x²}) = (1 − 2x²)e^{1−x²}.',
         },
         {
           label: 'Quotient rule · Given in MF19',
           expr: 'd/dx (u / v) = (v du/dx − u dv/dx) / v^2',
           note: 'Why: Order in the numerator matters because of the minus sign: bottom × d(top) − top × d(bottom).',
+          example: 'y = x / (x + 1) (u = x, v = x + 1): dy/dx = ((x + 1)(1) − x(1)) / (x + 1)² = 1 / (x + 1)².',
         },
       ],
       points: [
@@ -202,6 +227,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.4b',
       title: 'Parametric & implicit differentiation',
+      intuition:
+        'A curve does not always have y neatly isolated on the left side. Parametric differentiation simply tracks vertical speed divided by horizontal speed along time t, while implicit differentiation treats y as a hidden function of x and tags every y-derivative with dy/dx.',
       summary:
         'Parametric curves express x and y through a third variable t, while implicit relations mix x and y in one equation. Both yield dy/dx cleanly via the chain rule.',
       equations: [
@@ -209,11 +236,13 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Parametric first derivative · Given in MF19',
           expr: 'dy/dx = (dy/dt) ÷ (dx/dt)   (dx/dt ≠ 0)',
           note: 'Why: Rates of change with respect to parameter t cancel dt in the chain rule; horizontal tangents occur where dy/dt = 0 (and dx/dt ≠ 0).',
+          example: 'x = t², y = 2t: dx/dt = 2t, dy/dt = 2 ⇒ dy/dx = 2 / (2t) = 1 / t (at t = 2, gradient = ½).',
         },
         {
           label: 'Implicit chain rule for f(y) · Must Memorize',
           expr: 'd/dx [f(y)] = f′(y) · dy/dx   and   d/dx (xy) = y + x dy/dx',
           note: 'Why: Treating y as an implicit function of x means every y-term picks up a dy/dx factor and products xy require the product rule.',
+          example: 'x² + y² = xy + 7 at (3, 1): 2x + 2y(dy/dx) = y + x(dy/dx) ⇒ dy/dx = (1 − 6)/(2 − 3) = 5.',
         },
       ],
       points: [
@@ -227,6 +256,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.5a',
       title: 'Reverse differentiation, trig identities, f′(x)/f(x) & partial fractions',
+      intuition:
+        'Most tough integrals are simply disguised derivatives waiting to be recognised. Spotting the numerator as the derivative of the denominator immediately unlocks a natural log, and double-angle identities flatten squared trig waves into easy single cos 2x terms.',
       summary:
         'Paper 3 integration reverses every standard derivative, rewrites sin^2 x or cos^2 x using double-angle identities, spots logarithmic f′(x)/f(x) structures, and splits rational fractions.',
       equations: [
@@ -234,16 +265,19 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Reverse differentiation & inverse-tan integrals · Given in MF19',
           expr: '∫ 1 / (x^2 + a^2) dx = (1 / a) tan⁻¹(x / a) + c   |   ∫ 1 / (ax + b) dx = (1 / a) ln|ax + b| + c',
           note: 'Why: Always divide by the inner coefficient a (or scale x^2 + a^2 cleanly by factoring out the x^2 coefficient first).',
+          example: '∫ 1 / (x² + 9) dx (a = 3) = ⅓ tan⁻¹(x / 3) + c; ∫ 1 / (2x + 5) dx = ½ ln|2x + 5| + c.',
         },
         {
           label: 'Logarithmic numerator–denominator form · Given in MF19',
           expr: '∫ f′(x) / f(x) dx = ln|f(x)| + c   ⇒   ∫ tan x dx = ∫ (sin x / cos x) dx = −ln|cos x| + c = ln|sec x| + c',
           note: 'Why: Multiply and divide by any missing constant k to turn the numerator into an exact multiple of f′(x).',
+          example: '∫ x / (x² + 1) dx = ½ ∫ (2x) / (x² + 1) dx = ½ ln(x² + 1) + c.',
         },
         {
           label: 'Double-angle power reduction · Must Memorize',
           expr: 'sin^2 x ≡ ½ (1 − cos 2x)   and   cos^2 x ≡ ½ (1 + cos 2x)',
           note: 'Why: Converts squared trig functions into linear cos 2x terms that integrate directly to ½ sin 2x.',
+          example: '∫ cos² x dx = ½ ∫ (1 + cos 2x) dx = ½x + ¼ sin 2x + c.',
         },
       ],
       points: [
@@ -254,6 +288,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.5b',
       title: 'Integration by parts & given substitutions',
+      intuition:
+        'Integration by parts is just the product rule run in reverse, trading an awkward integral for a simpler one where one factor gets differentiated down. Substitution changes the measuring ruler from x to u — so every piece of the integral, including dx and both limits, must switch to u.',
       summary:
         'Integration by parts splits a product u dv/dx so the harder factor simplifies when differentiated. Given substitutions transform both the integrand and dx (plus limits for definite integrals).',
       equations: [
@@ -261,11 +297,13 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Integration by parts · Given in MF19',
           expr: '∫ u (dv/dx) dx = uv − ∫ v (du/dx) dx',
           note: 'Why: Choose u using LIATE priority (Logarithms, Inverse trig, Algebraic x^n, Trig, Exponential) so u simplifies on differentiating; treat ln x as 1 · ln x and tan⁻¹ x as 1 · tan⁻¹ x.',
+          example: '∫ ln x dx (u = ln x, dv/dx = 1): x ln x − ∫ x(1/x) dx = x ln x − x + c.',
         },
         {
           label: 'Substitution transformation · Must Memorize',
           expr: '∫ g(x) dx  (x from a to b) = ∫ g(x(u)) (dx/du) du  (u from u(a) to u(b))',
           note: 'Why: Replace every x-factor, dx, and BOTH integration limits in terms of u before evaluating.',
+          example: 'u = sin 2x (du = 2 cos 2x dx) on ∫ sin²(2x) cos(2x) dx (0 to π/6): ∫ ½u² du (0 to √3/2) = √3 / 16.',
         },
       ],
       points: [
@@ -280,6 +318,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.6',
       title: 'Change-of-sign root location & fixed-point iteration',
+      intuition:
+        'Some equations cannot be rearranged to isolate x cleanly, so you trap the answer instead. A continuous graph that goes from below zero to above zero must cross the axis in between, and feeding guesses into a loop lets each output step closer to the exact crossing point.',
       summary:
         'When equations mix algebraic and transcendental terms (like e^x = 3 − x), sign changes trap a root in a narrow interval and fixed-point iterations x_{n+1} = F(x_n) zoom onto it numerically.',
       definitions: [
@@ -299,6 +339,7 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Fixed-point relation · Must Memorize',
           expr: 'f(α) = 0  ⇔  α = F(α),   iterate   x_{n+1} = F(x_n)',
           note: 'Why: Any converging limit L of x_{n+1} = F(x_n) satisfies L = F(L), which rearranges back to the original equation.',
+          example: 'x³ + 2x − 5 = 0 ⇒ xₙ₊₁ = (5 − 2xₙ)^{1/3}: x₁ = 1.3 gives x₂ = (2.4)^{1/3} = 1.3389, settling at α = 1.33.',
         },
       ],
       points: [
@@ -313,6 +354,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.7a',
       title: '3D vectors, midpoints & vector equations of straight lines',
+      intuition:
+        'In 3D space, a single slope number m is no longer enough to describe a straight line. Instead, you stand at one starting coordinate a and walk any number of steps t along a fixed direction arrow b.',
       summary:
         'A 3D line is specified by any point a on the line plus scalar multiples of its direction vector b: r = a + tb. Comparing two lines distinguishes parallel, intersecting, and skew pairs.',
       equations: [
@@ -320,11 +363,13 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Vector line equation & midpoint · Must Memorize',
           expr: 'r = a + t b   (or  OA + t AB)   |   Midpoint M of AB:  OM = ½ (OA + OB)',
           note: 'Why: Position vector a anchors the line at t = 0, while t b steps along the direction vector b.',
+          example: 'Line through A(1, 2, 0) along (2, −1, 2): r = (1, 2, 0) + t(2, −1, 2). Midpoint of A(1, 2, 0) and B(3, 4, 2) is (2, 3, 1).',
         },
         {
           label: 'Magnitude & unit vector · Must Memorize',
           expr: '|a| = √(a_1^2 + a_2^2 + a_3^2)   and   unit vector  â = a / |a|',
           note: 'Why: Normalising divides every component by the total 3D Euclidean length so |â| = 1.',
+          example: 'For b = (2, −1, 2): |b| = √(4 + 1 + 4) = 3 ⇒ unit vector b̂ = (⅔, −⅓, ⅔).',
         },
       ],
       table: {
@@ -344,6 +389,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.7b',
       title: 'Scalar (dot) product, angles & foot of a perpendicular',
+      intuition:
+        'The dot product measures how strongly two arrows point in the same direction. It gives zero precisely when two vectors meet at a right angle, which lets you find both the angle between 3D lines and the exact closest point on a line.',
       summary:
         'The scalar product a · b bridges component arithmetic and geometry, computing angles between lines, perpendicularity tests (a · b = 0), and the closest point on a line to an external point.',
       equations: [
@@ -351,11 +398,13 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Scalar (dot) product formula · Given in MF19',
           expr: 'a · b = a_1 b_1 + a_2 b_2 + a_3 b_3 = |a| |b| cos θ',
           note: 'Why: Setting a · b = 0 immediately detects perpendicular vectors (θ = 90°), while acute angle between lines uses |cos θ|.',
+          example: 'a = (1, 0, 2), b = (2, −1, 2): a · b = 2 + 0 + 4 = 6; |a| = √5, |b| = 3 ⇒ cos θ = 6 / (3√5) ⇒ θ ≈ 26.6°.',
         },
         {
           label: 'Foot of perpendicular N on r = a + tb from P · Must Memorize',
           expr: 'PN · b = 0   ⇒   (ON − OP) · b = 0',
           note: 'Why: Writing ON in terms of a single parameter t and enforcing PN ⊥ b solves directly for t_N, giving both N and shortest distance |PN|.',
+          example: 'PN = (2t − 3, 1 − t, 2t − 3) dotted with (2, −1, 2) = 0 ⇒ 9t − 13 = 0 ⇒ t = 13 / 9.',
         },
       ],
       points: [
@@ -370,6 +419,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.8',
       title: 'Formulating & solving separable first-order differential equations',
+      intuition:
+        'A differential equation describes how fast a quantity changes based on its current size — like a hot drink cooling faster when it is very hot. Separating variables simply gathers every y-term on one side and every x-term on the other so you can integrate both halves cleanly.',
       summary:
         'Physical rate statements ("rate of change is proportional to...") translate directly into first-order differential equations whose variables separate onto opposite sides before integrating.',
       definitions: [
@@ -384,11 +435,13 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Separating variables · Must Memorize',
           expr: 'dy/dx = f(x) g(y)   ⇒   ∫ (1 / g(y)) dy = ∫ f(x) dx',
           note: 'Why: Gather every y-factor with dy on the left and every x-factor with dx on the right before integrating both sides.',
+          example: 'dy/dx = 2xy ⇒ ∫ (1/y) dy = ∫ 2x dx ⇒ ln|y| = x² + c.',
         },
         {
           label: 'Immediate constant of integration · Must Memorize',
           expr: 'ln|y| = f(x) + c   ⇒   y = A e^{f(x)}   (where  A = ± e^c)',
           note: 'Why: Adding +c on the exact line you integrate ensures c sits inside the exponent (multiplying by A), NOT tacked on at the end as + A!',
+          example: 'From ln|y| = x² + c with y(0) = 3: c = ln 3 ⇒ y = 3e^{x²}.',
         },
       ],
       points: [
@@ -402,6 +455,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.9a',
       title: 'Cartesian arithmetic, conjugate roots & square roots of a + bi',
+      intuition:
+        'Introducing i = √(−1) turns the real number line into a full 2D plane so every quadratic equation finally has solutions. Real and imaginary parts never mix when adding or equating, so one complex equation quietly hides two ordinary real equations.',
       summary:
         'Complex numbers z = x + iy extend real algebra with i^2 = −1. Real-coefficient polynomials always pair non-real roots in complex conjugates z and z*, and square roots solve by equating real and imaginary parts.',
       definitions: [
@@ -421,11 +476,13 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Complex division (Cartesian) · Must Memorize',
           expr: '(a + bi) / (c + di) = ((a + bi)(c − di)) / (c^2 + d^2)',
           note: 'Why: Multiplying numerator and denominator by the conjugate c − di turns the denominator into a purely real sum of squares.',
+          example: '(5 + 5i) / (2 + i) = (5 + 5i)(2 − i) / (2² + 1²) = (15 + 5i) / 5 = 3 + i.',
         },
         {
           label: 'Equality of complex numbers · Must Memorize',
           expr: 'p + qi = r + si   ⇔   p = r  and  q = s',
           note: 'Why: Equating real and imaginary parts yields two real simultaneous equations (essential for finding square roots a + bi).',
+          example: '(x² − y²) + 2xyi = 5 + 12i ⇒ x² − y² = 5 and 2xy = 12 ⇒ solutions (3, 2) and (−3, −2).',
         },
       ],
       points: [
@@ -436,6 +493,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '3.9b',
       title: 'Polar/exponential form r e^{iθ}, geometric effects & Argand loci',
+      intuition:
+        'Think of a complex number as a compass vector with a length (modulus) and a heading angle (argument). Multiplying two complex numbers simply stretches the lengths and adds the angles, and locus equations just describe all points sitting at a fixed distance or heading from a marker.',
       summary:
         'Polar form r(cos θ + i sin θ) ≡ r e^{iθ} turns multiplication into scaling lengths and adding angles, while |z − a| = k, |z − a| = |z − b|, and arg(z − a) = α trace circles, bisectors, and half-lines on the Argand diagram.',
       equations: [
@@ -443,11 +502,13 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Modulus–argument & polar multiplication/division · Must Memorize',
           expr: '|z_1 z_2| = |z_1| |z_2|,   arg(z_1 z_2) = arg(z_1) + arg(z_2)   |   |z_1 / z_2| = |z_1| / |z_2|,   arg(z_1 / z_2) = arg(z_1) − arg(z_2)',
           note: 'Why: Multiplying by r e^{iθ} stretches modulus by r and rotates anticlockwise by θ about the origin; conjugating reflects in the real axis.',
+          example: 'z₁ = 2e^{iπ/6}, z₂ = 3e^{iπ/3} ⇒ z₁z₂ = 6e^{iπ/2} = 6i (length 2×3 = 6, angle π/6 + π/3 = π/2).',
         },
         {
           label: 'Principal argument interval · Must Memorize',
           expr: '−π < arg(z) ≤ π   (or  0 ≤ arg(z) < 2π  if specified)',
           note: 'Why: Sketch the quadrant of z = x + iy first so Quadrant II gives π − α and Quadrant III gives −(π − α).',
+          example: 'z = −1 + i (Quadrant II): |z| = √2 and arg(z) = π − tan⁻¹(1) = 3π / 4.',
         },
       ],
       table: {
@@ -473,6 +534,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '4.1',
       title: 'Coplanar forces, inclined planes, limiting friction & Newton’s third law',
+      intuition:
+        'When a stationary object refuses to budge, all pushes and pulls must cancel completely in every direction — typically along the slope and perpendicular to it. Friction is a lazy force: it pushes back only as hard as needed to stop slipping, up to its ceiling μR.',
       summary:
         'All objects in Paper 4 are modelled as particles using g = 10 m s⁻² strictly. Equilibrium holds when resolved force components sum to zero in two perpendicular directions.',
       definitions: [
@@ -492,11 +555,13 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Equilibrium & weight (g = 10 m s⁻²) · Must Memorize',
           expr: 'ΣF_x = 0,   ΣF_y = 0   |   W = mg   (use  g = 10 m s⁻²  strictly in 9709)',
           note: 'Why: Resolving parallel and perpendicular to an inclined plane splits weight into mg sin θ down the slope and mg cos θ into the slope.',
+          example: '4 kg block on a 30° slope (g = 10): W = 40 N; W∥ = 40 sin 30° = 20 N, W⊥ = 40 cos 30° = 20√3 N.',
         },
         {
           label: 'Coulomb friction law · Must Memorize',
           expr: 'F ≤ μR   (general equilibrium)   |   F = μR   (about to slip or moving)',
           note: 'Why: Never substitute F = μR unless the particle is actually moving or explicitly stated to be in limiting equilibrium.',
+          example: 'With μ = 0.25 and R = 20√3 ≈ 34.64 N, max friction F_max = 0.25 × 34.64 = 8.66 N.',
         },
       ],
       points: [
@@ -511,6 +576,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '4.2',
       title: '1D kinematics, s–t & v–t graphs, SUVAT & Paper-1 calculus',
+      intuition:
+        'Kinematics is simply the geometry of motion along a straight line: slopes turn position into velocity and velocity into acceleration, while areas run the film backwards. Use SUVAT when acceleration never changes, and switch to calculus whenever acceleration varies with time.',
       summary:
         'Motion in Paper 4 is strictly 1D (scalar speed/distance vs vector velocity/displacement/acceleration). Constant-acceleration problems use SUVAT, while variable acceleration uses Paper-1 differentiation and integration.',
       equations: [
@@ -518,11 +585,13 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Uniformly accelerated motion (SUVAT) · Given in MF19',
           expr: 'v = u + at,   s = ½ (u + v) t,   s = ut + ½ at^2,   v^2 = u^2 + 2as',
           note: 'Why: Valid ONLY when acceleration a is strictly constant; assign a clear positive direction before inserting signed u, v, a, and s.',
+          example: 'u = 2 m s⁻¹, a = 3 m s⁻², t = 4 s: v = 2 + 12 = 14 m s⁻¹; s = 2(4) + ½(3)(16) = 32 m.',
         },
         {
           label: 'Variable acceleration calculus (Paper 1 techniques) · Must Memorize',
           expr: 'v = ds/dt,   a = dv/dt   |   s = ∫ v dt,   v = ∫ a dt',
           note: 'Why: On s–t graphs gradient = velocity; on v–t graphs gradient = acceleration and signed area = displacement.',
+          example: 'v = 3t² − 12: a = dv/dt = 6t; from t = 0 to 2, displacement s = [t³ − 12t]₀² = −16 m.',
         },
       ],
       points: [
@@ -537,6 +606,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '4.3',
       title: 'Linear momentum & conservation in 1D direct collisions',
+      intuition:
+        'Momentum captures how hard it is to stop a moving object by multiplying its mass and directed velocity. During a quick collision, internal push-and-pull forces between the two objects cancel in equal-and-opposite pairs, so total momentum stays locked at the exact same value.',
       summary:
         'Linear momentum p = mv is a signed 1D vector quantity. In any direct collision with no external horizontal impulse, total momentum before impact equals total momentum after impact.',
       definitions: [
@@ -551,6 +622,7 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Conservation of linear momentum · Must Memorize',
           expr: 'm_1 u_1 + m_2 u_2 = m_1 v_1 + m_2 v_2',
           note: 'Why: When two bodies coalesce (stick together) on impact, set v_1 = v_2 = v so the right-hand side becomes (m_1 + m_2) v.',
+          example: '3(+4) + 5(−2) = 3(−1) + 5v_B ⇒ 2 = −3 + 5v_B ⇒ v_B = +1 m s⁻¹ (right).',
         },
       ],
       points: [
@@ -565,6 +637,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '4.4',
       title: 'Newton’s second law F = ma, inclined motion & connected particles',
+      intuition:
+        'An unbalanced net force is what makes an object accelerate, in exact proportion to its mass. When objects are linked by a string or tow-bar, writing F_net = ma for each body separately turns hidden internal tensions into two simple equations you can add to eliminate T.',
       summary:
         'Applying F_net = ma separately to each particle isolates internal tension in light inextensible strings over smooth pulleys or tension/thrust in rigid tow-bars.',
       equations: [
@@ -572,6 +646,7 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Newton’s second law · Must Memorize',
           expr: 'F_net = ma   (along the direction of acceleration  a)',
           note: 'Why: Include every driving force, component of weight mg sin θ, tension/thrust, and friction opposing actual motion.',
+          example: '4 kg mass falling with upward tension T (g = 10): 40 − T = 4a (if a = 2.83 m s⁻², T = 28.7 N).',
         },
       ],
       table: {
@@ -596,6 +671,8 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
     {
       code: '4.5',
       title: 'Work, kinetic & gravitational potential energy, work–energy principle & power',
+      intuition:
+        'Energy acts like a strict budget: every joule put in by a driving force must end up as extra speed (KE), extra height (GPE), or heat lost to friction — even along curvy slides where acceleration changes constantly. Power simply measures how fast that engine supplies energy each second.',
       summary:
         'Work–energy links driving work, kinetic energy, height change, and resistive losses even along curved paths where F = ma fails. Power P = Fv governs vehicles accelerating or cruising at maximum speed.',
       equations: [
@@ -603,16 +680,19 @@ export const MATHS_9709_A2_PURE_MECH_NOTES: Record<string, SyllabusSubtopicNote[
           label: 'Work done, KE & GPE · Must Memorize',
           expr: 'WD = F d cos θ   |   KE = ½ m v^2   |   ΔGPE = m g Δh   (with  Δh = d sin α  on slope)',
           note: 'Why: Only the force component parallel to displacement does work; GPE depends purely on vertical height gain Δh.',
+          example: 'm = 2 kg, v = 6 m s⁻¹, Δh = 3 m (g = 10): KE = ½(2)(36) = 36 J; ΔGPE = 2(10)(3) = 60 J.',
         },
         {
           label: 'Work–energy principle · Must Memorize',
           expr: 'WD by driving force = ΔKE + ΔPE + WD against resistance',
           note: 'Why: Applies on both straight slopes and smooth curved tracks; when no driving or resistive forces do work, mechanical energy KE + PE is conserved.',
+          example: 'If engine does 500 J of work, ΔPE = 200 J, and resistance wastes 120 J, then ΔKE = 500 − 200 − 120 = 180 J.',
         },
         {
           label: 'Power & tractive force · Must Memorize',
           expr: 'Average Power = Work done / Time taken   |   Instantaneous Power:  P = F v',
           note: 'Why: Driving force F = P / v feeds directly into F − R − mg sin α = ma; at maximum speed, a = 0 so F = R + mg sin α.',
+          example: 'At P = 24 kW (24000 W) and v = 15 m s⁻¹: driving force F = 24000 / 15 = 1600 N.',
         },
       ],
       points: [

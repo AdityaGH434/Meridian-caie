@@ -32,9 +32,9 @@ export const ECONOMICS_9708_A2_NOTES_MICRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'Marginal utility', expr: 'MU = ΔTU / ΔQ', note: 'TU is maximised when MU = 0' },
-        { label: 'Equi-marginal principle', expr: 'MU_A / P_A = MU_B / P_B = MU_n / P_n', note: 'Last $1 spent on every good yields equal extra satisfaction' },
-        { label: 'Single-good optimum', expr: 'MU = P', note: 'In money terms, consumer buys until MU equals price' },
+        { label: 'Marginal utility', expr: 'MU = ΔTU / ΔQ', note: 'TU is maximised when MU = 0', example: 'TU rises from 30 to 42 when Q increases from 2 to 3 ⇒ MU = (42 − 30) / 1 = 12 utils.' },
+        { label: 'Equi-marginal principle', expr: 'MU_A / P_A = MU_B / P_B = MU_n / P_n', note: 'Last $1 spent on every good yields equal extra satisfaction', example: 'MU_A/P_A = 40/$4 = 10 > MU_B/P_B = 30/$5 = 6 ⇒ shift spending from B to A.' },
+        { label: 'Single-good optimum', expr: 'MU = P', note: 'In money terms, consumer buys until MU equals price', example: 'If P = $5, buy unit 3 if MU₃ = $7 (> $5), but stop before unit 4 if MU₄ = $4 (< $5).' },
       ],
       points: [
         'Worked equi-marginal example: suppose MU_A = 40, P_A = $4 (MU/P = 10 utils/$) and MU_B = 30, P_B = $5 (MU/P = 6 utils/$). Since 10 > 6, the rational consumer reallocates spending FROM B TO A until MU_A falls and MU_B rises so both ratios equalise.',
@@ -65,8 +65,8 @@ export const ECONOMICS_9708_A2_NOTES_MICRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'Budget constraint', expr: 'P_X · X + P_Y · Y = Income', note: 'Slope = −P_X / P_Y' },
-        { label: 'Consumer equilibrium (tangency)', expr: 'MRS = P_X / P_Y  (i.e. MU_X / MU_Y = P_X / P_Y)', note: 'Highest reachable IC tangent to budget line' },
+        { label: 'Budget constraint', expr: 'P_X · X + P_Y · Y = Income', note: 'Slope = −P_X / P_Y', example: 'P_X = $4, P_Y = $5, Income = $40 ⇒ 4X + 5Y = 40 (e.g. 5 of X and 4 of Y; slope = −0.8).' },
+        { label: 'Consumer equilibrium (tangency)', expr: 'MRS = P_X / P_Y  (i.e. MU_X / MU_Y = P_X / P_Y)', note: 'Highest reachable IC tangent to budget line', example: 'With P_X = $4 and P_Y = $5, tangency occurs where MRS = 4 / 5 = 0.8.' },
       ],
       table: {
         caption: 'Decomposition of a FALL in the price of good X (real income rises)',
@@ -130,9 +130,9 @@ export const ECONOMICS_9708_A2_NOTES_MICRO: Record<string, SyllabusSubtopicNote[
       summary:
         'Externalities drive a wedge between private and social costs/benefits, causing free-market output (MPC = MPB) to diverge from socially optimal output (MSC = MSB).',
       equations: [
-        { label: 'Social cost identities', expr: 'SC = PC + EC  |  MSC = MPC + MEC', note: 'MEC = marginal external cost (spillover harm to third parties)' },
-        { label: 'Social benefit identities', expr: 'SB = PB + EB  |  MSB = MPB + MEB', note: 'MEB = marginal external benefit (spillover gain to third parties)' },
-        { label: 'Social optimum condition', expr: 'MSB = MSC', note: 'Free market ignores MEC/MEB and settles at MPB = MPC' },
+        { label: 'Social cost identities', expr: 'SC = PC + EC  |  MSC = MPC + MEC', note: 'MEC = marginal external cost (spillover harm to third parties)', example: 'MPC = $20/unit, pollution MEC = $6/unit ⇒ MSC = $20 + $6 = $26/unit.' },
+        { label: 'Social benefit identities', expr: 'SB = PB + EB  |  MSB = MPB + MEB', note: 'MEB = marginal external benefit (spillover gain to third parties)', example: 'MPB = $15/unit, spillover MEB = $5/unit ⇒ MSB = $15 + $5 = $20/unit.' },
+        { label: 'Social optimum condition', expr: 'MSB = MSC', note: 'Free market ignores MEC/MEB and settles at MPB = MPC', example: 'Socially optimal output is where MSB = MSC = $18 (smaller Q than MPB = MPC if MEC > 0).' },
       ],
       table: {
         caption: 'Four types of externality & market outcome',
@@ -158,10 +158,10 @@ export const ECONOMICS_9708_A2_NOTES_MICRO: Record<string, SyllabusSubtopicNote[
       summary:
         'Connect short-run diminishing marginal returns directly to U-shaped SR cost curves, and long-run returns to scale directly to the LRAC envelope curve.',
       equations: [
-        { label: 'Product curves', expr: 'AP = TP / L  |  MP = ΔTP / ΔL', note: 'Diminishing returns begin when MP starts falling' },
-        { label: 'Short-run cost identities', expr: 'TC = TFC + TVC  |  ATC = AFC + AVC  |  MC = ΔTC / ΔQ', note: 'MC = ΔTVC / ΔQ since TFC is fixed' },
-        { label: 'Revenue curves', expr: 'TR = P × Q  |  AR = TR / Q (= P)  |  MR = ΔTR / ΔQ', note: 'TR max when MR = 0 (|PED| = 1)' },
-        { label: 'Profit classifications', expr: 'Profit = TR − TC (incl. opportunity cost)', note: 'Normal: TR = TC; Supernormal: TR > TC; Subnormal: TR < TC' },
+        { label: 'Product curves', expr: 'AP = TP / L  |  MP = ΔTP / ΔL', note: 'Diminishing returns begin when MP starts falling', example: 'L = 4 gives TP = 40 (AP = 10); L = 5 gives TP = 45 ⇒ AP = 9, MP = 5.' },
+        { label: 'Short-run cost identities', expr: 'TC = TFC + TVC  |  ATC = AFC + AVC  |  MC = ΔTC / ΔQ', note: 'MC = ΔTVC / ΔQ since TFC is fixed', example: 'Q = 5: TFC $100 + TVC $150 = $250 (ATC $50); Q = 6: TC $290 ⇒ MC = $40.' },
+        { label: 'Revenue curves', expr: 'TR = P × Q  |  AR = TR / Q (= P)  |  MR = ΔTR / ΔQ', note: 'TR max when MR = 0 (|PED| = 1)', example: 'Q = 10 at $12 (TR $120); Q = 11 at $11 (TR $121) ⇒ MR = +$1.' },
+        { label: 'Profit classifications', expr: 'Profit = TR − TC (incl. opportunity cost)', note: 'Normal: TR = TC; Supernormal: TR > TC; Subnormal: TR < TC', example: 'TR = $500, TC = $420 ⇒ supernormal profit = +$80.' },
       ],
       points: [
         'Law of diminishing returns (short run): adding extra units of a variable factor (labour) to a fixed factor (capital) eventually causes marginal product (MP) to fall → each extra unit of output costs more to produce → MC rises!',
@@ -190,10 +190,10 @@ export const ECONOMICS_9708_A2_NOTES_MICRO: Record<string, SyllabusSubtopicNote[
         ],
       },
       equations: [
-        { label: 'Profit-maximising rule', expr: 'MR = MC (with MC rising)', note: 'Output chosen first, then P read off AR curve' },
-        { label: 'Short-run shutdown condition', expr: 'AR < AVC  (or TR < TVC)', note: 'Stay open if P covers AVC and contributes to fixed cost' },
-        { label: 'Long-run shutdown condition', expr: 'AR < ATC  (or TR < TC)', note: 'All costs variable in LR → exit if making subnormal profit' },
-        { label: 'n-firm concentration ratio', expr: 'CRₙ = (Sales of top n firms / Total market sales) × 100%', note: 'CR₅ > 60% signals tight oligopoly' },
+        { label: 'Profit-maximising rule', expr: 'MR = MC (with MC rising)', note: 'Output chosen first, then P read off AR curve', example: 'At Q = 50, MR = MC = $15 (rising) ⇒ produce 50 units and charge P = AR(50) (e.g. $22).' },
+        { label: 'Short-run shutdown condition', expr: 'AR < AVC  (or TR < TVC)', note: 'Stay open if P covers AVC and contributes to fixed cost', example: 'AVC = $12, ATC = $18, P = $14 ⇒ stay open in SR ($2/unit helps cover fixed cost).' },
+        { label: 'Long-run shutdown condition', expr: 'AR < ATC  (or TR < TC)', note: 'All costs variable in LR → exit if making subnormal profit', example: 'ATC = $18, P = $14 ⇒ exit in LR since AR ($14) < ATC ($18).' },
+        { label: 'n-firm concentration ratio', expr: 'CRₙ = (Sales of top n firms / Total market sales) × 100%', note: 'CR₅ > 60% signals tight oligopoly', example: 'Top 4 firms sell $20m + $18m + $12m + $10m = $60m in a $100m market ⇒ CR₄ = 60%.' },
       ],
       points: [
         'Derivation of perfectly competitive firm’s SR supply curve: the portion of the rising MC curve lying at or ABOVE the minimum point of AVC (the shutdown point).',
@@ -231,9 +231,9 @@ export const ECONOMICS_9708_A2_NOTES_MICRO: Record<string, SyllabusSubtopicNote[
       summary:
         'Alternative business objectives deviate from MR = MC, altering equilibrium price and output. Firms also deploy price discrimination and strategic entry-deterrence pricing.',
       equations: [
-        { label: 'Profit maximisation', expr: 'MR = MC', note: 'Highest profit (lowest Q, highest P among main goals)' },
-        { label: 'Revenue maximisation', expr: 'MR = 0', note: 'Peak TR (unitary elastic point |PED| = 1)' },
-        { label: 'Sales (volume) maximisation', expr: 'AR = AC (normal profit)', note: 'Largest output sustainable without making a loss' },
+        { label: 'Profit maximisation', expr: 'MR = MC', note: 'Highest profit (lowest Q, highest P among main goals)', example: 'Typically highest price and lowest output, e.g. Q = 40 at P = $20.' },
+        { label: 'Revenue maximisation', expr: 'MR = 0', note: 'Peak TR (unitary elastic point |PED| = 1)', example: 'Higher output and lower price than profit max, e.g. Q = 60 at P = $15.' },
+        { label: 'Sales (volume) maximisation', expr: 'AR = AC (normal profit)', note: 'Largest output sustainable without making a loss', example: 'Largest viable output with zero supernormal profit, e.g. Q = 75 at P = $12.' },
       ],
       table: {
         caption: 'Three degrees of price discrimination',
@@ -339,9 +339,9 @@ export const ECONOMICS_9708_A2_NOTES_MICRO: Record<string, SyllabusSubtopicNote[
         },
       ],
       equations: [
-        { label: 'MRP_L formula', expr: 'MRP_L = MPP_L × MR  (or = MPP_L × P in perf. comp.)', note: 'MPP_L = marginal physical product of labour' },
-        { label: 'Profit-max hiring rule', expr: 'MRP_L = MC_L', note: 'In competitive market, MC_L = AC_L = Wₑ' },
-        { label: 'Total earnings identity', expr: 'Total wage = Transfer earnings + Economic rent', note: 'More inelastic labour supply → larger share is economic rent' },
+        { label: 'MRP_L formula', expr: 'MRP_L = MPP_L × MR  (or = MPP_L × P in perf. comp.)', note: 'MPP_L = marginal physical product of labour', example: 'Extra worker makes 5 units/hr sold at MR = $10/unit ⇒ MRP_L = $50/hr.' },
+        { label: 'Profit-max hiring rule', expr: 'MRP_L = MC_L', note: 'In competitive market, MC_L = AC_L = Wₑ', example: 'At market wage $50/hr, hire until the last worker adds MRP_L = $50/hr.' },
+        { label: 'Total earnings identity', expr: 'Total wage = Transfer earnings + Economic rent', note: 'More inelastic labour supply → larger share is economic rent', example: 'Wage $800/wk with next best job paying $650/wk ⇒ transfer $650 + rent $150.' },
       ],
       points: [
         'Why D_L is derived demand: firms hire labour not for its own sake, but to produce goods consumers demand. Shifters of D_L: final product price/demand, labour productivity (MPP_L), price of capital (substitutes/complements), non-wage hiring costs.',

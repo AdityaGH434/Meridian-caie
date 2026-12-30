@@ -513,6 +513,7 @@ export const CHEMISTRY_9701_A2_NOTES_ORG_ANALYSIS: Record<string, SyllabusSubtop
           label: 'R_f formula',
           expr: 'R_f = (distance travelled by spot) / (distance travelled by solvent front)',
           note: 'Dimensionless value strictly between 0 and 1.',
+          example: 'spot = 4.5 cm, solvent front = 9.0 cm ⇒ R_f = 4.5 / 9.0 = 0.50',
         },
       ],
       points: [

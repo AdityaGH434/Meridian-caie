@@ -1,6 +1,6 @@
 export type SubjectCode = '9701' | '9702' | '9709' | '9708';
 
-export type WorkspaceId = 'vault' | 'syllabus' | 'decoder' | 'blitz' | 'studio';
+export type WorkspaceId = 'vault' | 'syllabus' | 'topicals' | 'decoder' | 'blitz' | 'studio';
 
 export type ExamSession = 'Feb/March' | 'May/June' | 'Oct/Nov';
 
@@ -155,9 +155,10 @@ export interface RevisionMechanismStep {
 export interface SyllabusSubtopicNote {
   code: string;
   title: string;
+  intuition?: string;
   summary?: string;
   definitions?: RevisionDefinition[];
-  equations?: { label: string; expr: string; note?: string }[];
+  equations?: { label: string; expr: string; note?: string; example?: string }[];
   points?: string[];
   table?: RevisionTable;
   mechanism?: {

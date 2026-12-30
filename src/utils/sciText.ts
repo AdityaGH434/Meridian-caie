@@ -162,7 +162,7 @@ export function parseSciText(raw: string): SciToken[] {
   // Match `_` or `^` followed by `{...}` or a short scientific sub/sup token,
   // excluding snake_case identifiers with 2+ underscore segments (e.g. 9701_s24_qp_22).
   const scriptRegex =
-    /(?<=[A-Za-z0-9\])⟩Δδ])([_^])(?:\{([^}]+)\}|([+\-−]?[0-9]+)(?![0-9])|([+\-−]?[A-Za-z]{1,4})(?![A-Za-z0-9_]))/g;
+    /(?<=[A-Za-z0-9\])⟩Δδλ])([_^])(?:\{([^}]+)\}|([+\-−]?[0-9]+)(?![0-9])|([+\-−]?[A-Za-z]{1,4})(?![A-Za-z0-9_]))/g;
 
   let lastIndex = 0;
   let match: RegExpExecArray | null;
