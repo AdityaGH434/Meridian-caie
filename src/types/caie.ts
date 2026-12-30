@@ -111,7 +111,21 @@ export type MathsDiagramId =
   | 'maths-stats-plots'
   | 'maths-perm-gaps'
   | 'maths-prob-tree-venn'
-  | 'maths-normal-bell';
+  | 'maths-normal-bell'
+  | 'maths-a2-modulus-graphs'
+  | 'maths-a2-exp-log-inverse'
+  | 'maths-a2-trig-harmonic'
+  | 'maths-a2-iteration-cobweb'
+  | 'maths-a2-vectors-3d'
+  | 'maths-a2-argand-loci'
+  | 'maths-a2-inclined-friction'
+  | 'maths-a2-kinematics-momentum'
+  | 'maths-a2-pulley-connected'
+  | 'maths-a2-work-energy'
+  | 'maths-a2-poisson-approx'
+  | 'maths-a2-continuous-pdf'
+  | 'maths-a2-clt-ci'
+  | 'maths-a2-hypothesis-tails';
 
 export type SyllabusDiagramId =
   | ChemistryDiagramId

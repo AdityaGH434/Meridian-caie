@@ -6,6 +6,8 @@ import { PHYSICS_9702_A2_NOTES } from './physics-a2-notes';
 import { ECONOMICS_9708_AS_NOTES } from './economics-as-notes';
 import { ECONOMICS_9708_A2_NOTES } from './economics-a2-notes';
 import { MATHS_9709_AS_NOTES } from './maths-as-notes';
+import { MATHS_9709_A2_PURE_MECH_NOTES } from './maths-a2-pure-mech-notes';
+import { MATHS_9709_A2_STATS2_NOTES } from './maths-a2-stats2-notes';
 
 const RAW_CAIE_SYLLABUS_9701: SyllabusTopic[] = [
   // ── AS Level (Topics 1–22) ─────────────────────────────────────────────────
@@ -2609,11 +2611,17 @@ export const CAIE_SYLLABUS_9708: SyllabusTopic[] = RAW_CAIE_SYLLABUS_9708.map((t
   return topic;
 });
 
+export const MATHS_9709_A2_NOTES: Record<string, SyllabusTopic['revisionNotes']> = {
+  ...MATHS_9709_A2_PURE_MECH_NOTES,
+  ...MATHS_9709_A2_STATS2_NOTES,
+};
+
 export const CAIE_SYLLABUS_9709: SyllabusTopic[] = RAW_CAIE_SYLLABUS_9709.map((topic) => {
-  if (topic.level === 'AS' && MATHS_9709_AS_NOTES[topic.id]) {
-    return { ...topic, revisionNotes: MATHS_9709_AS_NOTES[topic.id] };
-  }
-  return topic;
+  const revisionNotes =
+    MATHS_9709_AS_NOTES[topic.id] ??
+    MATHS_9709_A2_PURE_MECH_NOTES[topic.id] ??
+    MATHS_9709_A2_STATS2_NOTES[topic.id];
+  return revisionNotes ? { ...topic, revisionNotes } : topic;
 });
 
 export const CAIE_SYLLABUS: Record<SubjectCode, SyllabusTopic[]> = {

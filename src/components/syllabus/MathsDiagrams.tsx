@@ -1282,6 +1282,1200 @@ function NormalBellDiagram() {
   );
 }
 
+/** 3.1 Algebra: Modulus Graphs y = |ax + b| & Solving |f(x)| = |g(x)| */
+function A2ModulusGraphsDiagram() {
+  const uid = useId().replace(/:/g, '');
+  const arrowId = `a2-mod-arr-${uid}`;
+
+  // Left: y = |2x - 2| vertex at (1, 0), slope ±2 -> screen x = 40 + (x+1)*55, y = 166 - y*22
+  // Let x in [-1, 3] -> screen x from 40 to 260 (55px/unit), origin at x=95 (x=0), vertex at (150, 166) (x=1)
+  // At x=-1 -> y=4 -> sy = 166 - 88 = 78; x=3 -> y=4 -> sy = 78
+  // Right: |x - 1| vs |0.5x + 0.5| -> solve |2x - 2| = |x + 1|: roots x = 1/3 (y=4/3), x = 3 (y=4)
+  return (
+    <DiagramFrame
+      title="Modulus Graph y = |ax + b| (Left) & Graphical Solution of |ax + b| = |cx + d| (Right)"
+      caption="Left: y = |ax + b| reflects the negative portion of y = ax + b across the x-axis at the vertex x = −b/a. Right: Checking intersections graphically confirms which squared-equation roots actually satisfy |ax + b| = g(x)."
+    >
+      <svg
+        viewBox="0 0 600 225"
+        className="w-full h-auto"
+        role="img"
+        aria-label="Modulus V-shaped graph reflected across the x-axis alongside two intersecting modulus lines"
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" className="fill-current opacity-65" />
+          </marker>
+        </defs>
+
+        {/* Left panel */}
+        <text x="148" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Reflection Across x-axis: y = |ax + b|
+        </text>
+        <line x1="28" y1="146" x2="274" y2="146" className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <line x1="94" y1="196" x2="94" y2="34" className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <text x="278" y="149" className="fill-current opacity-70 text-[9px] font-semibold">x</text>
+        <text x="98" y="34" className="fill-current opacity-70 text-[9px] font-semibold">y</text>
+
+        {/* Dashed negative tail y = ax + b below x-axis */}
+        <line x1="154" y1="146" x2="66" y2="196" className="stroke-[#DC2626] dark:stroke-[#FF6961] opacity-65" strokeWidth="1.6" strokeDasharray="4 3" />
+        {/* V-shape y = |ax + b| */}
+        <polyline points="66,54 154,146 248,54" fill="none" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.5" strokeLinejoin="round" />
+        <circle cx="154" cy="146" r="4" className="fill-[#0071E3] dark:fill-[#0A84FF]" />
+        <circle cx="94" cy="83" r="3.5" className="fill-[#248A3D] dark:fill-[#30D158]" />
+
+        <text x="154" y="162" textAnchor="middle" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9px] font-bold">(−b/a, 0)</text>
+        <text x="103" y="84" className="fill-[#248A3D] dark:fill-[#30D158] text-[9px] font-semibold">(0, |b|)</text>
+        <text x="190" y="64" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9.5px] font-bold">y = |ax + b|</text>
+        <text x="48" y="188" className="fill-[#DC2626] dark:fill-[#FF6961] text-[8.5px]">Reflected y &lt; 0</text>
+        <text x="148" y="213" textAnchor="middle" className="fill-current opacity-80 text-[8.8px]">
+          |x − a| &lt; b ⇔ a − b &lt; x &lt; a + b
+        </text>
+
+        <line x1="296" y1="16" x2="296" y2="212" className="stroke-current opacity-15" strokeWidth="1" />
+
+        {/* Right panel: Solving |2x - 2| = |x + 1| */}
+        <text x="450" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Intersection: |2x − 2| = |x + 1|
+        </text>
+        <line x1="316" y1="166" x2="578" y2="166" className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <line x1="404" y1="192" x2="404" y2="34" className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <text x="582" y="169" className="fill-current opacity-70 text-[9px] font-semibold">x</text>
+        <text x="408" y="34" className="fill-current opacity-70 text-[9px] font-semibold">y</text>
+
+        {/* Scale: x=0 at 404, 34px/unit; y=0 at 166, 26px/unit */}
+        {/* y = |2x - 2|: vertex at (1,0) -> (438, 166); at x=-1 -> y=4 -> (370, 62); at x=3.5 -> y=5 -> (523, 36) */}
+        <polyline points="366,52 438,166 523,36" fill="none" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.3" strokeLinejoin="round" />
+        {/* y = |x + 1|: vertex at (-1,0) -> (370, 166); at x=-2.5 -> y=1.5 -> (319, 127); at x=4 -> y=5 -> (540, 36) */}
+        <polyline points="326,118 370,166 540,36" fill="none" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="2.3" strokeLinejoin="round" />
+
+        {/* Intersection 1: x = 1/3 -> 404 + 11.3 = 415.3, y = 4/3 -> 166 - 34.7 = 131.3 */}
+        <circle cx="415.3" cy="131.3" r="4.2" className="fill-[#D97706] dark:fill-[#FFD60A]" />
+        <line x1="415.3" y1="131.3" x2="415.3" y2="166" className="stroke-[#D97706] dark:stroke-[#FFD60A] opacity-65" strokeWidth="1.2" strokeDasharray="3 2" />
+        <text x="415" y="180" textAnchor="middle" className="fill-[#D97706] dark:fill-[#FFD60A] text-[8.8px] font-bold">1/3</text>
+
+        {/* Intersection 2: x = 3 -> 404 + 102 = 506, y = 4 -> 166 - 104 = 62 */}
+        <circle cx="506" cy="62" r="4.2" className="fill-[#D97706] dark:fill-[#FFD60A]" />
+        <line x1="506" y1="62" x2="506" y2="166" className="stroke-[#D97706] dark:stroke-[#FFD60A] opacity-65" strokeWidth="1.2" strokeDasharray="3 2" />
+        <text x="506" y="180" textAnchor="middle" className="fill-[#D97706] dark:fill-[#FFD60A] text-[8.8px] font-bold">3</text>
+
+        <text x="366" y="45" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9px] font-bold">|2x − 2|</text>
+        <text x="540" y="52" className="fill-[#248A3D] dark:fill-[#30D158] text-[9px] font-bold">|x + 1|</text>
+        <text x="450" y="213" textAnchor="middle" className="fill-current opacity-80 text-[8.8px]">
+          |a| = |b| ⇔ a² = b² → (2x − 2)² = (x + 1)²
+        </text>
+      </svg>
+    </DiagramFrame>
+  );
+}
+
+/** 3.2 Exponential & Logarithmic Inverse Graphs + Linearisation */
+function A2ExpLogInverseDiagram() {
+  const uid = useId().replace(/:/g, '');
+  const arrowId = `a2-exp-arr-${uid}`;
+
+  // Origin at (140, 138), scale 28px/unit -> x in [-1.8, 3.2], y in [-1.8, 3.2]
+  const ox = 140;
+  const oy = 138;
+  const sc = 28;
+  const expPos = samplePath(-2.2, 1.32, 40, (x) => [ox + x * sc, oy - Math.exp(x) * sc]);
+  const expNeg = samplePath(-1.32, 2.5, 40, (x) => [ox + x * sc, oy - Math.exp(-x) * sc]);
+  const lnCurve = samplePath(0.17, 3.6, 40, (x) => [ox + x * sc, oy - Math.log(x) * sc]);
+
+  return (
+    <DiagramFrame
+      title="Inverse Graphs y = eˣ, y = e⁻ˣ & y = ln x (Left) and Linearising Power/Exp Models (Right)"
+      caption="Left: y = eˣ and y = ln x are reflections across y = x, swapping (0, 1) ↔ (1, 0) and horizontal asymptote y = 0 ↔ vertical asymptote x = 0. Right: Taking ln converts y = kxⁿ and y = k(aˣ) into straight lines y = mx + c."
+    >
+      <svg
+        viewBox="0 0 600 228"
+        className="w-full h-auto"
+        role="img"
+        aria-label="Graphs of e to the x, e to the minus x, and ln x reflected across y equals x alongside a linearised log plot"
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" className="fill-current opacity-65" />
+          </marker>
+        </defs>
+
+        {/* Left panel */}
+        <text x="150" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Inverse Relationship: y = eˣ ↔ y = ln x
+        </text>
+        <line x1="36" y1={oy} x2="266" y2={oy} className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <line x1={ox} y1="196" x2={ox} y2="30" className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <text x="270" y={oy + 3} className="fill-current opacity-70 text-[9px] font-semibold">x</text>
+        <text x={ox + 5} y="32" className="fill-current opacity-70 text-[9px] font-semibold">y</text>
+
+        {/* Mirror y = x */}
+        <line x1="86" y1="192" x2="242" y2="36" className="stroke-current opacity-40" strokeWidth="1.2" strokeDasharray="4 3" />
+        <text x="234" y="54" className="fill-current opacity-65 text-[8.5px] font-semibold">y = x</text>
+
+        <path d={expPos} fill="none" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.3" />
+        <path d={expNeg} fill="none" className="stroke-[#7C3AED] dark:stroke-[#BF5AF2]" strokeWidth="2" strokeDasharray="5 3" />
+        <path d={lnCurve} fill="none" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="2.3" />
+
+        {/* Intercepts (0,1) and (1,0) */}
+        <circle cx={ox} cy={oy - sc} r="3.5" className="fill-[#0071E3] dark:fill-[#0A84FF]" />
+        <circle cx={ox + sc} cy={oy} r="3.5" className="fill-[#248A3D] dark:fill-[#30D158]" />
+        <text x={ox - 24} y={oy - sc + 3} className="fill-[#0071E3] dark:fill-[#0A84FF] text-[8.5px] font-bold">(0, 1)</text>
+        <text x={ox + sc - 6} y={oy + 13} className="fill-[#248A3D] dark:fill-[#30D158] text-[8.5px] font-bold">(1, 0)</text>
+
+        <text x="180" y="39" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9.5px] font-bold">y = eˣ</text>
+        <text x="72" y="54" className="fill-[#7C3AED] dark:fill-[#BF5AF2] text-[9.5px] font-bold">y = e⁻ˣ</text>
+        <text x="220" y="122" className="fill-[#248A3D] dark:fill-[#30D158] text-[9.5px] font-bold">y = ln x</text>
+        <text x="150" y="214" textAnchor="middle" className="fill-current opacity-80 text-[8.8px]">
+          Domain of ln x: x &gt; 0 strictly
+        </text>
+
+        <line x1="296" y1="16" x2="296" y2="214" className="stroke-current opacity-15" strokeWidth="1" />
+
+        {/* Right panel: Linearisation plot */}
+        <text x="450" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Linear Form for Experimental Constants
+        </text>
+        <line x1="336" y1="170" x2="574" y2="170" className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <line x1="354" y1="188" x2="354" y2="34" className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <text x="556" y="183" textAnchor="end" className="fill-current opacity-75 text-[8.8px] font-semibold">x (or ln x)</text>
+        <text x="360" y="40" className="fill-current opacity-75 text-[8.8px] font-semibold">ln y</text>
+
+        {/* Line from (354, 140) to (548, 56) */}
+        <line x1="354" y1="140" x2="548" y2="56" className="stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="2.4" />
+        <circle cx="354" cy="140" r="3.8" className="fill-[#DC2626] dark:fill-[#FF6961]" />
+        <text x="362" y="152" className="fill-[#DC2626] dark:fill-[#FF6961] text-[8.8px] font-bold">y-int = ln k</text>
+
+        {/* Gradient triangle */}
+        <polyline points="424,110 500,110 500,77" fill="none" className="stroke-current opacity-55" strokeWidth="1.2" strokeDasharray="3 2" />
+        <text x="506" y="96" className="fill-[#D97706] dark:fill-[#FFD60A] text-[8.8px] font-bold">m = ln a (or n)</text>
+
+        <rect x="366" y="176" width="212" height="40" rx="8" className="fill-black/[0.03] dark:fill-white/[0.04] stroke-current opacity-15" strokeWidth="1" />
+        <text x="472" y="192" textAnchor="middle" className="fill-current text-[8.8px] font-semibold">
+          y = k(aˣ) → ln y = ln k + (ln a)x
+        </text>
+        <text x="472" y="207" textAnchor="middle" className="fill-current text-[8.8px] font-semibold">
+          y = kxⁿ → ln y = ln k + n(ln x)
+        </text>
+      </svg>
+    </DiagramFrame>
+  );
+}
+
+/** 3.3 Trigonometry: Reciprocal Graphs (sec, cosec, cot) & Harmonic Form R sin(θ + α) */
+function A2TrigHarmonicDiagram() {
+  const uid = useId().replace(/:/g, '');
+  const arrowId = `a2-trig-arr-${uid}`;
+
+  // Left: sec(x) and cos(x) over [-90°, 270°], x_0 at 95 (0°), 180° = 80px -> 90° = 40px
+  const ox = 95;
+  const oy = 112;
+  const degPx = 40 / 90;
+  const cosPath = samplePath(-90, 270, 60, (d) => [ox + d * degPx, oy - Math.cos((d * Math.PI) / 180) * 34]);
+  const secBranch1 = samplePath(-64, 64, 24, (d) => [ox + d * degPx, oy - 34 / Math.cos((d * Math.PI) / 180)]);
+  const secBranch2 = samplePath(116, 244, 24, (d) => [ox + d * degPx, oy - 34 / Math.cos((d * Math.PI) / 180)]);
+
+  return (
+    <DiagramFrame
+      title="Reciprocal Function y = sec θ (Left) & Harmonic Form a sin θ + b cos θ = R sin(θ + α) (Right)"
+      caption="Left: Wherever cos θ = 0 (±90°, 270°), y = sec θ = 1/cos θ has vertical asymptotes; |sec θ| ≥ 1 everywhere. Right: Draw the right triangle with legs a and b to read R = √(a² + b²) and acute α directly."
+    >
+      <svg
+        viewBox="0 0 600 225"
+        className="w-full h-auto"
+        role="img"
+        aria-label="Graph of sec theta alongside harmonic form R triangle and shifted sine wave"
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" className="fill-current opacity-65" />
+          </marker>
+        </defs>
+
+        {/* Left panel */}
+        <text x="148" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Reciprocal sec θ = 1 / cos θ (No Values in (−1, 1))
+        </text>
+        <line x1="34" y1={oy} x2="268" y2={oy} className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <line x1={ox} y1="196" x2={ox} y2="30" className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+
+        {/* Vertical asymptotes at -90, 90, 270 */}
+        {[-90, 90, 270].map((d) => {
+          const ax = ox + d * degPx;
+          return (
+            <g key={d}>
+              <line x1={ax} y1="34" x2={ax} y2="190" className="stroke-[#DC2626] dark:stroke-[#FF6961] opacity-45" strokeWidth="1.2" strokeDasharray="3 3" />
+              <text x={ax} y="201" textAnchor="middle" className="fill-[#DC2626] dark:fill-[#FF6961] text-[8px] font-semibold">{d}°</text>
+            </g>
+          );
+        })}
+
+        <path d={cosPath} fill="none" className="stroke-current opacity-35" strokeWidth="1.6" strokeDasharray="4 2" />
+        <path d={secBranch1} fill="none" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.4" />
+        <path d={secBranch2} fill="none" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.4" />
+
+        <circle cx={ox} cy={oy - 34} r="3" className="fill-[#0071E3] dark:fill-[#0A84FF]" />
+        <circle cx={ox + 180 * degPx} cy={oy + 34} r="3" className="fill-[#0071E3] dark:fill-[#0A84FF]" />
+        <text x={ox - 12} y={oy - 36} className="fill-current opacity-75 text-[8.2px] font-semibold">1</text>
+        <text x={ox - 15} y={oy + 38} className="fill-current opacity-75 text-[8.2px] font-semibold">−1</text>
+        <text x="175" y="45" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9.5px] font-bold">y = sec θ</text>
+        <text x="148" y="216" textAnchor="middle" className="fill-current opacity-80 text-[8.6px]">
+          1 + tan²θ ≡ sec²θ · 1 + cot²θ ≡ cosec²θ
+        </text>
+
+        <line x1="296" y1="16" x2="296" y2="212" className="stroke-current opacity-15" strokeWidth="1" />
+
+        {/* Right panel: R triangle */}
+        <text x="450" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Harmonic Form: a sin θ + b cos θ ≡ R sin(θ + α)
+        </text>
+
+        {/* Triangle (350, 148) -> (510, 148) -> (510, 56) */}
+        <polygon points="350,148 510,148 510,56" className="fill-[#248A3D]/10 dark:fill-[#30D158]/14 stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="2.2" />
+        <rect x="498" y="136" width="12" height="12" fill="none" className="stroke-current opacity-60" strokeWidth="1.2" />
+        <path d="M388,148 A38,38 0 0,0 383,129" fill="none" className="stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="2" />
+
+        <text x="395" y="140" className="fill-[#D97706] dark:fill-[#FFD60A] text-[10px] font-bold">α</text>
+        <text x="430" y="164" textAnchor="middle" className="fill-current text-[9.5px] font-bold">a (= R cos α)</text>
+        <text x="520" y="106" className="fill-current text-[9.5px] font-bold">b (= R sin α)</text>
+        <text x="416" y="92" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[10.5px] font-bold">R = √(a² + b²)</text>
+
+        <rect x="330" y="176" width="244" height="36" rx="8" className="fill-black/[0.03] dark:fill-white/[0.04] stroke-current opacity-15" strokeWidth="1" />
+        <text x="452" y="191" textAnchor="middle" className="fill-current text-[8.8px] font-semibold">
+          tan α = b / a (acute α for a, b &gt; 0)
+        </text>
+        <text x="452" y="205" textAnchor="middle" className="fill-current opacity-80 text-[8.5px]">
+          Max value = +R · Min value = −R
+        </text>
+      </svg>
+    </DiagramFrame>
+  );
+}
+
+/** 3.6 Numerical Solution: Sign-Change Root Bracket & Cobweb/Staircase Iteration */
+function A2IterationCobwebDiagram() {
+  const uid = useId().replace(/:/g, '');
+  const arrowId = `a2-iter-arr-${uid}`;
+
+  // Left: Sign change f(x) crossing x-axis between a and b
+  const signCurve = samplePath(0, 1, 30, (t) => [56 + t * 180, 162 - (t * t * 1.15 - 0.15) * 96]);
+
+  // Right: Staircase/Cobweb converging to y = x intersecting y = F(x)
+  // Let y = x be (340, 180) to (550, 40) -> slope in screen space
+  // Let root alpha at (465, 96). Curve F(x) flattish increasing through (465, 96): (344, 134) -> (554, 72)
+  // Start x0 = 368: x0 -> F(x0) at (368, 127) -> across to y=x at (422, 127) -> up to F at (422, 111) -> across to y=x at (446, 111) -> (446, 102) -> (458, 102)
+  return (
+    <DiagramFrame
+      title="Change-of-Sign Root Location (Left) & Fixed-Point Iteration xₙ₊₁ = F(xₙ) (Right)"
+      caption="Left: If f(x) is continuous on [a, b] and f(a), f(b) have opposite signs, at least one root α lies in (a, b). Right: Each vertical jump evaluates xₙ₊₁ = F(xₙ) and each horizontal step reflects onto y = x; steps spiral or step into α when |F'(α)| < 1."
+    >
+      <svg
+        viewBox="0 0 600 225"
+        className="w-full h-auto"
+        role="img"
+        aria-label="Sign change curve crossing axis between a and b alongside a fixed-point staircase diagram converging to y equals x"
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" className="fill-current opacity-65" />
+          </marker>
+        </defs>
+
+        {/* Left panel */}
+        <text x="148" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Sign Change + Continuity on [a, b]
+        </text>
+        <line x1="34" y1="126" x2="266" y2="126" className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <text x="270" y="129" className="fill-current opacity-70 text-[9px] font-semibold">x</text>
+
+        <path d={signCurve} fill="none" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.5" />
+
+        {/* a at x=76 -> f(a) < 0; b at x=214 -> f(b) > 0 */}
+        <line x1="76" y1="126" x2="76" y2="174" className="stroke-[#DC2626] dark:stroke-[#FF6961]" strokeWidth="1.5" strokeDasharray="3 2" />
+        <circle cx="76" cy="174" r="3.8" className="fill-[#DC2626] dark:fill-[#FF6961]" />
+        <text x="76" y="118" textAnchor="middle" className="fill-current text-[9px] font-bold">a</text>
+        <text x="76" y="190" textAnchor="middle" className="fill-[#DC2626] dark:fill-[#FF6961] text-[8.8px] font-bold">f(a) &lt; 0</text>
+
+        <line x1="214" y1="126" x2="214" y2="78" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="1.5" strokeDasharray="3 2" />
+        <circle cx="214" cy="78" r="3.8" className="fill-[#248A3D] dark:fill-[#30D158]" />
+        <text x="214" y="139" textAnchor="middle" className="fill-current text-[9px] font-bold">b</text>
+        <text x="214" y="70" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[8.8px] font-bold">f(b) &gt; 0</text>
+
+        {/* Root alpha around t=0.361 -> x=121 */}
+        <circle cx="121" cy="126" r="4.2" className="fill-[#D97706] dark:fill-[#FFD60A]" />
+        <text x="124" y="141" className="fill-[#D97706] dark:fill-[#FFD60A] text-[9.5px] font-bold">α (root)</text>
+        <text x="148" y="212" textAnchor="middle" className="fill-current opacity-80 text-[8.6px]">
+          Must state BOTH values, sign change &amp; continuity
+        </text>
+
+        <line x1="296" y1="16" x2="296" y2="212" className="stroke-current opacity-15" strokeWidth="1" />
+
+        {/* Right panel: Staircase convergence */}
+        <text x="450" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Staircase Convergence: xₙ₊₁ = F(xₙ)
+        </text>
+        <line x1="324" y1="178" x2="574" y2="178" className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <line x1="336" y1="190" x2="336" y2="30" className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+
+        {/* y = x line */}
+        <line x1="336" y1="178" x2="554" y2="42" className="stroke-current opacity-55" strokeWidth="1.6" />
+        <text x="556" y="42" className="fill-current opacity-75 text-[9px] font-semibold">y = x</text>
+
+        {/* y = F(x) shallow curve */}
+        <path d="M336,138 Q440,108 558,84" fill="none" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.4" />
+        <text x="540" y="76" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9px] font-bold">y = F(x)</text>
+
+        {/* Root at (454, 104) */}
+        <polyline
+          points="360,178 360,130 412,130 412,115 437,115 437,108 448,108 448,104"
+          fill="none"
+          className="stroke-[#248A3D] dark:stroke-[#30D158]"
+          strokeWidth="1.8"
+        />
+        <circle cx="454" cy="104" r="4" className="fill-[#D97706] dark:fill-[#FFD60A]" />
+        <line x1="454" y1="104" x2="454" y2="178" className="stroke-[#D97706] dark:stroke-[#FFD60A] opacity-60" strokeWidth="1.1" strokeDasharray="3 2" />
+
+        <text x="360" y="191" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[8.5px] font-bold">x₀</text>
+        <text x="412" y="191" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[8.5px] font-bold">x₁</text>
+        <text x="437" y="191" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[8.5px] font-bold">x₂</text>
+        <text x="456" y="191" textAnchor="middle" className="fill-[#D97706] dark:fill-[#FFD60A] text-[9px] font-bold">α</text>
+        <text x="450" y="212" textAnchor="middle" className="fill-current opacity-80 text-[8.6px]">
+          Keep 2 extra d.p. at each step; some rearrangements diverge
+        </text>
+      </svg>
+    </DiagramFrame>
+  );
+}
+
+/** 3.7 Vectors: 3D Line r = a + tb, Foot of Perpendicular & Intersecting vs Skew */
+function A2Vectors3dDiagram() {
+  const uid = useId().replace(/:/g, '');
+  const arrowId = `a2-vec-arr-${uid}`;
+
+  return (
+    <DiagramFrame
+      title="Vector Line r = a + tb & Foot of Perpendicular F (Left) and Intersecting vs Skew Lines (Right)"
+      caption="Left: To find the foot F from point P onto r = a + tb, write PF = OF − OP in terms of t and solve PF · b = 0. Right: Two non-parallel 3D lines intersect only if all three coordinate equations share the exact same (λ, μ); otherwise they are skew."
+    >
+      <svg
+        viewBox="0 0 600 225"
+        className="w-full h-auto"
+        role="img"
+        aria-label="Vector line with position vector a, direction vector b, foot of perpendicular F from P, and intersecting versus skew 3D lines"
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" className="fill-current opacity-70" />
+          </marker>
+        </defs>
+
+        {/* Left panel: Line + Foot of perpendicular */}
+        <text x="148" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Line r = a + tb &amp; Foot of Perpendicular F
+        </text>
+
+        {/* Line from (46, 152) to (264, 72) */}
+        <line x1="46" y1="152" x2="264" y2="72" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.4" />
+        {/* Origin O at (62, 188), A at (104, 130.7), F at (186, 100.6), P at (154, 48) */}
+        <circle cx="62" cy="188" r="3.5" className="fill-current" />
+        <text x="50" y="192" className="fill-current text-[9.5px] font-bold">O</text>
+
+        <line x1="62" y1="188" x2="101" y2="134" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="1.8" markerEnd={`url(#${arrowId})`} />
+        <text x="72" y="160" className="fill-[#248A3D] dark:fill-[#30D158] text-[9.5px] font-bold">a</text>
+
+        {/* Direction vector arrow b along line */}
+        <line x1="112" y1="127.8" x2="162" y2="109.4" className="stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="2.4" markerEnd={`url(#${arrowId})`} />
+        <text x="142" y="131" className="fill-[#D97706] dark:fill-[#FFD60A] text-[9.5px] font-bold">tb</text>
+
+        {/* Point P and perp PF */}
+        <circle cx="154" cy="48" r="3.8" className="fill-[#DC2626] dark:fill-[#FF6961]" />
+        <text x="162" y="47" className="fill-[#DC2626] dark:fill-[#FF6961] text-[9.5px] font-bold">P</text>
+        <line x1="154" y1="48" x2="186" y2="100.6" className="stroke-[#DC2626] dark:stroke-[#FF6961]" strokeWidth="1.8" strokeDasharray="4 2" />
+        <circle cx="186" cy="100.6" r="3.8" className="fill-[#0071E3] dark:fill-[#0A84FF]" />
+        <text x="195" y="109" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9.5px] font-bold">F</text>
+
+        {/* Right angle box at F */}
+        <polyline points="180,91 171,95 177,104" fill="none" className="stroke-current opacity-65" strokeWidth="1.2" />
+
+        <text x="148" y="210" textAnchor="middle" className="fill-current opacity-85 text-[8.8px] font-semibold">
+          At foot F: PF · b = 0 (angle 90°) · cos θ = |b₁ · b₂| / (|b₁||b₂|)
+        </text>
+
+        <line x1="296" y1="16" x2="296" y2="212" className="stroke-current opacity-15" strokeWidth="1" />
+
+        {/* Right panel: Intersecting vs Skew */}
+        <text x="450" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Non-Parallel 3D Lines: Intersecting vs Skew
+        </text>
+
+        {/* Top sub-box: Intersecting */}
+        <line x1="340" y1="92" x2="544" y2="48" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.2" />
+        <line x1="364" y1="44" x2="520" y2="96" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="2.2" />
+        <circle cx="442" cy="70" r="4.2" className="fill-[#D97706] dark:fill-[#FFD60A]" />
+        <text x="442" y="109" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[8.8px] font-bold">
+          Intersecting: same (λ, μ) satisfies ALL 3 components
+        </text>
+
+        {/* Bottom sub-box: Skew (bridge gap) */}
+        <line x1="340" y1="176" x2="544" y2="132" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.2" />
+        <line x1="364" y1="128" x2="430" y2="150" className="stroke-[#7C3AED] dark:stroke-[#BF5AF2]" strokeWidth="2.2" />
+        <line x1="454" y1="158" x2="520" y2="180" className="stroke-[#7C3AED] dark:stroke-[#BF5AF2]" strokeWidth="2.2" />
+        <text x="442" y="198" textAnchor="middle" className="fill-[#7C3AED] dark:fill-[#BF5AF2] text-[8.8px] font-bold">
+          Skew: b₁ ≠ kb₂ AND (λ, μ) fails the 3rd equation
+        </text>
+      </svg>
+    </DiagramFrame>
+  );
+}
+
+/** 3.9 Complex Numbers: Polar Form r e^(iθ) & Argand Loci */
+function A2ArgandLociDiagram() {
+  const uid = useId().replace(/:/g, '');
+  const arrowId = `a2-arg-arr-${uid}`;
+
+  return (
+    <DiagramFrame
+      title="Modulus–Argument Polar Form (Left) & Three Core Argand Loci (Right)"
+      caption="Left: z = x + iy = r(cos θ + i sin θ) ≡ re^(iθ) with principal argument θ ∈ (−π, π]; conjugate z* reflects across the Re axis. Right: Circle |z − a| = r, perpendicular bisector |z − a| = |z − b|, and open-vertex half-line arg(z − a) = α."
+    >
+      <svg
+        viewBox="0 0 600 228"
+        className="w-full h-auto"
+        role="img"
+        aria-label="Argand diagram showing modulus r and argument theta alongside circle, perpendicular bisector, and half-line loci"
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" className="fill-current opacity-65" />
+          </marker>
+        </defs>
+
+        {/* Left: z and z* */}
+        <text x="148" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Polar Form z = re^(iθ) &amp; Conjugate z*
+        </text>
+        <line x1="34" y1="114" x2="266" y2="114" className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <line x1="108" y1="196" x2="108" y2="30" className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <text x="270" y="117" className="fill-current opacity-75 text-[8.8px] font-semibold">Re</text>
+        <text x="113" y="34" className="fill-current opacity-75 text-[8.8px] font-semibold">Im</text>
+
+        {/* z at (204, 54), z* at (204, 174) */}
+        <line x1="108" y1="114" x2="201" y2="56" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.2" markerEnd={`url(#${arrowId})`} />
+        <line x1="108" y1="114" x2="201" y2="172" className="stroke-[#7C3AED] dark:stroke-[#BF5AF2]" strokeWidth="1.8" strokeDasharray="4 2" markerEnd={`url(#${arrowId})`} />
+        <line x1="204" y1="54" x2="204" y2="174" className="stroke-current opacity-30" strokeWidth="1.1" strokeDasharray="3 2" />
+
+        <path d="M138,114 A30,30 0 0,0 133,98" fill="none" className="stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="1.8" />
+        <text x="144" y="106" className="fill-[#D97706] dark:fill-[#FFD60A] text-[9.5px] font-bold">θ</text>
+        <text x="144" y="76" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9.5px] font-bold">r = |z|</text>
+
+        <text x="210" y="54" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9.5px] font-bold">z = x + iy</text>
+        <text x="210" y="177" className="fill-[#7C3AED] dark:fill-[#BF5AF2] text-[9.5px] font-bold">z* = x − iy</text>
+        <text x="148" y="214" textAnchor="middle" className="fill-current opacity-80 text-[8.6px]">
+          Quadrant check: in Q2, arg(−x + iy) = π − α
+        </text>
+
+        <line x1="296" y1="16" x2="296" y2="214" className="stroke-current opacity-15" strokeWidth="1" />
+
+        {/* Right: 3 loci in Argand diagram */}
+        <text x="450" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Standard Loci on the Argand Diagram
+        </text>
+        <line x1="316" y1="148" x2="580" y2="148" className="stroke-current opacity-55" strokeWidth="1.1" markerEnd={`url(#${arrowId})`} />
+        <line x1="342" y1="192" x2="342" y2="34" className="stroke-current opacity-55" strokeWidth="1.1" markerEnd={`url(#${arrowId})`} />
+        <text x="583" y="151" className="fill-current opacity-70 text-[8.5px]">Re</text>
+        <text x="346" y="36" className="fill-current opacity-70 text-[8.5px]">Im</text>
+
+        {/* 1. Circle |z - a| <= r at (390, 92) r=34 */}
+        <circle cx="390" cy="92" r="34" className="fill-[#0071E3]/14 dark:fill-[#0A84FF]/20 stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2" />
+        <circle cx="390" cy="92" r="3" className="fill-[#0071E3] dark:fill-[#0A84FF]" />
+        <text x="394" y="88" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[8.5px] font-bold">a</text>
+        <text x="390" y="138" textAnchor="middle" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[8.5px] font-bold">|z − a| ≤ r</text>
+
+        {/* 2. Perp bisector |z - a| = |z - b| */}
+        <circle cx="478" cy="116" r="3" className="fill-current opacity-70" />
+        <circle cx="526" cy="72" r="3" className="fill-current opacity-70" />
+        <line x1="478" y1="116" x2="526" y2="72" className="stroke-current opacity-35" strokeWidth="1.1" strokeDasharray="3 2" />
+        <line x1="466" y1="54" x2="540" y2="134" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="2.1" />
+        <text x="472" y="128" className="fill-current opacity-75 text-[8.2px] font-semibold">a</text>
+        <text x="532" y="72" className="fill-current opacity-75 text-[8.2px] font-semibold">b</text>
+        <text x="514" y="48" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[8.5px] font-bold">|z − a| = |z − b|</text>
+
+        {/* 3. Half-line arg(z - c) = alpha starting at (448, 174) going up-right */}
+        <line x1="448" y1="174" x2="508" y2="174" className="stroke-current opacity-40" strokeWidth="1" strokeDasharray="3 2" />
+        <line x1="451" y1="172" x2="554" y2="112" className="stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="2.2" markerEnd={`url(#${arrowId})`} />
+        <circle cx="448" cy="174" r="3.6" className="fill-[#FAFAFC] dark:fill-zinc-950 stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="2" />
+        <text x="448" y="188" textAnchor="middle" className="fill-[#D97706] dark:fill-[#FFD60A] text-[8.5px] font-bold">c (open)</text>
+        <text x="536" y="160" textAnchor="middle" className="fill-[#D97706] dark:fill-[#FFD60A] text-[8.5px] font-bold">arg(z − c) = α</text>
+
+        <text x="450" y="214" textAnchor="middle" className="fill-current opacity-80 text-[8.6px]">
+          Half-line starts strictly at c (do NOT extend backwards)
+        </text>
+      </svg>
+    </DiagramFrame>
+  );
+}
+
+/** 4.1 Forces & Equilibrium: Inclined Plane Resolution & Limiting Friction */
+function A2InclinedFrictionDiagram() {
+  const uid = useId().replace(/:/g, '');
+  const arrowId = `a2-inc-arr-${uid}`;
+
+  // Slope from (70, 184) up-right to (310, 64) -> angle = atan(120/240) = 26.565 deg
+  // Particle at (190, 114) slightly above slope (normal offset ~10px)
+  // Unit along slope up-right: (0.8944, -0.4472); unit normal up-left: (-0.4472, -0.8944)
+  // Centre of block on slope: (190, 124) -> offset along normal by 12px -> (184.6, 113.3)
+  return (
+    <DiagramFrame
+      title="Resolving Coplanar Forces on a Rough Inclined Plane (g = 10 m s⁻²)"
+      caption="Resolve parallel and perpendicular to the plane: R = mg cos θ (+ any external component), while the weight component down the slope is mg sin θ. Friction F ≤ μR ALWAYS opposes the tendency of motion (F = μR when about to slip)."
+    >
+      <svg
+        viewBox="0 0 600 225"
+        className="w-full h-auto"
+        role="img"
+        aria-label="Free-body force diagram on a rough inclined plane showing weight resolved into mg sin theta and mg cos theta, normal reaction R, and friction F"
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" className="fill-current opacity-85" />
+          </marker>
+        </defs>
+
+        {/* Ground & Ramp */}
+        <line x1="48" y1="184" x2="344" y2="184" className="stroke-current opacity-55" strokeWidth="1.5" />
+        <line x1="70" y1="184" x2="310" y2="64" className="stroke-current opacity-80" strokeWidth="2.4" />
+        <line x1="310" y1="64" x2="310" y2="184" className="stroke-current opacity-25" strokeWidth="1.2" strokeDasharray="3 3" />
+
+        {/* Angle theta */}
+        <path d="M116,184 A46,46 0 0,0 111,164" fill="none" className="stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="1.8" />
+        <text x="122" y="177" className="fill-[#D97706] dark:fill-[#FFD60A] text-[10px] font-bold">θ</text>
+
+        {/* Tilted particle block */}
+        <g transform="translate(184, 114) rotate(-26.57)">
+          <rect x="-15" y="-10" width="30" height="20" rx="3" className="fill-[#0071E3]/15 dark:fill-[#0A84FF]/22 stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2" />
+        </g>
+
+        {/* Normal Reaction R */}
+        <line x1="184" y1="114" x2="152" y2="50" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="2.2" markerEnd={`url(#${arrowId})`} />
+        <text x="148" y="42" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[10.5px] font-bold">R</text>
+
+        {/* Applied pull / Friction up slope */}
+        <line x1="184" y1="114" x2="256" y2="78" className="stroke-[#7C3AED] dark:stroke-[#BF5AF2]" strokeWidth="2.2" markerEnd={`url(#${arrowId})`} />
+        <text x="256" y="70" className="fill-[#7C3AED] dark:fill-[#BF5AF2] text-[9.5px] font-bold">F (≤ μR)</text>
+
+        {/* Weight mg vertically down */}
+        <line x1="184" y1="114" x2="184" y2="196" className="stroke-[#DC2626] dark:stroke-[#FF6961]" strokeWidth="2.2" markerEnd={`url(#${arrowId})`} />
+        <text x="184" y="210" textAnchor="middle" className="fill-[#DC2626] dark:fill-[#FF6961] text-[10px] font-bold">W = mg</text>
+
+        {/* Weight components dashed */}
+        <line x1="184" y1="114" x2="217" y2="178" className="stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="1.7" strokeDasharray="4 2" markerEnd={`url(#${arrowId})`} />
+        <line x1="217" y1="178" x2="184" y2="196" className="stroke-[#D97706] dark:stroke-[#FFD60A] opacity-75" strokeWidth="1.5" strokeDasharray="3 2" />
+        <text x="228" y="172" className="fill-[#D97706] dark:fill-[#FFD60A] text-[9px] font-bold">mg cos θ</text>
+        <text x="218" y="198" className="fill-[#D97706] dark:fill-[#FFD60A] text-[9px] font-bold">mg sin θ</text>
+
+        {/* Summary card on right */}
+        <rect x="356" y="34" width="224" height="156" rx="12" className="fill-black/[0.03] dark:fill-white/[0.04] stroke-current opacity-15" strokeWidth="1.2" />
+        <text x="468" y="56" textAnchor="middle" className="fill-current text-[10.5px] font-bold">Equilibrium Checklist</text>
+        <text x="372" y="80" className="fill-[#248A3D] dark:fill-[#30D158] text-[9.2px] font-semibold">1. ⊥ plane: R = mg cos θ</text>
+        <text x="372" y="102" className="fill-[#7C3AED] dark:fill-[#BF5AF2] text-[9.2px] font-semibold">2. ∥ plane: ΣF = 0 (or ma)</text>
+        <text x="372" y="124" className="fill-[#D97706] dark:fill-[#FFD60A] text-[9.2px] font-semibold">3. About to slip: F = μR</text>
+        <text x="372" y="146" className="fill-[#DC2626] dark:fill-[#FF6961] text-[9.2px] font-semibold">4. Always use g = 10 m s⁻²</text>
+        <text x="372" y="170" className="fill-current opacity-75 text-[8.5px]">Reverse F if tendency reverses!</text>
+      </svg>
+    </DiagramFrame>
+  );
+}
+
+/** 4.2 & 4.3 Kinematics v-t Graph (Displacement vs Distance) + 1D Momentum Collision */
+function A2KinematicsMomentumDiagram() {
+  const uid = useId().replace(/:/g, '');
+  const arrowId = `a2-kin-arr-${uid}`;
+
+  return (
+    <DiagramFrame
+      title="v–t Graph: Displacement vs Total Distance (Left) & 1D Conservation of Momentum (Right)"
+      caption="Left: Areas below the t-axis have negative displacement, so find t where v = 0 and integrate |v| piece-by-piece for distance. Right: For direct 1D impact, total momentum is conserved along a single chosen +ve direction."
+    >
+      <svg
+        viewBox="0 0 600 225"
+        className="w-full h-auto"
+        role="img"
+        aria-label="Velocity time graph showing positive and negative areas alongside before and after 1D momentum collision diagram"
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" className="fill-current opacity-75" />
+          </marker>
+        </defs>
+
+        {/* Left panel: v-t graph */}
+        <text x="148" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          v–t Graph: Split Distance at v = 0
+        </text>
+        <line x1="36" y1="118" x2="266" y2="118" className="stroke-current opacity-65" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <line x1="48" y1="184" x2="48" y2="34" className="stroke-current opacity-65" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <text x="270" y="121" className="fill-current opacity-70 text-[9px] font-semibold">t</text>
+        <text x="54" y="38" className="fill-current opacity-70 text-[9px] font-semibold">v</text>
+
+        {/* Positive triangle/trapezium A1: (48,60) -> (162,118) */}
+        <polygon points="48,118 48,60 162,118" className="fill-[#0071E3]/16 dark:fill-[#0A84FF]/22" />
+        {/* Negative triangle A2: (162,118) -> (234,154) -> (234,118) */}
+        <polygon points="162,118 234,154 234,118" className="fill-[#DC2626]/16 dark:fill-[#FF6961]/22" />
+
+        <line x1="48" y1="60" x2="234" y2="154" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.4" />
+        <circle cx="162" cy="118" r="3.6" className="fill-[#D97706] dark:fill-[#FFD60A]" />
+        <text x="84" y="102" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[10px] font-bold">+A₁</text>
+        <text x="208" y="135" className="fill-[#DC2626] dark:fill-[#FF6961] text-[10px] font-bold">−A₂</text>
+        <text x="164" y="109" className="fill-[#D97706] dark:fill-[#FFD60A] text-[8.8px] font-bold">v = 0</text>
+        <text x="148" y="200" textAnchor="middle" className="fill-current text-[8.8px] font-semibold">
+          Displacement = A₁ − A₂ · Distance = A₁ + A₂
+        </text>
+        <text x="148" y="214" textAnchor="middle" className="fill-current opacity-75 text-[8.4px]">
+          Slope = dv/dt = a · Area = ∫ v dt = Δs
+        </text>
+
+        <line x1="296" y1="16" x2="296" y2="214" className="stroke-current opacity-15" strokeWidth="1" />
+
+        {/* Right panel: Momentum */}
+        <text x="450" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          1D Direct Impact &amp; Coalescence
+        </text>
+
+        {/* Sign convention arrow */}
+        <line x1="330" y1="36" x2="386" y2="36" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="1.6" markerEnd={`url(#${arrowId})`} />
+        <text x="394" y="39" className="fill-[#248A3D] dark:fill-[#30D158] text-[8.8px] font-bold">+ve direction</text>
+
+        {/* Before */}
+        <text x="326" y="64" className="fill-current opacity-70 text-[8.8px] font-semibold">Before:</text>
+        <circle cx="378" cy="84" r="14" className="fill-[#0071E3]/15 dark:fill-[#0A84FF]/22 stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2" />
+        <text x="378" y="87" textAnchor="middle" className="fill-current text-[9px] font-bold">m₁</text>
+        <line x1="395" y1="84" x2="432" y2="84" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2" markerEnd={`url(#${arrowId})`} />
+        <text x="412" y="75" textAnchor="middle" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9px] font-bold">u₁</text>
+
+        <circle cx="514" cy="84" r="14" className="fill-[#D97706]/15 dark:fill-[#FFD60A]/22 stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="2" />
+        <text x="514" y="87" textAnchor="middle" className="fill-current text-[9px] font-bold">m₂</text>
+        <line x1="497" y1="84" x2="462" y2="84" className="stroke-[#DC2626] dark:stroke-[#FF6961]" strokeWidth="2" markerEnd={`url(#${arrowId})`} />
+        <text x="480" y="75" textAnchor="middle" className="fill-[#DC2626] dark:fill-[#FF6961] text-[9px] font-bold">−u₂</text>
+
+        {/* After (coalesced) */}
+        <text x="326" y="130" className="fill-current opacity-70 text-[8.8px] font-semibold">Coalesce:</text>
+        <circle cx="436" cy="148" r="14" className="fill-[#0071E3]/15 dark:fill-[#0A84FF]/22 stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2" />
+        <circle cx="464" cy="148" r="14" className="fill-[#D97706]/15 dark:fill-[#FFD60A]/22 stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="2" />
+        <text x="450" y="151" textAnchor="middle" className="fill-current text-[8.5px] font-bold">m₁+m₂</text>
+        <line x1="482" y1="148" x2="526" y2="148" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="2" markerEnd={`url(#${arrowId})`} />
+        <text x="504" y="139" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[9.5px] font-bold">v</text>
+
+        <text x="450" y="192" textAnchor="middle" className="fill-current text-[9px] font-semibold">
+          m₁u₁ + m₂(−u₂) = (m₁ + m₂)v
+        </text>
+        <text x="450" y="210" textAnchor="middle" className="fill-current opacity-75 text-[8.4px]">
+          No restitution e or impulse J tested in 9709 Paper 4
+        </text>
+      </svg>
+    </DiagramFrame>
+  );
+}
+
+/** 4.4 Newton's Laws: Connected Particles (Smooth Pulley & Car + Towbar) */
+function A2PulleyConnectedDiagram() {
+  const uid = useId().replace(/:/g, '');
+  const arrowId = `a2-pul-arr-${uid}`;
+
+  return (
+    <DiagramFrame
+      title="Connected Particles: Smooth Pulley (Left) & Car Towing a Trailer (Right)"
+      caption="Left: Light inextensible string + smooth pulley give equal acceleration a and equal tension T on both sides; write F = ma for EACH particle separately. Right: Use a separate F = ma equation for the trailer to find rope tension or towbar thrust T."
+    >
+      <svg
+        viewBox="0 0 600 225"
+        className="w-full h-auto"
+        role="img"
+        aria-label="Smooth pulley connected masses alongside a car towing a trailer with separate free body forces"
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" className="fill-current opacity-80" />
+          </marker>
+        </defs>
+
+        {/* Left panel: Smooth pulley */}
+        <text x="148" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Smooth Pulley (m₂ &gt; m₁)
+        </text>
+
+        {/* Support + Pulley */}
+        <line x1="148" y1="28" x2="148" y2="52" className="stroke-current opacity-55" strokeWidth="2.5" />
+        <circle cx="148" cy="54" r="16" className="fill-black/[0.04] dark:fill-white/[0.06] stroke-current opacity-75" strokeWidth="2" />
+        <circle cx="148" cy="54" r="2.5" className="fill-current" />
+
+        {/* Strings */}
+        <line x1="132" y1="54" x2="132" y2="128" className="stroke-current opacity-75" strokeWidth="1.6" />
+        <line x1="164" y1="54" x2="164" y2="146" className="stroke-current opacity-75" strokeWidth="1.6" />
+
+        {/* Mass m1 (left, goes up) */}
+        <rect x="118" y="128" width="28" height="24" rx="4" className="fill-[#0071E3]/15 dark:fill-[#0A84FF]/22 stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2" />
+        <text x="132" y="143" textAnchor="middle" className="fill-current text-[9.5px] font-bold">m₁</text>
+        <line x1="132" y1="128" x2="132" y2="92" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="2" markerEnd={`url(#${arrowId})`} />
+        <text x="122" y="102" textAnchor="end" className="fill-[#248A3D] dark:fill-[#30D158] text-[9.5px] font-bold">T</text>
+        <line x1="132" y1="152" x2="132" y2="184" className="stroke-[#DC2626] dark:stroke-[#FF6961]" strokeWidth="2" markerEnd={`url(#${arrowId})`} />
+        <text x="132" y="196" textAnchor="middle" className="fill-[#DC2626] dark:fill-[#FF6961] text-[9px] font-bold">m₁g</text>
+        <line x1="94" y1="146" x2="94" y2="120" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="1.8" markerEnd={`url(#${arrowId})`} />
+        <text x="86" y="136" textAnchor="end" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9px] font-bold">a</text>
+
+        {/* Mass m2 (right, goes down) */}
+        <rect x="150" y="146" width="28" height="24" rx="4" className="fill-[#D97706]/15 dark:fill-[#FFD60A]/22 stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="2" />
+        <text x="164" y="161" textAnchor="middle" className="fill-current text-[9.5px] font-bold">m₂</text>
+        <line x1="164" y1="146" x2="164" y2="110" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="2" markerEnd={`url(#${arrowId})`} />
+        <text x="174" y="120" className="fill-[#248A3D] dark:fill-[#30D158] text-[9.5px] font-bold">T</text>
+        <line x1="164" y1="170" x2="164" y2="202" className="stroke-[#DC2626] dark:stroke-[#FF6961]" strokeWidth="2" markerEnd={`url(#${arrowId})`} />
+        <text x="180" y="200" className="fill-[#DC2626] dark:fill-[#FF6961] text-[9px] font-bold">m₂g</text>
+        <line x1="202" y1="142" x2="202" y2="168" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="1.8" markerEnd={`url(#${arrowId})`} />
+        <text x="210" y="158" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9px] font-bold">a</text>
+
+        <text x="228" y="88" className="fill-current text-[8.8px] font-semibold">T − m₁g = m₁a</text>
+        <text x="228" y="106" className="fill-current text-[8.8px] font-semibold">m₂g − T = m₂a</text>
+
+        <line x1="306" y1="16" x2="306" y2="214" className="stroke-current opacity-15" strokeWidth="1" />
+
+        {/* Right panel: Car + Trailer */}
+        <text x="454" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Car &amp; Trailer (Towbar / Rope)
+        </text>
+        <line x1="322" y1="144" x2="584" y2="144" className="stroke-current opacity-40" strokeWidth="1.4" />
+
+        {/* Trailer */}
+        <rect x="348" y="104" width="58" height="36" rx="5" className="fill-[#D97706]/14 dark:fill-[#FFD60A]/20 stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="2" />
+        <text x="377" y="126" textAnchor="middle" className="fill-current text-[9.5px] font-bold">Trailer</text>
+        {/* Towbar */}
+        <line x1="406" y1="122" x2="454" y2="122" className="stroke-current opacity-75" strokeWidth="3" />
+        {/* Car */}
+        <rect x="454" y="98" width="74" height="42" rx="6" className="fill-[#0071E3]/14 dark:fill-[#0A84FF]/20 stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2" />
+        <text x="491" y="123" textAnchor="middle" className="fill-current text-[9.5px] font-bold">Car</text>
+
+        {/* Forces */}
+        <line x1="348" y1="122" x2="318" y2="122" className="stroke-[#DC2626] dark:stroke-[#FF6961]" strokeWidth="2" markerEnd={`url(#${arrowId})`} />
+        <text x="328" y="114" textAnchor="middle" className="fill-[#DC2626] dark:fill-[#FF6961] text-[8.8px] font-bold">R₂</text>
+
+        <line x1="408" y1="112" x2="432" y2="112" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="1.8" markerEnd={`url(#${arrowId})`} />
+        <line x1="452" y1="112" x2="428" y2="112" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="1.8" markerEnd={`url(#${arrowId})`} />
+        <text x="430" y="102" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[9px] font-bold">T ↔ T</text>
+
+        <line x1="528" y1="122" x2="574" y2="122" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.2" markerEnd={`url(#${arrowId})`} />
+        <text x="556" y="112" textAnchor="middle" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9.2px] font-bold">Drive D</text>
+
+        <text x="454" y="176" textAnchor="middle" className="fill-current text-[8.8px] font-semibold">
+          Whole system: D − R₁ − R₂ = (m₁ + m₂)a
+        </text>
+        <text x="454" y="194" textAnchor="middle" className="fill-current opacity-80 text-[8.5px]">
+          Trailer alone: T − R₂ = m₂a (or negative T = thrust if braking)
+        </text>
+      </svg>
+    </DiagramFrame>
+  );
+}
+
+/** 4.5 Energy, Work & Power: Work-Energy Principle on Slope + Car Power P = Fv */
+function A2WorkEnergyDiagram() {
+  const uid = useId().replace(/:/g, '');
+  const arrowId = `a2-we-arr-${uid}`;
+
+  return (
+    <DiagramFrame
+      title="Work–Energy Principle on a Slope (Left) & Power–Force–Velocity P = Fv (Right)"
+      caption="Left: Always use vertical height gain Δh = d sin θ inside ΔGPE = mg Δh, never slope distance d. Right: For a vehicle moving up a hill at speed v, driving force is F = P / v, and at maximum speed a = 0 so F = R + mg sin θ."
+    >
+      <svg
+        viewBox="0 0 600 225"
+        className="w-full h-auto"
+        role="img"
+        aria-label="Work energy principle on an inclined slope showing vertical height d sin theta alongside car power force P over v"
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" className="fill-current opacity-80" />
+          </marker>
+        </defs>
+
+        {/* Left panel */}
+        <text x="148" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Work–Energy on Curved/Inclined Path
+        </text>
+        <line x1="44" y1="168" x2="278" y2="168" className="stroke-current opacity-50" strokeWidth="1.2" />
+        <line x1="56" y1="168" x2="254" y2="68" className="stroke-current opacity-75" strokeWidth="2.2" />
+        <line x1="254" y1="68" x2="254" y2="168" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="1.8" strokeDasharray="4 2" />
+
+        <text x="146" y="108" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9.5px] font-bold">d</text>
+        <text x="260" y="122" className="fill-[#248A3D] dark:fill-[#30D158] text-[9.2px] font-bold">Δh = d sin θ</text>
+        <text x="102" y="160" className="fill-[#D97706] dark:fill-[#FFD60A] text-[9.5px] font-bold">θ</text>
+
+        <circle cx="78" cy="151" r="7" className="fill-[#0071E3]/25 dark:fill-[#0A84FF]/30 stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="1.8" />
+        <circle cx="236" cy="71" r="7" className="fill-[#248A3D]/25 dark:fill-[#30D158]/30 stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="1.8" />
+
+        <text x="148" y="192" textAnchor="middle" className="fill-current text-[8.8px] font-semibold">
+          WD(Driving) = ΔKE + ΔGPE + WD(Friction)
+        </text>
+        <text x="148" y="208" textAnchor="middle" className="fill-current opacity-75 text-[8.4px]">
+          Smooth curve: ΔKE + ΔGPE = 0 (½mv² − ½mu² = −mgΔh)
+        </text>
+
+        <line x1="296" y1="16" x2="296" y2="214" className="stroke-current opacity-15" strokeWidth="1" />
+
+        {/* Right panel: Car power */}
+        <text x="452" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Power P = Fv on a Hill
+        </text>
+        <line x1="336" y1="168" x2="554" y2="58" className="stroke-current opacity-65" strokeWidth="2.2" />
+        <g transform="translate(446, 102) rotate(-26.8)">
+          <rect x="-24" y="-12" width="48" height="22" rx="4" className="fill-[#0071E3]/15 dark:fill-[#0A84FF]/22 stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2" />
+          <text x="0" y="3" textAnchor="middle" className="fill-current text-[8.8px] font-bold">v</text>
+        </g>
+
+        <line x1="468" y1="90" x2="514" y2="67" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="2.2" markerEnd={`url(#${arrowId})`} />
+        <text x="510" y="57" className="fill-[#248A3D] dark:fill-[#30D158] text-[9.5px] font-bold">F = P / v</text>
+
+        <line x1="422" y1="114" x2="380" y2="135" className="stroke-[#DC2626] dark:stroke-[#FF6961]" strokeWidth="2" markerEnd={`url(#${arrowId})`} />
+        <text x="366" y="128" textAnchor="end" className="fill-[#DC2626] dark:fill-[#FF6961] text-[8.8px] font-bold">R + mg sin θ</text>
+
+        <text x="452" y="190" textAnchor="middle" className="fill-current text-[9px] font-semibold">
+          P/v − R − mg sin θ = ma
+        </text>
+        <text x="452" y="208" textAnchor="middle" className="fill-current opacity-75 text-[8.4px]">
+          At max speed: a = 0 ⇒ v_max = P / (R + mg sin θ)
+        </text>
+      </svg>
+    </DiagramFrame>
+  );
+}
+
+/** 6.1 Poisson Distribution & Binomial / Normal Approximations */
+function A2PoissonApproxDiagram() {
+  const uid = useId().replace(/:/g, '');
+  const arrowId = `a2-po-arr-${uid}`;
+
+  // Left: Po(3.2) bar heights proportional to e^-3.2 * 3.2^r / r!
+  const probs = [0.041, 0.130, 0.209, 0.223, 0.178, 0.114, 0.061, 0.028];
+  const base = 166;
+
+  return (
+    <DiagramFrame
+      title="Poisson Distribution Po(λ) (Left) & 9709 Approximation Roadmap (Right)"
+      caption="Left: Discrete bars for X ~ Po(λ) with mean = variance = λ. Right: Use Po(np) to approximate B(n, p) when n > 50 and np < 5; use N(λ, λ) with ±0.5 continuity correction to approximate Po(λ) when λ > 15."
+    >
+      <svg
+        viewBox="0 0 600 225"
+        className="w-full h-auto"
+        role="img"
+        aria-label="Poisson discrete probability bar chart alongside approximation thresholds for binomial and normal distributions"
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" className="fill-current opacity-70" />
+          </marker>
+        </defs>
+
+        {/* Left panel */}
+        <text x="148" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Discrete Poisson Bars (e.g. λ = 3.2)
+        </text>
+        <line x1="36" y1={base} x2="274" y2={base} className="stroke-current opacity-65" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <line x1="42" y1={base} x2="42" y2="38" className="stroke-current opacity-65" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+
+        {probs.map((p, r) => {
+          const h = p * 460;
+          const bx = 54 + r * 26;
+          return (
+            <g key={r}>
+              <rect
+                x={bx}
+                y={base - h}
+                width="18"
+                height={h}
+                rx="2"
+                className="fill-[#0071E3]/22 dark:fill-[#0A84FF]/28 stroke-[#0071E3] dark:stroke-[#0A84FF]"
+                strokeWidth="1.4"
+              />
+              <text x={bx + 9} y={base + 14} textAnchor="middle" className="fill-current text-[8.8px] font-semibold">{r}</text>
+            </g>
+          );
+        })}
+
+        <text x="156" y="48" textAnchor="middle" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9.5px] font-bold">
+          E(X) = Var(X) = λ
+        </text>
+        <text x="148" y="206" textAnchor="middle" className="fill-current opacity-80 text-[8.6px]">
+          Independent Poissons: X + Y ~ Po(λ₁ + λ₂)
+        </text>
+
+        <line x1="296" y1="16" x2="296" y2="214" className="stroke-current opacity-15" strokeWidth="1" />
+
+        {/* Right panel: Approximation flow */}
+        <text x="450" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Distribution Approximations (Paper 6)
+        </text>
+
+        {/* Box 1: Binomial -> Poisson */}
+        <rect x="322" y="38" width="256" height="68" rx="10" className="fill-[#248A3D]/8 dark:fill-[#30D158]/12 stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="1.5" />
+        <text x="450" y="57" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[10px] font-bold">
+          B(n, p) → Po(np)
+        </text>
+        <text x="450" y="75" textAnchor="middle" className="fill-current text-[9px] font-semibold">
+          Condition: n &gt; 50 and np &lt; 5 (approx.)
+        </text>
+        <text x="450" y="92" textAnchor="middle" className="fill-current opacity-75 text-[8.3px]">
+          Discrete → Discrete (NO continuity correction)
+        </text>
+
+        {/* Box 2: Poisson -> Normal */}
+        <rect x="322" y="122" width="256" height="74" rx="10" className="fill-[#D97706]/8 dark:fill-[#FFD60A]/12 stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="1.5" />
+        <text x="450" y="141" textAnchor="middle" className="fill-[#D97706] dark:fill-[#FFD60A] text-[10px] font-bold">
+          Po(λ) → N(λ, λ)
+        </text>
+        <text x="450" y="159" textAnchor="middle" className="fill-current text-[9px] font-semibold">
+          Condition: λ &gt; 15 (approx.), σ = √λ
+        </text>
+        <text x="450" y="177" textAnchor="middle" className="fill-current opacity-80 text-[8.3px]">
+          Discrete → Continuous: MUST apply ±0.5 correction
+        </text>
+      </svg>
+    </DiagramFrame>
+  );
+}
+
+/** 6.3 Continuous Random Variable PDF: Total Area = 1 & Median / Percentile Split */
+function A2ContinuousPdfDiagram() {
+  const uid = useId().replace(/:/g, '');
+  const arrowId = `a2-pdf-arr-${uid}`;
+
+  // PDF on [0, 3]: f(x) = (4/9) x (3 - x) or simple parabola peaking at x = 1.5 -> screen x = 60..240, base y = 166
+  // Better: asymmetric PDF f(x) = 3x²/8 on [0, 2]: median m = 2^(2/3) ≈ 1.587
+  // x in [0, 2] -> sx = 64 + x * 140 (width 280 -> 64 to 344), peak f(2) = 1.5 -> sy = 166 - f*72
+  const pdfCurve = samplePath(0, 2, 40, (x) => [64 + x * 140, 166 - ((3 * x * x) / 8) * 72]);
+  const medX = Math.cbrt(4); // 1.5874
+  const medArea = `${samplePath(0, medX, 32, (x) => [64 + x * 140, 166 - ((3 * x * x) / 8) * 72])} L${(64 + medX * 140).toFixed(1)},166 L64,166 Z`;
+  const upperArea = `${samplePath(medX, 2, 16, (x) => [64 + x * 140, 166 - ((3 * x * x) / 8) * 72])} L344,166 L${(64 + medX * 140).toFixed(1)},166 Z`;
+
+  return (
+    <DiagramFrame
+      title="Probability Density Function f(x): Total Area = 1 & Median / Percentile Split"
+      caption="Left: f(x) ≥ 0 everywhere and the total area ∫ f(x) dx = 1. The median m splits the area into two halves of 0.5 (no formal CDF F(x) needed—integrate f(x) directly from the lower endpoint to m)."
+    >
+      <svg
+        viewBox="0 0 600 222"
+        className="w-full h-auto"
+        role="img"
+        aria-label="Continuous probability density curve shaded into left and right halves of area 0.5 at median m"
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" className="fill-current opacity-65" />
+          </marker>
+        </defs>
+
+        <text x="200" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Single-Interval PDF f(x) on [a, b]
+        </text>
+        <line x1="42" y1="166" x2="366" y2="166" className="stroke-current opacity-65" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <line x1="64" y1="184" x2="64" y2="34" className="stroke-current opacity-65" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <text x="370" y="169" className="fill-current opacity-70 text-[9px] font-semibold">x</text>
+        <text x="70" y="38" className="fill-current opacity-70 text-[9px] font-semibold">f(x)</text>
+
+        <path d={medArea} className="fill-[#0071E3]/18 dark:fill-[#0A84FF]/24" />
+        <path d={upperArea} className="fill-[#248A3D]/18 dark:fill-[#30D158]/24" />
+        <path d={pdfCurve} fill="none" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.5" />
+        <line x1="344" y1="58" x2="344" y2="166" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="1.8" />
+        <line x1={64 + medX * 140} y1="98" x2={64 + medX * 140} y2="166" className="stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="2" strokeDasharray="4 2" />
+
+        <text x="64" y="180" textAnchor="middle" className="fill-current text-[9px] font-bold">a</text>
+        <text x={64 + medX * 140} y="180" textAnchor="middle" className="fill-[#D97706] dark:fill-[#FFD60A] text-[9.5px] font-bold">m</text>
+        <text x="344" y="180" textAnchor="middle" className="fill-current text-[9px] font-bold">b</text>
+
+        <text x="234" y="144" textAnchor="middle" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9.5px] font-bold">Area = 0.5</text>
+        <text x="315" y="144" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[9.5px] font-bold">0.5</text>
+        <text x="200" y="206" textAnchor="middle" className="fill-current opacity-80 text-[8.6px]">
+          For continuous X: P(X = c) = 0 so P(X ≤ c) = P(X &lt; c)
+        </text>
+
+        {/* Right key formulas card */}
+        <rect x="394" y="34" width="186" height="154" rx="12" className="fill-black/[0.03] dark:fill-white/[0.04] stroke-current opacity-15" strokeWidth="1.2" />
+        <text x="487" y="56" textAnchor="middle" className="fill-current text-[10px] font-bold">PDF Integrals</text>
+        <text x="408" y="80" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9px] font-semibold">1. ∫ₐᵇ f(x) dx = 1 (finds k)</text>
+        <text x="408" y="102" className="fill-[#D97706] dark:fill-[#FFD60A] text-[9px] font-semibold">2. pᵗʰ %ile: ∫ₐᵖ f(x) dx = p/100</text>
+        <text x="408" y="124" className="fill-[#248A3D] dark:fill-[#30D158] text-[9px] font-semibold">3. E(X) = ∫ₐᵇ x f(x) dx</text>
+        <text x="408" y="146" className="fill-[#7C3AED] dark:fill-[#BF5AF2] text-[9px] font-semibold">4. Var(X) = ∫ x²f(x) dx − μ²</text>
+        <text x="408" y="170" className="fill-current opacity-75 text-[8.4px]">Infinite domains use lim → ∞</text>
+      </svg>
+    </DiagramFrame>
+  );
+}
+
+/** 6.4 Sampling & Estimation: Distribution of Sample Mean X̄ & Confidence Interval */
+function A2CltCiDiagram() {
+  const uid = useId().replace(/:/g, '');
+  const arrowId = `a2-clt-arr-${uid}`;
+
+  // Left: Wide parent vs narrow Xbar curve centered at 150, base 166
+  const popCurve = samplePath(-3.0, 3.0, 56, (z) => [150 + z * 40, 166 - normalPdf(z) * 52]);
+  const barCurve = samplePath(-2.2, 2.2, 56, (z) => [150 + z * 20, 166 - normalPdf(z) * 102]);
+
+  // Right: Confidence interval bar around xbar
+  return (
+    <DiagramFrame
+      title="Central Limit Theorem: Parent X vs Sample Mean X̄ (Left) & Confidence Interval (Right)"
+      caption="Left: Regardless of parent shape (for large n), X̄ ~ N(μ, σ²/n) has the SAME mean μ and a much narrower spread σ/√n. Right: A C% confidence interval x̄ ± z(σ/√n) captures μ in C% of repeated samples (wider C% → larger z → wider interval)."
+    >
+      <svg
+        viewBox="0 0 600 222"
+        className="w-full h-auto"
+        role="img"
+        aria-label="Narrow sample mean normal curve compared to wider parent distribution alongside confidence interval x bar plus minus z sigma over root n"
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" className="fill-current opacity-65" />
+          </marker>
+        </defs>
+
+        {/* Left panel */}
+        <text x="150" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          CLT: Sample Mean Tightens by 1/√n
+        </text>
+        <line x1="28" y1="166" x2="274" y2="166" className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <line x1="150" y1="166" x2="150" y2="42" className="stroke-current opacity-35" strokeWidth="1.2" strokeDasharray="3 3" />
+
+        <path d={popCurve} fill="none" className="stroke-[#D97706] dark:stroke-[#FFD60A]" strokeWidth="2" strokeDasharray="4 2" />
+        <path d={barCurve} fill="none" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.5" />
+
+        <text x="150" y="182" textAnchor="middle" className="fill-current text-[9.5px] font-bold">μ</text>
+        <text x="230" y="128" className="fill-[#D97706] dark:fill-[#FFD60A] text-[8.8px] font-bold">X (sd = σ)</text>
+        <text x="192" y="72" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9px] font-bold">X̄ ~ N(μ, σ²/n)</text>
+        <text x="150" y="206" textAnchor="middle" className="fill-current opacity-80 text-[8.6px]">
+          Unbiased s² divides by (n − 1), NOT n!
+        </text>
+
+        <line x1="296" y1="16" x2="296" y2="212" className="stroke-current opacity-15" strokeWidth="1" />
+
+        {/* Right panel: CI diagram */}
+        <text x="450" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Confidence Interval Structure
+        </text>
+
+        <line x1="336" y1="98" x2="564" y2="98" className="stroke-current opacity-35" strokeWidth="1.2" />
+        <line x1="364" y1="84" x2="364" y2="112" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="2.2" />
+        <line x1="536" y1="84" x2="536" y2="112" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="2.2" />
+        <line x1="364" y1="98" x2="536" y2="98" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="3.2" />
+        <circle cx="450" cy="98" r="4.5" className="fill-[#0071E3] dark:fill-[#0A84FF]" />
+
+        <text x="450" y="80" textAnchor="middle" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[10px] font-bold">x̄ (or p̂)</text>
+        <text x="364" y="128" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[8.8px] font-bold">Lower</text>
+        <text x="536" y="128" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[8.8px] font-bold">Upper</text>
+        <text x="407" y="64" textAnchor="middle" className="fill-current opacity-75 text-[8.4px]">−z·SE</text>
+        <text x="493" y="64" textAnchor="middle" className="fill-current opacity-75 text-[8.4px]">+z·SE</text>
+
+        <rect x="326" y="142" width="248" height="64" rx="10" className="fill-black/[0.03] dark:fill-white/[0.04] stroke-current opacity-15" strokeWidth="1" />
+        <text x="450" y="160" textAnchor="middle" className="fill-current text-[8.8px] font-semibold">
+          90%: z = 1.645 · 95%: z = 1.960 · 99%: z = 2.576
+        </text>
+        <text x="450" y="177" textAnchor="middle" className="fill-current opacity-80 text-[8.5px]">
+          Mean CI: x̄ ± z(σ/√n) (or s/√n if σ unknown, n large)
+        </text>
+        <text x="450" y="193" textAnchor="middle" className="fill-current opacity-80 text-[8.5px]">
+          Prop CI: p̂ ± z√(p̂(1 − p̂)/n)
+        </text>
+      </svg>
+    </DiagramFrame>
+  );
+}
+
+/** 6.5 Hypothesis Tests: 1-Tailed vs 2-Tailed Rejection Regions & Type I / Type II Errors */
+function A2HypothesisTailsDiagram() {
+  const uid = useId().replace(/:/g, '');
+  const arrowId = `a2-hyp-arr-${uid}`;
+
+  // Left: 2-tail normal bell curve centered at 150, base 166
+  const cx = 150;
+  const sig = 34;
+  const base = 166;
+  const bell = samplePath(-3.1, 3.1, 60, (z) => [cx + z * sig, base - normalPdf(z) * 98]);
+  const leftTail = `${samplePath(-3.1, -1.96, 20, (z) => [cx + z * sig, base - normalPdf(z) * 98])} L${(cx - 1.96 * sig).toFixed(1)},${base} L${(cx - 3.1 * sig).toFixed(1)},${base} Z`;
+  const rightTail = `${samplePath(1.96, 3.1, 20, (z) => [cx + z * sig, base - normalPdf(z) * 98])} L${(cx + 3.1 * sig).toFixed(1)},${base} L${(cx + 1.96 * sig).toFixed(1)},${base} Z`;
+
+  // Right: Type I vs Type II overlapping H0 (centered at 410) and H1 (centered at 490), crit line at x = 456
+  const h0Bell = samplePath(-2.8, 2.8, 52, (z) => [410 + z * 30, base - normalPdf(z) * 92]);
+  const h1Bell = samplePath(-2.8, 2.8, 52, (z) => [494 + z * 30, base - normalPdf(z) * 92]);
+  const critX = 456;
+  const zCritH0 = (critX - 410) / 30; // +1.533
+  const zCritH1 = (critX - 494) / 30; // -1.267
+  const typeI = `${samplePath(zCritH0, 2.8, 20, (z) => [410 + z * 30, base - normalPdf(z) * 92])} L${(410 + 2.8 * 30).toFixed(1)},${base} L${critX},${base} Z`;
+  const typeII = `${samplePath(-2.8, zCritH1, 20, (z) => [494 + z * 30, base - normalPdf(z) * 92])} L${critX},${base} L${(494 - 2.8 * 30).toFixed(1)},${base} Z`;
+
+  return (
+    <DiagramFrame
+      title="Two-Tailed Rejection Regions (Left) & Type I (α) vs Type II (β) Errors (Right)"
+      caption="Left: A two-tailed test at level α puts α/2 in EACH tail (±1.96 for 5%). Right: Type I error rejects a TRUE H₀ (area under H₀ past critical line); Type II error fails to reject a FALSE H₀ (area under H₁ inside acceptance region)."
+    >
+      <svg
+        viewBox="0 0 600 225"
+        className="w-full h-auto"
+        role="img"
+        aria-label="Two-tailed hypothesis test critical regions alongside overlapping H0 and H1 curves illustrating Type I and Type II errors"
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" className="fill-current opacity-65" />
+          </marker>
+        </defs>
+
+        {/* Left panel */}
+        <text x="150" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          2-Tailed Critical Region (H₁: μ ≠ μ₀)
+        </text>
+        <path d={leftTail} className="fill-[#DC2626]/28 dark:fill-[#FF6961]/32" />
+        <path d={rightTail} className="fill-[#DC2626]/28 dark:fill-[#FF6961]/32" />
+        <line x1="30" y1={base} x2="274" y2={base} className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <path d={bell} fill="none" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.3" />
+        <line x1={cx - 1.96 * sig} y1="120" x2={cx - 1.96 * sig} y2={base} className="stroke-[#DC2626] dark:stroke-[#FF6961]" strokeWidth="1.6" strokeDasharray="3 2" />
+        <line x1={cx + 1.96 * sig} y1="120" x2={cx + 1.96 * sig} y2={base} className="stroke-[#DC2626] dark:stroke-[#FF6961]" strokeWidth="1.6" strokeDasharray="3 2" />
+
+        <text x={cx} y="128" textAnchor="middle" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9px] font-bold">Accept H₀ (1 − α)</text>
+        <text x="64" y="146" textAnchor="middle" className="fill-[#DC2626] dark:fill-[#FF6961] text-[8.8px] font-bold">α/2</text>
+        <text x="236" y="146" textAnchor="middle" className="fill-[#DC2626] dark:fill-[#FF6961] text-[8.8px] font-bold">α/2</text>
+        <text x={cx - 1.96 * sig} y="180" textAnchor="middle" className="fill-current text-[8.5px] font-semibold">−z</text>
+        <text x={cx} y="180" textAnchor="middle" className="fill-current text-[8.5px] font-semibold">0</text>
+        <text x={cx + 1.96 * sig} y="180" textAnchor="middle" className="fill-current text-[8.5px] font-semibold">+z</text>
+        <text x="150" y="206" textAnchor="middle" className="fill-current opacity-80 text-[8.5px]">
+          1-tail puts full α on ONE side only
+        </text>
+
+        <line x1="296" y1="16" x2="296" y2="214" className="stroke-current opacity-15" strokeWidth="1" />
+
+        {/* Right panel: Type I & Type II */}
+        <text x="450" y="18" textAnchor="middle" className="fill-[#6E6E73] dark:fill-[#A1A1A6] text-[10px] font-semibold">
+          Type I (α) vs Type II (β) Error Probabilities
+        </text>
+        <path d={typeII} className="fill-[#D97706]/24 dark:fill-[#FFD60A]/26" />
+        <path d={typeI} className="fill-[#DC2626]/28 dark:fill-[#FF6961]/32" />
+        <line x1="316" y1={base} x2="584" y2={base} className="stroke-current opacity-60" strokeWidth="1.2" markerEnd={`url(#${arrowId})`} />
+        <path d={h0Bell} fill="none" className="stroke-[#0071E3] dark:stroke-[#0A84FF]" strokeWidth="2.2" />
+        <path d={h1Bell} fill="none" className="stroke-[#248A3D] dark:stroke-[#30D158]" strokeWidth="2.2" />
+        <line x1={critX} y1="46" x2={critX} y2={base + 4} className="stroke-current opacity-80" strokeWidth="1.8" strokeDasharray="4 2" />
+
+        <text x="410" y="64" textAnchor="middle" className="fill-[#0071E3] dark:fill-[#0A84FF] text-[9.5px] font-bold">H₀ true</text>
+        <text x="494" y="64" textAnchor="middle" className="fill-[#248A3D] dark:fill-[#30D158] text-[9.5px] font-bold">H₁ true</text>
+        <text x={critX} y="42" textAnchor="middle" className="fill-current text-[8.5px] font-bold">Critical Value</text>
+
+        <text x="434" y="156" textAnchor="middle" className="fill-[#D97706] dark:fill-[#FFD60A] text-[8.8px] font-bold">β (II)</text>
+        <text x="476" y="156" textAnchor="middle" className="fill-[#DC2626] dark:fill-[#FF6961] text-[8.8px] font-bold">α (I)</text>
+
+        <text x="450" y="192" textAnchor="middle" className="fill-current text-[8.6px] font-semibold">
+          P(Type I) = P(Reject H₀ | H₀ true) ≤ α
+        </text>
+        <text x="450" y="208" textAnchor="middle" className="fill-current text-[8.6px] font-semibold">
+          P(Type II) = P(Accept H₀ | H₁ true)
+        </text>
+      </svg>
+    </DiagramFrame>
+  );
+}
+
 const MATHS_DIAGRAM_MAP: Record<MathsDiagramId, () => React.ReactElement> = {
   'maths-quadratic-discriminant': QuadraticDiscriminantDiagram,
   'maths-functions-inverse': FunctionsInverseDiagram,
@@ -1297,6 +2491,20 @@ const MATHS_DIAGRAM_MAP: Record<MathsDiagramId, () => React.ReactElement> = {
   'maths-perm-gaps': PermGapsDiagram,
   'maths-prob-tree-venn': ProbTreeVennDiagram,
   'maths-normal-bell': NormalBellDiagram,
+  'maths-a2-modulus-graphs': A2ModulusGraphsDiagram,
+  'maths-a2-exp-log-inverse': A2ExpLogInverseDiagram,
+  'maths-a2-trig-harmonic': A2TrigHarmonicDiagram,
+  'maths-a2-iteration-cobweb': A2IterationCobwebDiagram,
+  'maths-a2-vectors-3d': A2Vectors3dDiagram,
+  'maths-a2-argand-loci': A2ArgandLociDiagram,
+  'maths-a2-inclined-friction': A2InclinedFrictionDiagram,
+  'maths-a2-kinematics-momentum': A2KinematicsMomentumDiagram,
+  'maths-a2-pulley-connected': A2PulleyConnectedDiagram,
+  'maths-a2-work-energy': A2WorkEnergyDiagram,
+  'maths-a2-poisson-approx': A2PoissonApproxDiagram,
+  'maths-a2-continuous-pdf': A2ContinuousPdfDiagram,
+  'maths-a2-clt-ci': A2CltCiDiagram,
+  'maths-a2-hypothesis-tails': A2HypothesisTailsDiagram,
 };
 
 export function MathsDiagram({ id }: MathsDiagramProps) {
