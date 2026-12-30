@@ -13,6 +13,7 @@ import { SUBJECTS } from '../../data/subjects';
 import type {
   ChemistryDiagramId,
   EconomicsDiagramId,
+  MathsDiagramId,
   PhysicsDiagramId,
   SubjectCode,
   SyllabusTopic,
@@ -21,6 +22,7 @@ import type { DecoderPrefill } from '../decoder/MarkSchemeDecoder';
 import { RichMathText } from '../ui/RichMathText';
 import { ChemistryDiagram } from './ChemistryDiagrams';
 import { EconomicsDiagram } from './EconomicsDiagrams';
+import { MathsDiagram } from './MathsDiagrams';
 import { PhysicsDiagram } from './PhysicsDiagrams';
 
 function renderHighlightedDefinition(text: string, keywords: string[]) {
@@ -342,7 +344,7 @@ export function SyllabusTopicPage({
                                       </span>
                                     </div>
                                     {eq.note && (
-                                      <span className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] sm:text-right sm:max-w-[260px]">
+                                      <span className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] sm:text-right sm:max-w-[360px]">
                                         <RichMathText text={eq.note} />
                                       </span>
                                     )}
@@ -441,17 +443,33 @@ export function SyllabusTopicPage({
                             <div className="space-y-3">
                               {note.points.map((pt, idx) => {
                                 const semMatch = pt.match(
-                                  /^(chain of analysis|evaluation trigger|examiner trap|formula|key equation|condition|assumption|implication|significance):\s*(.*)$/i
+                                  /^(worked example(?:\s*\([^)]+\))?|why\s*\/\s*geometric intuition|geometric intuition|chain of analysis|evaluation trigger|examiner trap|formula|key equation|condition|assumption|implication|significance):\s*([\s\S]*)$/i
                                 );
                                 if (semMatch) {
                                   const prefix = semMatch[1];
                                   const body = semMatch[2];
+                                  const isWorkedExample = /^worked example/i.test(prefix);
+                                  const isTrap = /^examiner trap/i.test(prefix);
                                   return (
                                     <div
                                       key={`${note.code}-pt-${idx}`}
-                                      className="border-l-2 border-[#0071E3] dark:border-[#0A84FF] pl-3.5 py-2 my-2.5 bg-black/[0.015] dark:bg-white/[0.02] rounded-r-xl space-y-1"
+                                      className={`border-l-2 pl-3.5 py-2 my-2.5 rounded-r-xl space-y-1 ${
+                                        isTrap
+                                          ? 'border-[#D97706] dark:border-[#FFD60A] bg-[#FF9F0A]/[0.06] dark:bg-[#FF9F0A]/[0.09]'
+                                          : isWorkedExample
+                                            ? 'border-[#248A3D] dark:border-[#30D158] bg-[#30D158]/[0.06] dark:bg-[#30D158]/[0.08]'
+                                            : 'border-[#0071E3] dark:border-[#0A84FF] bg-black/[0.015] dark:bg-white/[0.02]'
+                                      }`}
                                     >
-                                      <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-[#0058B0] dark:text-[#7DC4FF] bg-[#0071E3]/10 dark:bg-[#0A84FF]/15 px-2 py-0.5 rounded">
+                                      <span
+                                        className={`inline-block text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded ${
+                                          isTrap
+                                            ? 'text-[#9A5B00] dark:text-[#FFD60A] bg-[#FF9F0A]/15 dark:bg-[#FF9F0A]/20'
+                                            : isWorkedExample
+                                              ? 'text-[#1D6F31] dark:text-[#6EE78E] bg-[#30D158]/15 dark:bg-[#30D158]/20'
+                                              : 'text-[#0058B0] dark:text-[#7DC4FF] bg-[#0071E3]/10 dark:bg-[#0A84FF]/15'
+                                        }`}
+                                      >
                                         {prefix}
                                       </span>
                                       <p className="text-[14px] leading-relaxed text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -486,6 +504,11 @@ export function SyllabusTopicPage({
                                   <EconomicsDiagram
                                     key={diagramId}
                                     id={diagramId as EconomicsDiagramId}
+                                  />
+                                ) : diagramId.startsWith('maths-') ? (
+                                  <MathsDiagram
+                                    key={diagramId}
+                                    id={diagramId as MathsDiagramId}
                                   />
                                 ) : (
                                   <ChemistryDiagram

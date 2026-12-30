@@ -299,6 +299,24 @@ function renderParenAwareText(
           }
           const innerEqBlock = !allowNestedEqCheck || isEquationBlock;
           const innerClauses = splitAtTopLevel(inner, matchClauseSepAt);
+          let nextIdx = j;
+          let postNode: React.ReactNode = null;
+          const postScriptMatch = term
+            .slice(j)
+            .match(/^([_^])(?:\{([^}]+)\}|([+\-−]?[0-9]+)(?![0-9])|([+\-−]?[A-Za-z]{1,4})(?![A-Za-z0-9_]))/);
+          if (postScriptMatch) {
+            const op = postScriptMatch[1];
+            const body = (postScriptMatch[2] ?? postScriptMatch[3] ?? postScriptMatch[4] ?? '').replace(/-/g, '−');
+            if (body) {
+              postNode =
+                op === '_' ? (
+                  <sub className="text-[0.76em] leading-none align-baseline relative top-[0.22em]">{body}</sub>
+                ) : (
+                  <sup className="text-[0.76em] leading-none align-baseline relative -top-[0.36em]">{body}</sup>
+                );
+              nextIdx += postScriptMatch[0].length;
+            }
+          }
           nodes.push(
             <React.Fragment key={`${keyPrefix}-g-${i}`}>
               (
@@ -312,9 +330,10 @@ function renderParenAwareText(
                 )
               )}
               )
+              {postNode}
             </React.Fragment>
           );
-          i = j;
+          i = nextIdx;
           plainStart = i;
           continue;
         }

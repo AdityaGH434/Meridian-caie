@@ -97,7 +97,27 @@ export type EconomicsDiagramId =
   | 'econ-a2-phillips'
   | 'econ-a2-laffer';
 
-export type SyllabusDiagramId = ChemistryDiagramId | PhysicsDiagramId | EconomicsDiagramId;
+export type MathsDiagramId =
+  | 'maths-quadratic-discriminant'
+  | 'maths-functions-inverse'
+  | 'maths-functions-transforms'
+  | 'maths-coordinate-circle'
+  | 'maths-circular-measure'
+  | 'maths-trig-cast-unit'
+  | 'maths-trig-graphs'
+  | 'maths-series-ap-gp'
+  | 'maths-diff-tangent-stat'
+  | 'maths-int-area-volume'
+  | 'maths-stats-plots'
+  | 'maths-perm-gaps'
+  | 'maths-prob-tree-venn'
+  | 'maths-normal-bell';
+
+export type SyllabusDiagramId =
+  | ChemistryDiagramId
+  | PhysicsDiagramId
+  | EconomicsDiagramId
+  | MathsDiagramId;
 
 export interface RevisionDefinition {
   term: string;
