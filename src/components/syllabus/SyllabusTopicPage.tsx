@@ -153,7 +153,7 @@ export function SyllabusTopicPage({
 
 
   return (
-    <div className="max-w-6xl mx-auto w-full px-1 sm:px-2 pb-16 space-y-6">
+    <div className="max-w-6xl mx-auto w-full px-1 sm:px-2 pb-16 space-y-6 font-[family-name:-apple-system,BlinkMacSystemFont,'SF_Pro_Display','SF_Pro_Text',system-ui,sans-serif]">
       {/* Top navigation strip: Breadcrumb + Back + Prev/Next */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-black/[0.07] dark:border-white/[0.09] pb-4">
         <div className="min-w-0 space-y-1.5">
@@ -236,7 +236,7 @@ export function SyllabusTopicPage({
           <span>{topic.paperComponents.join(', ')}</span>
         </div>
 
-        <h1 className="font-serif text-[38px] sm:text-[48px] leading-[1.05] font-normal tracking-[-0.01em] text-[#1D1D1F] dark:text-[#F5F5F7]">
+        <h1 className="font-['Instrument_Serif',Georgia,serif] text-[36px] sm:text-[46px] leading-[1.08] font-normal tracking-[-0.015em] text-[#1D1D1F] dark:text-[#F5F5F7]">
           <RichMathText text={topic.title} />
         </h1>
       </header>
@@ -280,7 +280,7 @@ export function SyllabusTopicPage({
                           <span className="font-mono text-[12px] font-semibold text-[#0071E3] dark:text-[#0A84FF] shrink-0 tabular-nums">
                             {note.code}
                           </span>
-                          <h2 className="font-serif text-[24px] sm:text-[26px] font-normal leading-snug text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          <h2 className="font-[family-name:-apple-system,BlinkMacSystemFont,'SF_Pro_Display','SF_Pro_Text',system-ui,sans-serif] text-[19px] sm:text-[21px] font-semibold leading-snug tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                             <RichMathText text={note.title} />
                           </h2>
                         </div>
@@ -301,7 +301,7 @@ export function SyllabusTopicPage({
 
                           {note.definitions && note.definitions.length > 0 && (
                             <div className="space-y-2.5">
-                              <h3 className="text-[12px] font-semibold text-[#6E6E73] dark:text-[#98989D]">
+                              <h3 className="font-[family-name:-apple-system,BlinkMacSystemFont,'SF_Pro_Display','SF_Pro_Text',system-ui,sans-serif] text-[12px] font-semibold tracking-tight text-[#6E6E73] dark:text-[#98989D]">
                                 Mark-Scheme Definitions
                               </h3>
                               <div className="space-y-2.5">
@@ -324,7 +324,7 @@ export function SyllabusTopicPage({
 
                           {note.equations && note.equations.length > 0 && (
                             <div className="space-y-2.5">
-                              <h3 className="text-[12px] font-semibold text-[#6E6E73] dark:text-[#98989D]">
+                              <h3 className="font-[family-name:-apple-system,BlinkMacSystemFont,'SF_Pro_Display','SF_Pro_Text',system-ui,sans-serif] text-[12px] font-semibold tracking-tight text-[#6E6E73] dark:text-[#98989D]">
                                 Key Equations &amp; Units
                               </h3>
                               <div className="grid grid-cols-1 gap-2">
@@ -379,7 +379,7 @@ export function SyllabusTopicPage({
                                         {row.map((cell, cIdx) => (
                                           <td
                                             key={`${note.code}-cell-${rIdx}-${cIdx}`}
-                                            className={`px-3.5 py-2.5 leading-snug ${
+                                            className={`px-3.5 py-2.5 leading-relaxed ${
                                               cIdx === 0
                                                 ? 'font-medium text-[#1D1D1F] dark:text-[#F5F5F7]'
                                                 : 'text-[#3A3A3C] dark:text-[#D1D1D6]'
@@ -399,7 +399,7 @@ export function SyllabusTopicPage({
                           {note.mechanism && note.mechanism.steps.length > 0 && (
                             <div className="space-y-2.5">
                               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                <h3 className="text-[12px] font-semibold text-[#7E22CE] dark:text-[#D8B4FE]">
+                                <h3 className="font-[family-name:-apple-system,BlinkMacSystemFont,'SF_Pro_Display','SF_Pro_Text',system-ui,sans-serif] text-[12px] font-semibold tracking-tight text-[#7E22CE] dark:text-[#D8B4FE]">
                                   Mechanism · <RichMathText text={note.mechanism.name} />
                                 </h3>
                                 <span className="text-[12px] font-mono text-[#6E6E73] dark:text-[#A1A1A6]">
@@ -622,7 +622,7 @@ export function SyllabusTopicPage({
                       >
                         {note.code}
                       </span>
-                      <span className="font-serif text-[15px] leading-snug min-w-0">
+                      <span className="text-[13.5px] font-medium leading-snug min-w-0">
                         <RichMathText text={note.title} />
                       </span>
                     </button>
@@ -633,7 +633,7 @@ export function SyllabusTopicPage({
               <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
                 {topic.keySubtopics.map((sub) => (
                   <li key={sub} className="py-2 first:pt-0 last:pb-0">
-                    <span className="block font-serif text-[15px] leading-snug text-[#3A3A3C] dark:text-[#D1D1D6]">
+                    <span className="block text-[13.5px] font-medium leading-snug text-[#3A3A3C] dark:text-[#D1D1D6]">
                       <RichMathText text={sub} />
                     </span>
                   </li>

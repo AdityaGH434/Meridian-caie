@@ -36,11 +36,136 @@ const SUBJECT_ITEMS: ReadonlyArray<SegmentedPillItem<SubjectCode>> = SUBJECT_ORD
   })
 );
 
+const CHAPTER_EDITORIAL_SUMMARIES: Record<string, string> = {
+  // 9701 Chemistry (1–37)
+  '9701-1': 'Explore subatomic particles, isotopes, atomic orbitals, electronic configurations, and periodic ionisation energy trends.',
+  '9701-2': 'Master relative atomic masses, the mole concept, empirical formulae, and reacting stoichiometry calculations.',
+  '9701-3': 'Compare ionic, covalent, metallic, and dative bonding alongside VSEPR shapes and intermolecular forces.',
+  '9701-4': 'Apply the ideal gas equation pV = nRT and classify giant and molecular lattice structures.',
+  '9701-5': 'Calculate enthalpy changes of reaction, combustion, and formation via calorimetry, Hess cycles, and bond energies.',
+  '9701-6': 'Balance redox equations with oxidation numbers and analyse electron transfer and disproportionation reactions.',
+  '9701-7': 'Apply Le Chatelier’s principle, Kc and Kp expressions, and Brønsted–Lowry acid–base equilibria.',
+  '9701-8': 'Explain reaction rates using collision theory, Boltzmann distributions, temperature shifts, and catalysts.',
+  '9701-9': 'Track Period 3 physical trends and reactions of elements, oxides, and chlorides with water.',
+  '9701-10': 'Examine Group 2 reactivity trends, oxide reactions, and carbonate or nitrate thermal decompositions.',
+  '9701-11': 'Compare Group 17 volatility, oxidising power, halide tests, and cold or hot chlorine reactions.',
+  '9701-12': 'Explain nitrogen’s inertness, ammonia chemistry, NOₓ pollution, catalytic converters, and acid rain formation.',
+  '9701-13': 'Learn IUPAC naming, functional groups, σ and π bonds, hybridisation, and stereoisomerism.',
+  '9701-14': 'Trace alkane radical substitution, alkene electrophilic addition, Markovnikov stability, and KMnO₄ oxidations.',
+  '9701-15': 'Contrast SN1 and SN2 mechanisms, elimination conditions, and silver nitrate hydrolysis tests.',
+  '9701-16': 'Classify primary, secondary, and tertiary alcohol oxidations, dehydrations, esterifications, and iodoform tests.',
+  '9701-17': 'Analyse aldehyde and ketone additions with HCN, hydride reductions, 2,4-DNPH, and Tollens’ tests.',
+  '9701-18': 'Compare carboxylic acid reactions and acyl reductions with esterification and ester hydrolysis.',
+  '9701-19': 'Synthesise primary amines from halogenoalkanes and convert nitriles and hydroxynitriles into carboxylic acids.',
+  '9701-20': 'Construct addition polymers from alkene monomers and evaluate poly(alkene) disposal and environmental impacts.',
+  '9701-21': 'Design multi-step AS organic synthesis routes linking functional group reagents and reaction conditions.',
+  '9701-22': 'Interpret infrared absorption bands and mass spectra including M+1 and M+2 isotopic ratios.',
+  '9701-23': 'Construct Born–Haber cycles and predict feasibility using lattice energy, entropy, and Gibbs free energy.',
+  '9701-24': 'Apply Faraday’s laws, standard electrode potentials, SHE cells, and the Nernst equation.',
+  '9701-25': 'Solve buffer, Ka, pH curve, solubility product Ksp, common-ion, and Kpc partition calculations.',
+  '9701-26': 'Determine rate equations, reaction orders, half-lives, and rate-determining steps from kinetics data.',
+  '9701-27': 'Explain Group 2 thermal stability trends using cation polarising power and hydration enthalpies.',
+  '9701-28': 'Explore transition metal oxidation states, complex shapes, ligand exchange, and d-orbital splitting.',
+  '9701-29': 'Apply A2 functional group naming, aromatic sp² delocalisation, chiral centres, and drug isomerism.',
+  '9701-30': 'Explain benzene electrophilic substitution mechanisms and methylbenzene oxidation and 2,4-directing effects.',
+  '9701-31': 'Contrast acyl chloride preparation and addition–elimination reactions with water, alcohols, phenols, and amines.',
+  '9701-32': 'Compare phenol acidity against alcohols and acids alongside 2,4,6-ring bromination and nitration.',
+  '9701-33': 'Evaluate inductive effects on chloroethanoic acid pKa and methanoic or ethanedioic acid oxidation.',
+  '9701-34': 'Compare amine basicity, diazonium coupling, amide hydrolysis, amino acid zwitterions, and electrophoresis.',
+  '9701-35': 'Distinguish polyesters and polyamides by monomer linkages, peptide bonds, hydrolysis, and biodegradability.',
+  '9701-36': 'Plan multi-step A2 organic pathways linking aromatic rings, acyl chlorides, nitriles, and amides.',
+  '9701-37': 'Analyse TLC Rf values, gas-liquid chromatography, ¹³C NMR shifts, and ¹H splitting patterns.',
+
+  // 9702 Physics (1–25)
+  '9702-1': 'Check SI base-unit homogeneity, combine experimental uncertainties, and resolve perpendicular vector components.',
+  '9702-2': 'Derive and apply SUVAT equations, motion graphs, and two-dimensional projectile trajectories under gravity.',
+  '9702-3': 'Apply Newton’s laws, terminal velocity, and momentum conservation in elastic and inelastic collisions.',
+  '9702-4': 'Solve moments, couples, vector triangles, hydrostatic pressure p = ρgΔh, and Archimedes’ upthrust.',
+  '9702-5': 'Track energy conservation across work done, efficiency, power P = Fv, and mechanical energy.',
+  '9702-6': 'Calculate tensile stress, strain, Young modulus, and elastic strain energy from extension graphs.',
+  '9702-7': 'Model transverse and longitudinal waves, wave intensity, the Doppler shift, and electromagnetic bands.',
+  '9702-8': 'Analyse stationary wave harmonics, single-slit diffraction, double-slit fringes, and diffraction grating maxima.',
+  '9702-9': 'Relate drift velocity I = Anvq, potential difference, power, resistivity, and I–V characteristics.',
+  '9702-10': 'Solve practical circuits with internal resistance, Kirchhoff’s laws, potential dividers, and potentiometers.',
+  '9702-11': 'Classify nuclear decay equations, α, β, and γ radiation, and standard model particles.',
+  '9702-12': 'Analyse uniform circular motion in radians, angular velocity, centripetal force, and vertical tracks.',
+  '9702-13': 'Apply Newton’s gravitation law, radial field strength, gravitational potential, and geostationary orbit mechanics.',
+  '9702-14': 'Define thermal equilibrium, thermodynamic kelvin temperature, specific heat capacity, and latent heat.',
+  '9702-15': 'Connect the ideal gas law pV = nRT to kinetic theory and rms molecular speed.',
+  '9702-16': 'Relate internal energy to microscopic molecular energies using the first law ΔU = q + W.',
+  '9702-17': 'Model simple harmonic motion kinematics and energy alongside damping regimes and forced resonance.',
+  '9702-18': 'Compare uniform plate fields with Coulomb’s law, radial electric fields, and potential curves.',
+  '9702-19': 'Calculate series and parallel capacitance, stored energy, and exponential RC charge-discharge curves.',
+  '9702-20': 'Analyse magnetic forces, Hall voltage, velocity selectors, and Faraday–Lenz electromagnetic induction.',
+  '9702-21': 'Determine sinusoidal r.m.s. values, mean power, bridge rectification, and capacitor smoothing ripples.',
+  '9702-22': 'Apply photon momentum, Einstein’s photoelectric equation, de Broglie wavelengths, and atomic line spectra.',
+  '9702-23': 'Calculate nuclear mass defect and binding energy alongside exponential decay activity and half-lives.',
+  '9702-24': 'Explain ultrasound imaging, acoustic impedance, X-ray attenuation, CT reconstruction, and PET scanning.',
+  '9702-25': 'Determine stellar distances and radii using standard candles, Wien’s law, and Hubble redshift.',
+
+  // 9708 Economics (1–11)
+  '9708-1': 'Explore scarcity, opportunity cost, economic methodology, factors of production, PPC models, and goods.',
+  '9708-2': 'Analyse demand and supply shifts, price, income, and cross elasticities, and economic surplus.',
+  '9708-3': 'Evaluate microeconomic interventions including indirect taxes, subsidies, price controls, and Gini inequality.',
+  '9708-4': 'Measure GDP and GNI, trace circular flow, and analyse AD/AS macroeconomic shifts.',
+  '9708-5': 'Compare fiscal, monetary, and supply-side policy tools using AD/AS equilibrium diagrams.',
+  '9708-6': 'Examine comparative advantage, protectionist tariffs and quotas, current accounts, and exchange rates.',
+  '9708-7': 'Apply marginal utility, indifference curves, efficiency, cost structures, and market competition models.',
+  '9708-8': 'Evaluate externalities, cost–benefit analysis, tradable permits, nudge policies, and labour market wages.',
+  '9708-9': 'Quantify the open-economy Keynesian multiplier, accelerator investment, MV = PT, and credit creation.',
+  '9708-10': 'Analyse policy trade-offs, Phillips curves, Laffer tax effects, and macroeconomic government failure.',
+  '9708-11': 'Evaluate balance of payments adjustment, Marshall–Lerner J-curves, exchange regimes, and development indicators.',
+
+  // 9709 Mathematics (33 modules)
+  '9709-1.1': 'Complete the square, apply the discriminant b² − 4ac, and solve quadratic inequalities.',
+  '9709-1.2': 'Determine domains, ranges, inverse functions in y = x, composite mappings, and graph transformations.',
+  '9709-1.3': 'Find perpendicular line gradients, midpoints, circle equations, and tangent or normal intersections.',
+  '9709-1.4': 'Work in radians to calculate arc lengths, sector areas, and circular segment areas.',
+  '9709-1.5': 'Sketch trigonometric graphs, prove standard identities, and solve equations over given intervals.',
+  '9709-1.6': 'Expand binomial powers and solve arithmetic and geometric progression terms and infinite sums.',
+  '9709-1.7': 'Apply differentiation rules to find tangents, normals, stationary points, and connected rates.',
+  '9709-1.8': 'Evaluate reverse-chain integrals, areas between curves, improper integrals, and revolution volumes.',
+  '9709-2.1': 'Solve modulus equations and inequalities, divide polynomials, and apply Factor and Remainder Theorems.',
+  '9709-3.1': 'Decompose expressions into partial fractions and expand binomial series for rational powers.',
+  '9709-3.2': 'Apply logarithm laws, solve exponential equations, and linearise power or exponential experimental data.',
+  '9709-3.3': 'Use reciprocal trig identities, compound angles, and harmonic R sin(θ ± α) forms.',
+  '9709-3.4': 'Differentiate exponentials, logs, and trig using product, quotient, implicit, and parametric rules.',
+  '9709-3.5': 'Integrate exponential, trigonometric, and rational functions by substitution, partial fractions, and parts.',
+  '9709-3.6': 'Locate roots via sign changes, verify iterative convergence, and apply the trapezium rule.',
+  '9709-3.7': 'Formulate 3D vector line equations, find scalar-product angles, and test line intersections.',
+  '9709-3.8': 'Model rates of change as differential equations and solve by separating variables.',
+  '9709-3.9': 'Operate with complex conjugates, modulus–argument and exponential forms, and Argand loci.',
+  '9709-4.1': 'Resolve coplanar forces on inclined planes and model limiting friction using F ≤ μR.',
+  '9709-4.2': 'Solve constant-acceleration SUVAT problems, motion graphs, and variable-acceleration calculus kinematics.',
+  '9709-4.3': 'Apply linear momentum conservation p = mv and impulse changes across one-dimensional collisions.',
+  '9709-4.4': 'Apply Newton’s second law F = ma to inclines, pulleys, lifts, and connected particles.',
+  '9709-4.5': 'Use the work–energy principle against resistance and relate power P = Fv to speed.',
+  '9709-5.1': 'Interpret box plots, histograms, and cumulative frequency graphs and compute coded statistics.',
+  '9709-5.2': 'Count ordered permutations with restrictions and calculate nCr combinations across distinct cases.',
+  '9709-5.3': 'Apply probability laws, tree diagrams, and conditional probability P(A | B) for events.',
+  '9709-5.4': 'Compute expectations and variances for discrete tables, binomial B(n, p), and geometric models.',
+  '9709-5.5': 'Standardise normal variables Z = (X − μ)/σ, read MF19 tables, and approximate binomials.',
+  '9709-6.1': 'Model rare independent events using Poisson distributions and approximate binomial or normal distributions.',
+  '9709-6.2': 'Calculate means and variances for linear combinations aX ± bY of random variables.',
+  '9709-6.3': 'Integrate probability density functions f(x) to find normalisation constants, means, and medians.',
+  '9709-6.4': 'Compute unbiased sample estimates, apply the Central Limit Theorem, and find confidence intervals.',
+  '9709-6.5': 'Conduct hypothesis tests for binomial, Poisson, and normal means and evaluate error probabilities.',
+};
+
 function buildSubtopicOverview(topic: SyllabusTopic): string {
+  const mapped = CHAPTER_EDITORIAL_SUMMARIES[topic.id];
+  if (mapped) return mapped;
   const cleaned = topic.keySubtopics
-    .map((s) => s.replace(/^\d+(?:\.\d+)*\s*/, '').trim())
-    .filter(Boolean);
-  return cleaned.length > 0 ? cleaned.join(' · ') : topic.title;
+    .map((s) =>
+      s
+        .replace(/^\d+(?:\.\d+)*\s*/, '')
+        .replace(/\s*\([^)]*\)/g, '')
+        .trim()
+    )
+    .filter(Boolean)
+    .slice(0, 3);
+  if (cleaned.length === 0) return topic.title;
+  return `Covers ${cleaned.join(', ')} with core definitions and exam applications.`;
 }
 
 export const SyllabusWorkspace = memo(function SyllabusWorkspace({
@@ -153,7 +278,7 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-1 border-b border-black/[0.06] dark:border-white/[0.08]">
         <div className="min-w-0 space-y-1">
           <div className="flex items-baseline flex-wrap gap-x-3 gap-y-0.5">
-            <h1 className="font-serif text-[36px] sm:text-[44px] font-normal leading-[1.05] tracking-[-0.01em] text-[#1D1D1F] dark:text-[#F5F5F7]">
+            <h1 className="font-['Instrument_Serif',Georgia,serif] text-[36px] sm:text-[44px] font-normal leading-[1.05] tracking-[-0.015em] text-[#1D1D1F] dark:text-[#F5F5F7]">
               {subjectMeta.code} {subjectMeta.name}
             </h1>
             <span className="font-mono text-[12px] text-[#6E6E73] dark:text-[#98989D] tabular-nums whitespace-nowrap">
@@ -260,7 +385,7 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredTopics.map((topic) => {
             const overview = buildSubtopicOverview(topic);
             const hasRichNotes = Boolean(topic.revisionNotes && topic.revisionNotes.length > 0);
@@ -280,7 +405,7 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
                   </div>
 
                   {/* Card Editorial Body */}
-                  <div className="flex-1 w-full p-5 pb-4 flex flex-col gap-2 min-w-0">
+                  <div className="flex-1 w-full p-6 pb-0 flex flex-col min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`font-mono text-[11px] font-semibold tracking-wider uppercase ${
@@ -299,18 +424,18 @@ export const SyllabusWorkspace = memo(function SyllabusWorkspace({
                       </span>
                     </div>
 
-                    <h2 className="font-serif text-[25px] font-normal leading-[1.15] tracking-[-0.005em] text-[#1D1D1F] dark:text-[#F5F5F7] group-hover:text-[#0071E3] dark:group-hover:text-[#64D2FF] transition-colors">
+                    <h2 className="mt-2 font-['Instrument_Serif',Georgia,serif] text-[25px] font-normal leading-[1.15] tracking-[-0.015em] text-[#1D1D1F] dark:text-[#F5F5F7] group-hover:text-[#0071E3] dark:group-hover:text-[#64D2FF] transition-colors">
                       <FormattedSciText text={topic.title} />
                     </h2>
 
-                    <p className="text-[13px] leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6] line-clamp-2">
+                    <p className="mt-2.5 text-sm leading-snug text-[#6E6E73] dark:text-[#A1A1A6] line-clamp-3 min-h-[3.6rem]">
                       <FormattedSciText text={overview} />
                     </p>
                   </div>
                 </button>
 
                 {/* Bottom Action Row */}
-                <div className="flex items-center justify-between gap-3 px-5 py-3 border-t border-black/[0.06] dark:border-white/[0.07] bg-black/[0.015] dark:bg-white/[0.02]">
+                <div className="mt-5 pt-3.5 pb-4 px-6 flex items-center justify-between gap-3 border-t border-black/[0.06] dark:border-white/[0.07] bg-black/[0.015] dark:bg-white/[0.02]">
                   <button
                     type="button"
                     onClick={() => onSelectTopic(topic.id)}

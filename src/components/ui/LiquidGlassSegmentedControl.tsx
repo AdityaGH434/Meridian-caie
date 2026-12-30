@@ -46,6 +46,9 @@ interface MeasuredRect<T extends string> {
 const TAP_SLIDE_DURATION_MS = 260;
 const TAP_SLIDE_EASING = 'cubic-bezier(0.26, 0.28, 0.19, 1)';
 const TAP_SLIDE_TRANSITION = `transform ${TAP_SLIDE_DURATION_MS}ms ${TAP_SLIDE_EASING}, width ${TAP_SLIDE_DURATION_MS}ms ${TAP_SLIDE_EASING}, height ${TAP_SLIDE_DURATION_MS}ms ${TAP_SLIDE_EASING}`;
+const REVEAL_DURATION_MS = 240;
+const REVEAL_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const REVEAL_TRANSITION = `transform ${REVEAL_DURATION_MS}ms ${REVEAL_EASING}, opacity ${REVEAL_DURATION_MS}ms ${REVEAL_EASING}`;
 const HOLD_LIFT_DELAY_MS = 140;
 
 function prefersReducedMotion(): boolean {
@@ -80,6 +83,8 @@ export function LiquidGlassSegmentedControl<T extends string>({
   const lensRef = useRef<HTMLSpanElement | null>(null);
   const itemRefs = useRef<Map<T, HTMLButtonElement | null>>(new Map());
   const hasInitializedRef = useRef(false);
+  const prevValueRef = useRef<T | null>(value);
+  const revealedTargetIdRef = useRef<T | null>(null);
   const isPointerDownRef = useRef(false);
   const dragActivatedRef = useRef(false);
   const startCoordsRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -88,6 +93,7 @@ export function LiquidGlassSegmentedControl<T extends string>({
   const pointerResetTimerRef = useRef<number | null>(null);
   const holdLiftTimerRef = useRef<number | null>(null);
   const slideUntilRef = useRef<number>(0);
+  const revealUntilRef = useRef<number>(0);
   const lastTrackSizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
 
   const clearHoldLiftTimer = useCallback(() => {
@@ -138,6 +144,40 @@ export function LiquidGlassSegmentedControl<T extends string>({
     return measured;
   }, [items]);
 
+  const animateRevealFromNull = useCallback(
+    (rect: { x: number; y: number; width: number; height: number }) => {
+      const lensEl = lensRef.current;
+      if (!lensEl) return;
+
+      const reduced = prefersReducedMotion();
+      lensEl.style.width = `${rect.width}px`;
+      lensEl.style.height = `${rect.height}px`;
+
+      if (reduced) {
+        lensEl.style.transition = 'none';
+        lensEl.style.opacity = '1';
+        lensEl.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0)`;
+        revealUntilRef.current = 0;
+        slideUntilRef.current = 0;
+        return;
+      }
+
+      lensEl.style.transition = 'none';
+      lensEl.style.opacity = '0';
+      lensEl.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0) scale(0.92)`;
+      void lensEl.offsetWidth;
+
+      lensEl.style.transition = REVEAL_TRANSITION;
+      lensEl.style.opacity = '1';
+      lensEl.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0) scale(1)`;
+
+      const doneAt = performance.now() + REVEAL_DURATION_MS + 40;
+      revealUntilRef.current = doneAt;
+      slideUntilRef.current = doneAt;
+    },
+    []
+  );
+
   const applyLensRect = useCallback(
     (
       rect: { x: number; y: number; width: number; height: number } | null,
@@ -148,11 +188,14 @@ export function LiquidGlassSegmentedControl<T extends string>({
       if (!lensEl) return;
 
       if (!rect) {
+        revealUntilRef.current = 0;
         slideUntilRef.current = 0;
+        lensEl.style.transition = 'none';
         lensEl.style.opacity = '0';
         return;
       }
 
+      revealUntilRef.current = 0;
       const reduced = prefersReducedMotion();
       const shouldSnap = instant || reduced;
 
@@ -188,6 +231,8 @@ export function LiquidGlassSegmentedControl<T extends string>({
   useLayoutEffect(() => {
     if (isPointerDownRef.current) return;
     if (value === null) {
+      revealedTargetIdRef.current = null;
+      prevValueRef.current = null;
       hasInitializedRef.current = false;
       applyLensRect(null, true, false);
       return;
@@ -201,14 +246,27 @@ export function LiquidGlassSegmentedControl<T extends string>({
       };
     }
 
+    if (revealedTargetIdRef.current === value) {
+      revealedTargetIdRef.current = null;
+      prevValueRef.current = value;
+      hasInitializedRef.current = true;
+      return;
+    }
+    revealedTargetIdRef.current = null;
+
     const rects = measureAllRects();
     const target = rects.find((r) => r.id === value);
     if (!target) return;
 
-    const instant = !hasInitializedRef.current;
-    applyLensRect(target, instant, false);
+    if (prevValueRef.current === null) {
+      animateRevealFromNull(target);
+    } else {
+      const instant = !hasInitializedRef.current;
+      applyLensRect(target, instant, false);
+    }
+    prevValueRef.current = value;
     hasInitializedRef.current = true;
-  }, [applyLensRect, measureAllRects, value]);
+  }, [animateRevealFromNull, applyLensRect, measureAllRects, value]);
 
   // Keep sliding pill locked on resize / responsive breakpoint switches / font load
   useEffect(() => {
@@ -228,6 +286,16 @@ export function LiquidGlassSegmentedControl<T extends string>({
         Math.abs(nextWidth - prevSize.width) > 4 ||
         Math.abs(nextHeight - prevSize.height) > 2;
       lastTrackSizeRef.current = { width: nextWidth, height: nextHeight };
+
+      // Let an active Home -> Tab reveal finish without snapping its opacity/scale
+      if (performance.now() < revealUntilRef.current && !trackResized) {
+        const lensEl = lensRef.current;
+        if (lensEl) {
+          lensEl.style.width = `${target.width}px`;
+          lensEl.style.height = `${target.height}px`;
+        }
+        return;
+      }
 
       // Avoid snapping away an in-flight tap slide triggered solely by
       // font-medium -> font-semibold width shifts on the newly active pill.
@@ -428,8 +496,13 @@ export function LiquidGlassSegmentedControl<T extends string>({
       activePointerIdRef.current = null;
 
       if (resolved) {
-        const instant = !hasInitializedRef.current;
-        applyLensRect(resolved, instant, false);
+        if (value === null) {
+          animateRevealFromNull(resolved);
+          revealedTargetIdRef.current = resolved.id;
+        } else {
+          const instant = !hasInitializedRef.current;
+          applyLensRect(resolved, instant, false);
+        }
         hasInitializedRef.current = true;
         if (resolved.id !== value) {
           onChange(resolved.id);
@@ -442,6 +515,7 @@ export function LiquidGlassSegmentedControl<T extends string>({
       }, 60);
     },
     [
+      animateRevealFromNull,
       applyLensRect,
       clearHoldLiftTimer,
       measureAllRects,

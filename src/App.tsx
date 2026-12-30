@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { TopNav } from './components/layout/TopNav';
 import {
@@ -308,41 +308,45 @@ export default function App() {
 
   const handleSelectWorkspace = useCallback(
     (ws: WorkspaceId) => {
-      setShowHero(false);
-      if (ws !== 'blitz') {
-        setLastStudyWorkspace(ws);
-      }
-      if (ws === 'syllabus') {
-        setSelectedSyllabusTopicId(null);
-      }
       pushAppUrl({
         showHero: false,
         workspace: ws,
         subject: state.activeSubject,
         topicId: null,
       });
-      setState((prev) => ({ ...prev, activeWorkspace: ws }));
+      startTransition(() => {
+        setShowHero(false);
+        if (ws !== 'blitz') {
+          setLastStudyWorkspace(ws);
+        }
+        if (ws === 'syllabus') {
+          setSelectedSyllabusTopicId(null);
+        }
+        setState((prev) => ({ ...prev, activeWorkspace: ws }));
+      });
     },
     [state.activeSubject]
   );
 
   const handleLaunchFromHero = useCallback(
     (ws: WorkspaceId, files?: File[]) => {
-      setShowHero(false);
-      if (files && files.length > 0) {
-        setPendingPdfFiles(files);
-      }
-      if (ws !== 'blitz') {
-        setLastStudyWorkspace(ws);
-      }
-      setSelectedSyllabusTopicId(null);
       pushAppUrl({
         showHero: false,
         workspace: ws,
         subject: state.activeSubject,
         topicId: null,
       });
-      setState((prev) => ({ ...prev, activeWorkspace: ws }));
+      startTransition(() => {
+        setShowHero(false);
+        if (files && files.length > 0) {
+          setPendingPdfFiles(files);
+        }
+        if (ws !== 'blitz') {
+          setLastStudyWorkspace(ws);
+        }
+        setSelectedSyllabusTopicId(null);
+        setState((prev) => ({ ...prev, activeWorkspace: ws }));
+      });
     },
     [state.activeSubject]
   );

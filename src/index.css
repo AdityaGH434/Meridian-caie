@@ -349,7 +349,7 @@
 }
 
 .animate-workspace-enter {
-  animation: workspaceEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: workspaceEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* iOS 26 Adaptive Liquid Glass Pill Track & Single Floating Lens */
