@@ -16,6 +16,7 @@ import {
   ChevronRight,
   GraduationCap,
   Layers,
+  CalendarClock,
 } from 'lucide-react';
 import { SUBJECTS } from '../../data/subjects';
 import { CAIE_SYLLABUS } from '../../lib/caie-syllabus';
@@ -29,6 +30,8 @@ import {
   type CommandWord,
   type AssessmentObjectiveTier,
 } from './commandWords';
+import { ExamTimetableView } from './ExamTimetableView';
+import { getNextPersonalExamSummary } from '../../utils/examTimetable';
 
 interface ToolStudioProps {
   activeSubject: SubjectCode;
@@ -40,9 +43,13 @@ interface ToolStudioProps {
   initialDrill?: QuickDrillId | null;
   drillRequestId?: number;
   onClearInitialDrill?: () => void;
+  initialView?: 'overview' | 'timetable' | null;
+  viewRequestId?: number;
+  onClearInitialView?: () => void;
   onAddCustomTool?: (tool: MicroTool) => void;
   onDeleteCustomTool?: (id: string) => void;
   onOpenTopicalInVault: (topicId: string) => void;
+  onOpenPaperBankInVault?: (subject: SubjectCode) => void;
   onOpenSyllabusTopic: (topicId: string) => void;
   onRecordSingleAttempt?: (
     topicId: string,
@@ -76,11 +83,18 @@ export function ToolStudio({
   initialDrill,
   drillRequestId,
   onClearInitialDrill,
+  initialView,
+  viewRequestId,
+  onClearInitialView,
   onOpenTopicalInVault,
+  onOpenPaperBankInVault,
   onOpenSyllabusTopic,
   onRecordSingleAttempt,
   onUpdateThresholdBest,
 }: ToolStudioProps) {
+  const [studioView, setStudioView] = useState<'overview' | 'timetable'>(
+    initialView === 'timetable' ? 'timetable' : 'overview'
+  );
   const [filterScope, setFilterScope] = useState<StudioSubjectFilter>('all');
   const [activeDrill, setActiveDrill] = useState<QuickDrillId | null>(null);
 
@@ -100,11 +114,24 @@ export function ToolStudio({
   useEffect(() => {
     if (initialDrill) {
       if (initialDrill === 'sniper' || initialDrill === 'threshold') {
+        setStudioView('overview');
         setActiveDrill(initialDrill);
       }
       onClearInitialDrill?.();
     }
   }, [initialDrill, drillRequestId, onClearInitialDrill]);
+
+  useEffect(() => {
+    if (initialView) {
+      setStudioView(initialView);
+      onClearInitialView?.();
+    }
+  }, [initialView, viewRequestId, onClearInitialView]);
+
+  const personalCountdown = useMemo(
+    () => (studioView === 'overview' ? getNextPersonalExamSummary() : null),
+    [studioView]
+  );
 
   // Active subjects in view
   const currentSubjects: SubjectCode[] = useMemo(() => {
@@ -193,6 +220,18 @@ export function ToolStudio({
     setTrainerIndex((prev) => (prev + 1) % CAMBRIDGE_COMMAND_WORDS.length);
     setTrainerRevealed(false);
   };
+
+  if (studioView === 'timetable') {
+    return (
+      <ExamTimetableView
+        onBackToStudio={() => setStudioView('overview')}
+        onPracticeTopic={onOpenTopicalInVault}
+        onOpenPaperBank={(subj) => {
+          onOpenPaperBankInVault?.(subj);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3.5">
@@ -283,6 +322,39 @@ export function ToolStudio({
                 {syllabusStats.totalKeywords} keywords · {thresholdStats.totalPapers} verified papers
               </span>
             </div>
+
+            {/* Featured Personal Exam Timetable Launch Card */}
+            <LiquidGlassCard
+              as="button"
+              type="button"
+              variant="light"
+              hoverLift
+              onClick={() => setStudioView('timetable')}
+              className="w-full rounded-[22px] p-4 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3 group cursor-pointer"
+            >
+              <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                <span className="h-10 w-10 rounded-[14px] bg-[#0071E3]/12 dark:bg-[#0A84FF]/20 border border-[#0071E3]/20 dark:border-[#64D2FF]/25 text-[#0071E3] dark:text-[#64D2FF] inline-flex items-center justify-center shrink-0">
+                  <CalendarClock className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-[15.5px] font-bold text-[#1D1D1F] dark:text-white">
+                      Personal Exam Timetable
+                    </span>
+                    <span className="text-[10.5px] font-mono font-semibold px-2 py-0.5 rounded-full bg-[#0071E3]/10 text-[#0071E3] dark:bg-[#0A84FF]/20 dark:text-[#64D2FF] tabular-nums">
+                      {personalCountdown ? personalCountdown.label : 'Zone 1–6'}
+                    </span>
+                  </div>
+                  <p className="text-[12px] text-[#6E6E73] dark:text-[#98989D] mt-0.5 truncate sm:whitespace-normal">
+                    Track AM/PM session dates, spot same-day clashes, and jump straight to revision
+                  </p>
+                </div>
+              </div>
+              <span className="relative z-10 inline-flex items-center gap-1 text-[12px] font-semibold text-[#0071E3] dark:text-[#64D2FF] shrink-0 self-start sm:self-center">
+                <span>Open Timetable</span>
+                <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+              </span>
+            </LiquidGlassCard>
 
             {/* 3 Core Drills Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

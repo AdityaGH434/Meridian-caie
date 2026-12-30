@@ -3,6 +3,7 @@ import { CalendarClock, Pause, Play, ArrowRight, FileUp, Sparkles } from 'lucide
 import { SUBJECTS } from '../../data/subjects';
 import { FULL_PAPER_BANK, PAPER_BANK_BY_SUBJECT } from '../../lib/paper-bank';
 import { getNextExamCountdown } from '../../utils/examCountdown';
+import { getNextPersonalExamSummary } from '../../utils/examTimetable';
 import type { VaultSection } from '../vault/ResourceVault';
 import type { SubjectCode } from '../../types/caie';
 
@@ -20,6 +21,7 @@ interface HeroLandingViewProps {
   onOpenVaultSection: (section: VaultSection, topicId?: string) => void;
   onOpenTopicals: () => void;
   onOpenDecoder: () => void;
+  onOpenTimetable?: () => void;
   onPlayCambrillion: () => void;
   onDropPdfFiles: (files: File[]) => void;
   onOpenCommandPalette: () => void;
@@ -72,6 +74,7 @@ export function HeroLandingView({
   onOpenVaultSection,
   onOpenTopicals,
   onOpenDecoder,
+  onOpenTimetable,
   onPlayCambrillion,
   onDropPdfFiles,
 }: HeroLandingViewProps) {
@@ -80,6 +83,7 @@ export function HeroLandingView({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const countdown = useMemo(() => getNextExamCountdown(), []);
+  const personalCountdown = useMemo(() => getNextPersonalExamSummary(), []);
 
   const handleFiles = (raw: File[]) => {
     setDropWarning(null);
@@ -180,21 +184,29 @@ export function HeroLandingView({
         className="relative w-full min-h-[100svh] md:min-h-[640px] flex flex-col items-center justify-center pt-20 pb-16 px-6 text-center z-10"
       >
         <div className="max-w-4xl mx-auto flex flex-col items-center">
-          {/* Status pill */}
-          <div className="liquid-glass-pill inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-full px-4 py-1.5 text-[12px] font-medium text-[#141414]/75 dark:text-[#A1A1A6] tabular-nums mb-6 border border-[#141414]/15 dark:border-white/15 bg-white/70 dark:bg-[#1C1C1E]/80">
+          {/* Interactive Exam Countdown Pill -> Opens Personal Exam Timetable */}
+          <button
+            type="button"
+            onClick={onOpenTimetable}
+            title="Open Personal Exam Timetable & Session Countdown"
+            className="liquid-glass-pill group inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-full px-4 py-1.5 text-[12px] font-medium text-[#141414]/75 dark:text-[#A1A1A6] tabular-nums mb-6 border border-[#141414]/15 dark:border-white/15 bg-white/70 dark:bg-[#1C1C1E]/80 hover:border-[#0071E3]/45 dark:hover:border-[#64D2FF]/45 hover:bg-white dark:hover:bg-[#242426] transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
+          >
             <span className="inline-flex items-center gap-1.5 text-[#141414] dark:text-white font-semibold">
               <CalendarClock className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#64D2FF] shrink-0" />
-              <span>{countdown.seriesName}</span>
+              <span>{personalCountdown ? personalCountdown.seriesName : countdown.seriesName}</span>
               <span aria-hidden="true" className="text-black/30 dark:text-white/30 font-normal">·</span>
               <span className="text-[#0071E3] dark:text-[#64D2FF]">
-                {countdown.daysUntilPaper1}d to Paper 1
+                {personalCountdown
+                  ? personalCountdown.label
+                  : `${countdown.daysUntilPaper1}d to Paper 1`}
               </span>
             </span>
             <span aria-hidden="true" className="hidden sm:inline opacity-35">|</span>
             <span className="font-mono text-[11.5px] font-medium text-[#141414]/70 dark:text-[#A1A1A6]">
               9701 • 9702 • 9708 • 9709
             </span>
-          </div>
+            <ArrowRight className="h-3 w-3 text-[#0071E3] dark:text-[#64D2FF] opacity-70 group-hover:translate-x-0.5 group-hover:opacity-100 transition-all shrink-0" />
+          </button>
 
           <h1
             id="hero-title"

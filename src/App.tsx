@@ -147,6 +147,10 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [packJump, setPackJump] = useState<{ id: string; req: number } | null>(null);
   const [drillJump, setDrillJump] = useState<{ id: QuickDrillId; req: number } | null>(null);
+  const [studioViewJump, setStudioViewJump] = useState<{
+    view: 'overview' | 'timetable';
+    req: number;
+  } | null>(null);
   const [lastStudyWorkspace, setLastStudyWorkspace] = useState<Exclude<WorkspaceId, 'blitz'>>(
     initialUrl.workspace && initialUrl.workspace !== 'blitz' ? initialUrl.workspace : 'vault'
   );
@@ -684,6 +688,32 @@ export default function App() {
     [state.activeSubject, triggerTopicalsJump]
   );
 
+  const handleOpenPaperBankInVault = useCallback(
+    (subject: SubjectCode) => {
+      setShowHero(false);
+      setLastStudyWorkspace('vault');
+      setSelectedSyllabusTopicId(null);
+      triggerVaultJump({ section: 'paperbank' });
+      pushAppUrl({
+        showHero: false,
+        workspace: 'vault',
+        subject,
+        topicId: null,
+      });
+      setState((prev) => ({
+        ...prev,
+        activeSubject: subject,
+        activeWorkspace: 'vault',
+      }));
+    },
+    [triggerVaultJump]
+  );
+
+  const handleOpenTimetableFromHero = useCallback(() => {
+    setStudioViewJump({ view: 'timetable', req: Date.now() });
+    handleLaunchFromHero('studio');
+  }, [handleLaunchFromHero]);
+
   const handleLaunchCambrillionPack = useCallback((packId: string, subject: SubjectCode) => {
     setPackJump({ id: packId, req: Date.now() });
     pushAppUrl({
@@ -779,6 +809,7 @@ export default function App() {
               }}
               onOpenTopicals={() => handleLaunchFromHero('topicals')}
               onOpenDecoder={() => handleLaunchFromHero('decoder')}
+              onOpenTimetable={handleOpenTimetableFromHero}
               onPlayCambrillion={() => handleLaunchFromHero('blitz')}
               onDropPdfFiles={(files) => {
                 triggerVaultJump({ section: 'local_pdf', openLocalPdfModal: true });
@@ -860,7 +891,7 @@ export default function App() {
                   jumpReqId={topicalsJumpReq?.reqId ?? 0}
                   onSwitchToAnnotated={() => {
                     setLastStudyWorkspace('vault');
-                    triggerVaultJump({ section: 'annotated' });
+                    triggerVaultJump({ section: 'paperbank' });
                     pushAppUrl({
                       showHero: false,
                       workspace: 'vault',
@@ -920,9 +951,13 @@ export default function App() {
                   initialDrill={drillJump?.id ?? null}
                   drillRequestId={drillJump?.req}
                   onClearInitialDrill={() => setDrillJump(null)}
+                  initialView={studioViewJump?.view ?? null}
+                  viewRequestId={studioViewJump?.req}
+                  onClearInitialView={() => setStudioViewJump(null)}
                   onAddCustomTool={handleAddCustomTool}
                   onDeleteCustomTool={handleDeleteCustomTool}
                   onOpenTopicalInVault={handleOpenTopicals}
+                  onOpenPaperBankInVault={handleOpenPaperBankInVault}
                   onOpenSyllabusTopic={handleOpenSyllabusTopic}
                   onRecordSingleAttempt={handleRecordSingleAttempt}
                   onUpdateThresholdBest={handleUpdateThresholdBest}
