@@ -6,9 +6,11 @@ import {
   ChevronDown,
   Circle,
   Download,
+  ExternalLink,
   Eye,
   FileArchive,
   FileCheck2,
+  FileText,
   FileWarning,
   Loader2,
   RotateCcw,
@@ -23,23 +25,28 @@ import {
   LiquidGlassSegmentedControl,
   type SegmentedPillItem,
 } from '../ui/LiquidGlassSegmentedControl';
+import { PdfCanvasViewer } from './PdfCanvasViewer';
 import {
   TOPICAL_COUNT_PRESETS,
   TOPICAL_YEARS,
   buildTopicLevelMap,
+  buildTopicalMarkSchemePdf,
   buildTopicalWorksheetPdf,
   clampQuestionCount,
   clearPracticedIds,
   computeWorksheetStats,
+  createTopicalPdfViewerUrl,
   fetchCdnManifest,
   filterTopicalEntries,
   formatActiveFilterSummary,
   getComponentDisplayLabel,
   getSubjectTopicalComponents,
+  hasMarkSchemeContent,
   loadPracticedIds,
   loadTopicalsBundleFile,
   recordPracticedIds,
   savePracticedIds,
+  saveTopicalPdfRecord,
   triggerPdfDownload,
   type CdnManifestResult,
   type LoadedLocalBundle,
@@ -127,8 +134,13 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
   const [buildError, setBuildError] = useState<string | null>(null);
   const [lastBuild, setLastBuild] = useState<{
     fileName: string;
+    title: string;
     pdfBytes: Uint8Array;
-    blobUrl: string;
+    viewerId: string | null;
+    viewerUrl: string | null;
+    msViewerId: string | null;
+    msViewerUrl: string | null;
+    msFileName: string | null;
     includedCount: number;
     missingCount: number;
     pageCount: number;
@@ -200,14 +212,12 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
     };
   }, [activeSubject]);
 
-  // Revoke generated PDF blob URL on unmount or replacement
-  useEffect(() => {
-    return () => {
-      if (lastBuild?.blobUrl) {
-        URL.revokeObjectURL(lastBuild.blobUrl);
-      }
-    };
-  }, [lastBuild?.blobUrl]);
+  const previewPdfFile = useMemo(() => {
+    if (!lastBuild) return null;
+    const copy = new Uint8Array(lastBuild.pdfBytes.byteLength);
+    copy.set(lastBuild.pdfBytes);
+    return new File([copy], lastBuild.fileName, { type: 'application/pdf' });
+  }, [lastBuild]);
 
   // Close chapter multi-select popover on outside click or Escape
   useEffect(() => {
@@ -466,18 +476,70 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
         selectedYears.length === TOPICAL_YEARS.length
           ? '2022–2026'
           : [...selectedYears].sort((a, b) => a - b).join(', ');
+      const cdnBaseUrl = localBundle ? undefined : cdnState.baseUrl || undefined;
       const result = await buildTopicalWorksheetPdf({
         subject: activeSubject,
         subjectName: subjectMeta.name,
         selectedEntries,
         chapterLabels: chapterLabelMap,
         includeAnswerKey,
-        cdnBaseUrl: localBundle ? undefined : cdnState.baseUrl || undefined,
+        cdnBaseUrl,
         localPdfBytesMap: localBundle?.pdfBytesMap,
         yearSummary,
       });
 
-      const blobUrl = triggerPdfDownload(result.pdfBytes, result.fileName);
+      const worksheetTitle = `${activeSubject} ${subjectMeta.name} — Topical Worksheet (${yearSummary})`;
+      let viewerId: string | null = null;
+      let viewerUrl: string | null = null;
+      try {
+        const storedWorksheet = await saveTopicalPdfRecord({
+          title: worksheetTitle,
+          fileName: result.fileName,
+          pdfBytes: result.pdfBytes,
+          pageCount: result.pageCount,
+          totalMarks: result.totalMarks,
+          estimatedMinutes: result.estimatedMinutes,
+          kind: includeAnswerKey ? 'combined' : 'worksheet',
+        });
+        viewerId = storedWorksheet.id;
+        viewerUrl = createTopicalPdfViewerUrl(storedWorksheet.id);
+      } catch {
+        // IndexedDB unavailable in restricted mode; inline preview and direct download remain active
+      }
+
+      let msViewerId: string | null = null;
+      let msViewerUrl: string | null = null;
+      let msFileName: string | null = null;
+      if (hasMarkSchemeContent(selectedEntries)) {
+        try {
+          const msResult = await buildTopicalMarkSchemePdf({
+            subject: activeSubject,
+            subjectName: subjectMeta.name,
+            selectedEntries,
+            chapterLabels: chapterLabelMap,
+            cdnBaseUrl,
+            localPdfBytesMap: localBundle?.pdfBytesMap,
+            yearSummary,
+          });
+          const msTitle = `${activeSubject} ${subjectMeta.name} — Mark Scheme (${yearSummary})`;
+          const storedMs = await saveTopicalPdfRecord({
+            title: msTitle,
+            fileName: msResult.fileName,
+            pdfBytes: msResult.pdfBytes,
+            pageCount: msResult.pageCount,
+            totalMarks: msResult.totalMarks,
+            estimatedMinutes: msResult.estimatedMinutes,
+            kind: 'markscheme',
+          });
+          msViewerId = storedMs.id;
+          msViewerUrl = createTopicalPdfViewerUrl(storedMs.id);
+          msFileName = msResult.fileName;
+        } catch {
+          // Skip standalone mark scheme tab if IndexedDB save fails
+        }
+      }
+
+      triggerPdfDownload(result.pdfBytes, result.fileName);
 
       // Zero-sign-up localStorage retention tracking for included questions
       if (result.includedIds.length > 0) {
@@ -485,18 +547,20 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
         setPracticedIds(updated);
       }
 
-      setLastBuild((prev) => {
-        if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
-        return {
-          fileName: result.fileName,
-          pdfBytes: result.pdfBytes,
-          blobUrl,
-          includedCount: result.includedIds.length,
-          missingCount: result.missingClipIds.length,
-          pageCount: result.pageCount,
-          totalMarks: result.totalMarks,
-          estimatedMinutes: result.estimatedMinutes,
-        };
+      setLastBuild({
+        fileName: result.fileName,
+        title: worksheetTitle,
+        pdfBytes: result.pdfBytes,
+        viewerId,
+        viewerUrl,
+        msViewerId,
+        msViewerUrl,
+        msFileName,
+        includedCount: result.includedIds.length,
+        missingCount: result.missingClipIds.length,
+        pageCount: result.pageCount,
+        totalMarks: result.totalMarks,
+        estimatedMinutes: result.estimatedMinutes,
       });
     } catch (err) {
       setBuildError(
@@ -976,6 +1040,28 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
                 <Eye className="h-3.5 w-3.5" />
                 <span>Preview PDF</span>
               </button>
+              {lastBuild.viewerUrl && (
+                <a
+                  href={lastBuild.viewerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#0071E3]/28 bg-[#0071E3]/10 dark:border-[#64D2FF]/28 dark:bg-[#0A84FF]/16 px-3.5 text-[12.5px] font-semibold text-[#0071E3] dark:text-[#64D2FF] hover:bg-[#0071E3]/16 dark:hover:bg-[#0A84FF]/24 transition-colors whitespace-nowrap"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>Open Worksheet Tab</span>
+                </a>
+              )}
+              {lastBuild.msViewerUrl && (
+                <a
+                  href={lastBuild.msViewerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-emerald-600/25 bg-emerald-600/12 dark:bg-emerald-500/20 px-3.5 text-[12.5px] font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-600/20 transition-colors whitespace-nowrap"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>Mark Scheme Tab</span>
+                </a>
+              )}
               <button
                 type="button"
                 onClick={() => triggerPdfDownload(lastBuild.pdfBytes, lastBuild.fileName)}
@@ -1264,8 +1350,8 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
         )}
       </div>
 
-      {/* In-Page PDF Preview Modal (avoids window.open / popup blockers) */}
-      {previewOpen && lastBuild && (
+      {/* In-Page Canvas PDF Preview Modal (iPad Safari safe — zero raw blob iframe) */}
+      {previewOpen && lastBuild && previewPdfFile && (
         <div
           role="dialog"
           aria-modal="true"
@@ -1283,6 +1369,17 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                {lastBuild.viewerUrl && (
+                  <a
+                    href={lastBuild.viewerUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-black/[0.1] dark:border-white/[0.16] bg-black/[0.04] dark:bg-white/[0.08] px-3 text-[12px] font-semibold text-[#1D1D1F] dark:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.14] whitespace-nowrap"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>Open Tab</span>
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={() => triggerPdfDownload(lastBuild.pdfBytes, lastBuild.fileName)}
@@ -1301,11 +1398,12 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
                 </button>
               </div>
             </div>
-            <iframe
-              title="Compiled worksheet PDF preview"
-              src={lastBuild.blobUrl}
-              className="flex-1 w-full bg-[#F5F5F7] dark:bg-black"
-            />
+            <div className="flex-1 min-h-0 flex flex-col">
+              <PdfCanvasViewer
+                file={previewPdfFile}
+                paneLabel="QP"
+              />
+            </div>
           </div>
         </div>
       )}

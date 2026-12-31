@@ -38,7 +38,7 @@ interface PdfCanvasViewerProps {
   file: File;
   paneLabel: 'QP' | 'MS';
   targetPageRequest?: { page: number; nonce: number } | null;
-  onSendPageToDecoder: (capture: CapturedPdfPage) => void;
+  onSendPageToDecoder?: (capture: CapturedPdfPage) => void;
   onQuestionsExtracted?: (
     questions: ExtractedPdfQuestion[],
     status: 'loading' | 'done' | 'error'
@@ -351,6 +351,7 @@ export function PdfCanvasViewer({
   }, [targetPageRequest, pagesMeta]);
 
   const handleCaptureVisiblePage = () => {
+    if (!onSendPageToDecoder) return;
     const canvas = canvasRefs.current.get(currentPage);
     if (!canvas || canvas.width === 0 || canvas.height === 0) return;
     setCapturing(true);
@@ -425,18 +426,21 @@ export function PdfCanvasViewer({
             </span>
           </span>
 
-          <span className="h-4 w-px bg-black/[0.1] dark:bg-white/[0.14]" aria-hidden="true" />
+          {onSendPageToDecoder && (
+            <>
+              <span className="h-4 w-px bg-black/[0.1] dark:bg-white/[0.14]" aria-hidden="true" />
 
-          {/* Send Visible Page to AI Decoder */}
-          <button
-            type="button"
-            onClick={handleCaptureVisiblePage}
-            disabled={loading || numPages === 0 || capturing}
-            className="inline-flex h-6.5 items-center gap-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-2.5 text-[11px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] disabled:opacity-45 transition-colors whitespace-nowrap cursor-pointer shadow-sm"
-          >
-            <ScanText className="h-3 w-3 shrink-0" />
-            <span>Send Visible Page to Mark-Scheme Decoder</span>
-          </button>
+              <button
+                type="button"
+                onClick={handleCaptureVisiblePage}
+                disabled={loading || numPages === 0 || capturing}
+                className="inline-flex h-6.5 items-center gap-1.5 rounded-full bg-[#0071E3] dark:bg-[#0A84FF] px-2.5 text-[11px] font-semibold text-white hover:bg-[#0077ED] dark:hover:bg-[#409CFF] disabled:opacity-45 transition-colors whitespace-nowrap cursor-pointer shadow-sm"
+              >
+                <ScanText className="h-3 w-3 shrink-0" />
+                <span>Send Visible Page to Mark-Scheme Decoder</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 

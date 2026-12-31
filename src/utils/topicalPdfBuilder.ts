@@ -1584,6 +1584,465 @@ export async function buildTopicalWorksheetPdf(
   };
 }
 
+export function hasMarkSchemeContent(entries: ReadonlyArray<TopicalQuestionEntry>): boolean {
+  return entries.some((e) => Boolean(e.answerKey || e.markSchemeText || e.msPdfPath || e.msPdfBase64));
+}
+
+export async function buildTopicalMarkSchemePdf(
+  options: Omit<WorksheetBuildOptions, 'includeAnswerKey'>
+): Promise<WorksheetBuildResult> {
+  const {
+    subject,
+    subjectName,
+    selectedEntries,
+    cdnBaseUrl,
+    localPdfBytesMap,
+    fetchFn,
+  } = options;
+
+  const pdfDoc = await PDFDocument.create();
+  const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+
+  const [pageW, pageH] = PageSizes.A4;
+  const marginX = 36;
+  const topMargin = 36;
+  const bottomMargin = 40;
+  const contentW = pageW - marginX * 2;
+
+  const brandBlue = rgb(0 / 255, 113 / 255, 227 / 255);
+  const ink = rgb(29 / 255, 29 / 255, 31 / 255);
+  const muted = rgb(110 / 255, 110 / 255, 115 / 255);
+  const rule = rgb(226 / 255, 228 / 255, 233 / 255);
+  const pillBg = rgb(244 / 255, 246 / 255, 250 / 255);
+
+  const stats = computeWorksheetStats(selectedEntries);
+  const addPage = (): PDFPage => pdfDoc.addPage(PageSizes.A4);
+
+  let msPage = addPage();
+  let msY = pageH - topMargin;
+
+  msPage.drawRectangle({
+    x: marginX,
+    y: msY - 4,
+    width: contentW,
+    height: 4,
+    color: brandBlue,
+  });
+  msY -= 24;
+  msPage.drawText('OFFICIAL ANSWER KEY & MARK SCHEME', {
+    x: marginX,
+    y: msY,
+    size: 14,
+    font: fontBold,
+    color: ink,
+  });
+  msY -= 16;
+  msPage.drawText(
+    sanitizePdfText(`${subject} ${subjectName}  |  ${selectedEntries.length} questions  |  ${stats.totalMarks} total marks`),
+    {
+      x: marginX,
+      y: msY,
+      size: 9,
+      font: fontRegular,
+      color: muted,
+    }
+  );
+  msY -= 20;
+
+  const drawMsBar = (page: PDFPage, yTop: number, leftText: string, rightText: string): number => {
+    const barH = 20;
+    page.drawRectangle({
+      x: marginX,
+      y: yTop - barH,
+      width: contentW,
+      height: barH,
+      color: rgb(238 / 255, 245 / 255, 255 / 255),
+      borderColor: rule,
+      borderWidth: 0.6,
+    });
+    const safeLeft = sanitizePdfText(leftText);
+    const safeRight = sanitizePdfText(rightText);
+    page.drawText(safeLeft, {
+      x: marginX + 8,
+      y: yTop - 13.5,
+      size: 8.5,
+      font: fontBold,
+      color: brandBlue,
+    });
+    const rw = fontRegular.widthOfTextAtSize(safeRight, 8);
+    page.drawText(safeRight, {
+      x: pageW - marginX - rw - 8,
+      y: yTop - 13.5,
+      size: 8,
+      font: fontRegular,
+      color: muted,
+    });
+    return yTop - barH - 8;
+  };
+
+  const textEntries = selectedEntries
+    .map((entry, idx) => ({ entry, qNum: idx + 1 }))
+    .filter(({ entry }) => Boolean(entry.answerKey || entry.markSchemeText));
+
+  if (textEntries.length > 0) {
+    msPage.drawRectangle({
+      x: marginX,
+      y: msY - 18,
+      width: contentW,
+      height: 18,
+      color: pillBg,
+      borderColor: rule,
+      borderWidth: 0.6,
+    });
+    msPage.drawText('Q#', { x: marginX + 8, y: msY - 12.5, size: 8, font: fontBold, color: muted });
+    msPage.drawText('PAPER REF', { x: marginX + 42, y: msY - 12.5, size: 8, font: fontBold, color: muted });
+    msPage.drawText('MARKS', { x: marginX + 182, y: msY - 12.5, size: 8, font: fontBold, color: muted });
+    msPage.drawText('ANSWER / MARKING KEY', { x: marginX + 230, y: msY - 12.5, size: 8, font: fontBold, color: muted });
+    msY -= 22;
+
+    for (const { entry, qNum } of textEntries) {
+      const keyText = entry.answerKey && entry.markSchemeText
+        ? `${entry.answerKey} -- ${entry.markSchemeText}`
+        : entry.answerKey || entry.markSchemeText || '';
+      const wrapped = wrapTextToWidth(keyText, fontRegular, 8.5, contentW - 238);
+      const rowH = Math.max(18, wrapped.length * 11.5 + 7);
+      if (msY - rowH < bottomMargin) {
+        msPage = addPage();
+        msY = pageH - topMargin;
+      }
+      const paperBadge = getComponentDisplayLabel(entry.component, subject);
+      msPage.drawText(`Q${qNum}`, { x: marginX + 8, y: msY - 11, size: 8.5, font: fontBold, color: ink });
+      msPage.drawText(sanitizePdfText(`${entry.paperCode} · ${paperBadge} · ${entry.questionNumber}`), {
+        x: marginX + 42,
+        y: msY - 11,
+        size: 8,
+        font: fontRegular,
+        color: muted,
+      });
+      msPage.drawText(`${entry.marks}`, {
+        x: marginX + 190,
+        y: msY - 11,
+        size: 8.5,
+        font: fontRegular,
+        color: ink,
+      });
+      wrapped.forEach((line, li) => {
+        msPage.drawText(line, {
+          x: marginX + 230,
+          y: msY - 11 - li * 11.5,
+          size: 8.5,
+          font: fontRegular,
+          color: ink,
+        });
+      });
+      msY -= rowH;
+      msPage.drawLine({
+        start: { x: marginX, y: msY },
+        end: { x: pageW - marginX, y: msY },
+        thickness: 0.4,
+        color: rule,
+      });
+    }
+    msY -= 14;
+  }
+
+  const includedIds: string[] = [];
+  const missingClipIds: string[] = [];
+
+  for (let i = 0; i < selectedEntries.length; i += 1) {
+    const entry = selectedEntries[i];
+    if (entry.answerKey || entry.markSchemeText) {
+      includedIds.push(entry.id);
+    }
+    if (!entry.msPdfPath && !entry.msPdfBase64) continue;
+    const msBytes = await resolvePdfBytes(entry.msPdfPath, entry.msPdfBase64, {
+      localPdfBytesMap,
+      cdnBaseUrl,
+      fetchFn,
+    });
+    if (!msBytes) {
+      missingClipIds.push(entry.id);
+      continue;
+    }
+
+    let msDoc: PDFDocument;
+    try {
+      msDoc = await PDFDocument.load(msBytes, { ignoreEncryption: true });
+    } catch {
+      missingClipIds.push(entry.id);
+      continue;
+    }
+
+    if (!includedIds.includes(entry.id)) {
+      includedIds.push(entry.id);
+    }
+
+    const msPageIndices = msDoc.getPageIndices();
+    const filteredMsPageIndices = await filterQuestionPageIndices(msBytes, msPageIndices);
+    const embeddedMsPages = await pdfDoc.embedPdf(msDoc, filteredMsPageIndices);
+    for (let p = 0; p < embeddedMsPages.length; p += 1) {
+      const embedded = embeddedMsPages[p];
+      const maxEmbedHFull = pageH - topMargin - bottomMargin - 30;
+      let scale = Math.min(contentW / embedded.width, 1);
+      if (embedded.height * scale > maxEmbedHFull) {
+        scale = maxEmbedHFull / embedded.height;
+      }
+      const drawW = embedded.width * scale;
+      const drawH = embedded.height * scale;
+
+      if (msY - (drawH + 34) < bottomMargin) {
+        msPage = addPage();
+        msY = pageH - topMargin;
+      }
+
+      const msPaperBadge = getComponentDisplayLabel(entry.component, subject);
+      const label = p === 0
+        ? `Q${i + 1} Mark Scheme  |  ${entry.paperCode}  |  ${msPaperBadge}  |  ${entry.questionNumber}`
+        : `Q${i + 1} Mark Scheme (cont.)  |  ${entry.paperCode}`;
+      msY = drawMsBar(msPage, msY, label, `${entry.marks} marks`);
+      msPage.drawPage(embedded, {
+        x: marginX + (contentW - drawW) / 2,
+        y: msY - drawH,
+        width: drawW,
+        height: drawH,
+      });
+      msY -= drawH + 16;
+    }
+  }
+
+  const totalPages = pdfDoc.getPageCount();
+  for (let i = 0; i < totalPages; i += 1) {
+    const p = pdfDoc.getPage(i);
+    const leftFooter = sanitizePdfText(`Meridian CAIE Mark Scheme  |  ${subject} ${subjectName}`);
+    const rightFooter = `Page ${i + 1} of ${totalPages}`;
+    p.drawLine({
+      start: { x: marginX, y: 28 },
+      end: { x: pageW - marginX, y: 28 },
+      thickness: 0.4,
+      color: rule,
+    });
+    p.drawText(leftFooter, {
+      x: marginX,
+      y: 16,
+      size: 7.5,
+      font: fontRegular,
+      color: muted,
+    });
+    p.drawText(rightFooter, {
+      x: pageW - marginX - fontRegular.widthOfTextAtSize(rightFooter, 7.5),
+      y: 16,
+      size: 7.5,
+      font: fontRegular,
+      color: muted,
+    });
+  }
+
+  const pdfBytes = await pdfDoc.save();
+  const safeNameSlug = subject.toLowerCase();
+  const stamp = new Date().toISOString().slice(0, 10);
+  const fileName = `meridian-caie-${safeNameSlug}-mark-scheme-${stats.count}q-${stamp}.pdf`;
+
+  return {
+    pdfBytes,
+    fileName,
+    includedIds,
+    missingClipIds,
+    pageCount: totalPages,
+    totalMarks: stats.totalMarks,
+    estimatedMinutes: stats.estimatedMinutes,
+  };
+}
+
+export const TOPICAL_PDF_DB_NAME = 'meridian_topical_pdfs_v1';
+export const TOPICAL_PDF_STORE_NAME = 'pdfs';
+const MAX_STORED_TOPICAL_PDFS = 24;
+
+export interface StoredTopicalPdfRecord {
+  id: string;
+  title: string;
+  fileName: string;
+  pdfBytes: Uint8Array;
+  pageCount?: number;
+  totalMarks?: number;
+  estimatedMinutes?: number;
+  kind?: 'worksheet' | 'markscheme' | 'combined';
+  createdAt: string;
+}
+
+export function createTopicalPdfViewerUrl(id: string): string {
+  const basePath =
+    typeof window !== 'undefined' && window.location?.pathname
+      ? window.location.pathname
+      : '/';
+  const normalizedBase = basePath.endsWith('/') ? basePath : `${basePath}/`;
+  return `${normalizedBase}?view=topical-pdf&id=${encodeURIComponent(id)}`;
+}
+
+function generateStoredPdfId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `pdf-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function openTopicalPdfDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB is unavailable in this browser environment.'));
+      return;
+    }
+    const req = indexedDB.open(TOPICAL_PDF_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(TOPICAL_PDF_STORE_NAME)) {
+        const store = db.createObjectStore(TOPICAL_PDF_STORE_NAME, { keyPath: 'id' });
+        store.createIndex('createdAt', 'createdAt', { unique: false });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error ?? new Error('Failed to open topical PDF database.'));
+  });
+}
+
+function normalizeStoredPdfBytes(raw: unknown): Uint8Array | null {
+  if (raw instanceof Uint8Array) {
+    return new Uint8Array(raw);
+  }
+  if (raw instanceof ArrayBuffer) {
+    return new Uint8Array(raw);
+  }
+  if (ArrayBuffer.isView(raw)) {
+    return new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
+  }
+  return null;
+}
+
+export async function saveTopicalPdfRecord(
+  input: Omit<StoredTopicalPdfRecord, 'id' | 'createdAt'> & {
+    id?: string;
+    createdAt?: string;
+  }
+): Promise<StoredTopicalPdfRecord> {
+  const safeCopy = new Uint8Array(input.pdfBytes.byteLength);
+  safeCopy.set(input.pdfBytes);
+  const record: StoredTopicalPdfRecord = {
+    id: input.id || generateStoredPdfId(),
+    title: input.title,
+    fileName: input.fileName,
+    pdfBytes: safeCopy,
+    pageCount: input.pageCount,
+    totalMarks: input.totalMarks,
+    estimatedMinutes: input.estimatedMinutes,
+    kind: input.kind,
+    createdAt: input.createdAt || new Date().toISOString(),
+  };
+
+  const db = await openTopicalPdfDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(TOPICAL_PDF_STORE_NAME, 'readwrite');
+      const store = tx.objectStore(TOPICAL_PDF_STORE_NAME);
+      store.put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to store PDF in IndexedDB.'));
+    });
+
+    // Keep IndexedDB bounded to the newest MAX_STORED_TOPICAL_PDFS entries
+    const allRecords = await new Promise<Array<{ id: string; createdAt: string }>>((resolve) => {
+      const tx = db.transaction(TOPICAL_PDF_STORE_NAME, 'readonly');
+      const store = tx.objectStore(TOPICAL_PDF_STORE_NAME);
+      const req = store.getAll();
+      req.onsuccess = () => {
+        const rows = Array.isArray(req.result) ? req.result : [];
+        resolve(
+          rows
+            .map((r) => ({
+              id: String((r as StoredTopicalPdfRecord).id || ''),
+              createdAt: String((r as StoredTopicalPdfRecord).createdAt || ''),
+            }))
+            .filter((r) => r.id.length > 0 && r.id !== record.id)
+        );
+      };
+      req.onerror = () => resolve([]);
+    });
+
+    if (allRecords.length >= MAX_STORED_TOPICAL_PDFS) {
+      allRecords.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      const excessCount = allRecords.length - (MAX_STORED_TOPICAL_PDFS - 1);
+      const toDelete = allRecords.slice(0, Math.max(0, excessCount));
+      if (toDelete.length > 0) {
+        await new Promise<void>((resolve) => {
+          const tx = db.transaction(TOPICAL_PDF_STORE_NAME, 'readwrite');
+          const store = tx.objectStore(TOPICAL_PDF_STORE_NAME);
+          for (const item of toDelete) {
+            store.delete(item.id);
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+    }
+  } finally {
+    db.close();
+  }
+
+  return record;
+}
+
+export async function getTopicalPdfRecord(id: string): Promise<StoredTopicalPdfRecord | null> {
+  if (!id || typeof indexedDB === 'undefined') return null;
+  const db = await openTopicalPdfDatabase();
+  try {
+    return await new Promise<StoredTopicalPdfRecord | null>((resolve, reject) => {
+      const tx = db.transaction(TOPICAL_PDF_STORE_NAME, 'readonly');
+      const store = tx.objectStore(TOPICAL_PDF_STORE_NAME);
+      const req = store.get(id);
+      req.onsuccess = () => {
+        const raw = req.result as (Omit<StoredTopicalPdfRecord, 'pdfBytes'> & { pdfBytes?: unknown }) | undefined;
+        if (!raw) {
+          resolve(null);
+          return;
+        }
+        const pdfBytes = normalizeStoredPdfBytes(raw.pdfBytes);
+        if (!pdfBytes || pdfBytes.byteLength === 0) {
+          resolve(null);
+          return;
+        }
+        resolve({
+          id: raw.id,
+          title: raw.title || raw.fileName || 'Topical Worksheet',
+          fileName: raw.fileName || 'meridian-topical-worksheet.pdf',
+          pdfBytes,
+          pageCount: raw.pageCount,
+          totalMarks: raw.totalMarks,
+          estimatedMinutes: raw.estimatedMinutes,
+          kind: raw.kind,
+          createdAt: raw.createdAt || '',
+        });
+      };
+      req.onerror = () => reject(req.error ?? new Error('Failed to load PDF from IndexedDB.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function deleteTopicalPdfRecord(id: string): Promise<void> {
+  if (!id || typeof indexedDB === 'undefined') return;
+  const db = await openTopicalPdfDatabase();
+  try {
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(TOPICAL_PDF_STORE_NAME, 'readwrite');
+      tx.objectStore(TOPICAL_PDF_STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export function triggerPdfDownload(pdfBytes: Uint8Array, fileName: string): string {
   const copy = new Uint8Array(pdfBytes.byteLength);
   copy.set(pdfBytes);
@@ -1596,5 +2055,10 @@ export function triggerPdfDownload(pdfBytes: Uint8Array, fileName: string): stri
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  if (typeof window !== 'undefined') {
+    window.setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 60_000);
+  }
   return url;
 }

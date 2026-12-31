@@ -12,6 +12,7 @@ import {
   type VaultSection,
 } from './components/vault/ResourceVault';
 import { TopicalsWorksheetBuilder } from './components/vault/TopicalsWorksheetBuilder';
+import { TopicalPdfViewerPage } from './components/vault/TopicalPdfViewerPage';
 import { SyllabusWorkspace } from './components/syllabus/SyllabusWorkspace';
 import {
   MarkSchemeDecoder,
@@ -57,13 +58,17 @@ interface ParsedUrlState {
   workspace: WorkspaceId | null;
   subject: SubjectCode | null;
   topicId: string | null;
+  view: string | null;
+  pdfId: string | null;
 }
 
 function parseUrlParams(): ParsedUrlState {
   if (typeof window === 'undefined') {
-    return { hasTab: false, workspace: null, subject: null, topicId: null };
+    return { hasTab: false, workspace: null, subject: null, topicId: null, view: null, pdfId: null };
   }
   const params = new URLSearchParams(window.location.search);
+  const rawView = params.get('view');
+  const rawId = params.get('id');
   const rawTab = params.get('tab') as WorkspaceId | null;
   const rawSubject = params.get('subject') as SubjectCode | null;
   const rawTopic = params.get('topic');
@@ -77,6 +82,8 @@ function parseUrlParams(): ParsedUrlState {
     workspace,
     subject,
     topicId: validTopic ? validTopic.id : null,
+    view: rawView,
+    pdfId: rawId,
   };
 }
 
@@ -129,7 +136,15 @@ export default function App() {
       activeWorkspace: initialUrl.workspace ?? loaded.activeWorkspace,
     };
   });
-  const [showHero, setShowHero] = useState<boolean>(!initialUrl.hasTab);
+  const [isTopicalPdfView, setIsTopicalPdfView] = useState<boolean>(
+    initialUrl.view === 'topical-pdf'
+  );
+  const [topicalPdfId, setTopicalPdfId] = useState<string>(
+    initialUrl.view === 'topical-pdf' ? initialUrl.pdfId ?? '' : ''
+  );
+  const [showHero, setShowHero] = useState<boolean>(
+    !initialUrl.hasTab && initialUrl.view !== 'topical-pdf'
+  );
   const [selectedSyllabusTopicId, setSelectedSyllabusTopicId] = useState<string | null>(
     initialUrl.workspace === 'syllabus' ? initialUrl.topicId : null
   );
@@ -187,6 +202,14 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       const parsed = parseUrlParams();
+      if (parsed.view === 'topical-pdf') {
+        setIsTopicalPdfView(true);
+        setTopicalPdfId(parsed.pdfId ?? '');
+        setShowHero(false);
+        return;
+      }
+      setIsTopicalPdfView(false);
+      setTopicalPdfId('');
       if (!parsed.hasTab || !parsed.workspace) {
         setShowHero(true);
         setSelectedSyllabusTopicId(null);
@@ -728,6 +751,29 @@ export default function App() {
       activeWorkspace: 'blitz',
     }));
   }, []);
+
+  if (isTopicalPdfView) {
+    return (
+      <TopicalPdfViewerPage
+        pdfId={topicalPdfId}
+        theme={state.theme}
+        onToggleTheme={handleToggleTheme}
+        onBackToTopicals={() => {
+          setIsTopicalPdfView(false);
+          setTopicalPdfId('');
+          setShowHero(false);
+          setLastStudyWorkspace('topicals');
+          pushAppUrl({
+            showHero: false,
+            workspace: 'topicals',
+            subject: state.activeSubject,
+            topicId: null,
+          });
+          setState((prev) => ({ ...prev, activeWorkspace: 'topicals' }));
+        }}
+      />
+    );
+  }
 
   return (
     <div
