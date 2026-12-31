@@ -944,14 +944,30 @@ function resolveRemoteUrl(path: string, cdnBaseUrl?: string): string | null {
   if (!cleanBase) return null;
   return `${cleanBase}/${path.replace(/^\/+/, '')}`;
 }
+function buildCandidatePdfPaths(path: string): string[] {
+  const clean = path.replace(/^\/+/, '');
+  const candidates = [clean];
 
+  const match = clean.match(/^(?:extracted\/)?(970[1289])_[a-z0-9]+_[a-z]+_([1-6])\d_/i);
+  if (match) {
+    const [, subj, paperDigit] = match;
+    const baseName = clean.split('/').pop() || clean;
+    const sharded = `extracted/${subj}/p${paperDigit}/${baseName}`;
+    if (!candidates.includes(sharded)) {
+      candidates.unshift(sharded);
+    }
+  }
+  return candidates;
+}
 async function resolvePdfBytes(
   path: string | undefined,
   base64: string | undefined,
   opts: Pick<WorksheetBuildOptions, 'localPdfBytesMap' | 'cdnBaseUrl' | 'fetchFn'>
 ): Promise<Uint8Array | null> {
-  if (path) {
-    const localBytes = lookupLocalPdfBytes(path, opts.localPdfBytesMap);
+  const candidates = path ? buildCandidatePdfPaths(path) : [];
+
+  for (const candidate of candidates) {
+    const localBytes = lookupLocalPdfBytes(candidate, opts.localPdfBytesMap);
     if (localBytes && localBytes.byteLength > 0) return localBytes;
   }
 
@@ -964,19 +980,18 @@ async function resolvePdfBytes(
     }
   }
 
-  if (path) {
-    const url = resolveRemoteUrl(path, opts.cdnBaseUrl);
-    if (url) {
-      const fetchImpl = opts.fetchFn ?? fetch;
-      try {
-        const res = await fetchImpl(url);
-        if (res.ok) {
-          const buf = await res.arrayBuffer();
-          if (buf.byteLength > 0) return new Uint8Array(buf);
-        }
-      } catch {
-        return null;
+  const fetchImpl = opts.fetchFn ?? fetch;
+  for (const candidate of candidates) {
+    const url = resolveRemoteUrl(candidate, opts.cdnBaseUrl);
+    if (!url) continue;
+    try {
+      const res = await fetchImpl(url);
+      if (res.ok) {
+        const buf = await res.arrayBuffer();
+        if (buf.byteLength > 0) return new Uint8Array(buf);
       }
+    } catch {
+      // Try next candidate path
     }
   }
 
