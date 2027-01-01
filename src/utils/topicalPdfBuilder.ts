@@ -11,14 +11,11 @@ export type TopicalYear = 2022 | 2023 | 2024 | 2025 | 2026;
 export const TOPICAL_YEARS: readonly TopicalYear[] = [2022, 2023, 2024, 2025, 2026];
 export const NON_QUESTION_PAGE_MARKERS: readonly string[] = [
   'CANDIDATE NAME',
-  'INSTRUCTIONS',
+  'CENTRE NUMBER',
+  'CANDIDATE NUMBER',
+  'IMPORTANT VALUES, CONSTANTS AND STANDARDS',
+  'THE PERIODIC TABLE OF ELEMENTS',
   'BLANK PAGE',
-  'Additional Page',
-  'The Periodic Table of Elements',
-  'Data Booklet',
-  'Important values, constants and standards',
-  'List of formulae',
-  'acceleration of free fall',
 ];
 export const TOPICAL_COMPONENTS: readonly TopicalComponentTag[] = [
   'P1 MCQ',
@@ -1071,9 +1068,12 @@ async function getPdfJs(): Promise<PdfJsModuleLike> {
 const FOOTER_BOILERPLATE_REGEX =
   /permission to reproduce items|to avoid the issue of disclosure|©\s*ucles|©\s*cambridge university press|\bucles\s*20\d{2}\b|\bcambridge university press(?:\s*(?:&|and)\s*assessment)?\s*20\d{2}\b/i;
 
+export const MARGIN_WARNING_GUTTER_PT = 42;
+
 export interface ClipPageInspection {
   pageIndex: number;
   footerMaskHeight: number | null;
+  maskSideMargins?: boolean;
 }
 
 export interface ClipInspectOptions {
@@ -1165,18 +1165,23 @@ export function isNonQuestionPageText(pageText: string): boolean {
     .replace(/[\u2010-\u2015\u2212]/g, '-')
     .replace(/\s+/g, ' ')
     .trim()
-    .toLowerCase();
+    .toUpperCase();
   if (!normalized) return false;
+
+  // 1. Front cover sheet & 3. Reference / blank pages
+  if (NON_QUESTION_PAGE_MARKERS.some((marker) => normalized.includes(marker))) {
+    return true;
+  }
+
+  // 2. Data / Formulae / Constants header within the first 250 characters
+  const head = normalized.slice(0, 250);
   if (
-    NON_QUESTION_PAGE_MARKERS.some((marker) =>
-      normalized.includes(marker.toLowerCase())
-    )
+    head.includes('DATA') &&
+    (head.includes('ACCELERATION OF FREE FALL') || head.includes('FORMULAE'))
   ) {
     return true;
   }
-  if (/\bdata\b/i.test(normalized) && /\bformulae\b/i.test(normalized)) {
-    return true;
-  }
+
   return false;
 }
 
@@ -1211,6 +1216,7 @@ export async function inspectAndFilterClipPages(
     const pdfDoc = await loadingTask.promise;
     const kept: ClipPageInspection[] = [];
     let firstCandidateFooterMask: number | null = null;
+    let firstCandidateMaskSideMargins = false;
 
     for (let idx = 0; idx < candidateIndices.length; idx += 1) {
       const zeroBasedIdx = candidateIndices[idx];
@@ -1224,28 +1230,42 @@ export async function inspectAndFilterClipPages(
       const pageText = textContent.items
         .map((item) => (typeof item.str === 'string' ? item.str : ''))
         .join(' ');
+      const normalizedUpper = pageText
+        .replace(/[\u2010-\u2015\u2212]/g, '-')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toUpperCase();
       const footerMaskHeight = detectFooterMaskHeight(textContent.items, viewport);
+      const maskSideMargins = normalizedUpper.includes('DO NOT WRITE IN THIS MARGIN');
       if (idx === 0) {
         firstCandidateFooterMask = footerMaskHeight;
+        firstCandidateMaskSideMargins = maskSideMargins;
       }
 
       if (candidateIndices.length > 1 && isNonQuestionPageText(pageText)) {
         continue;
       }
 
-      kept.push({ pageIndex: zeroBasedIdx, footerMaskHeight });
+      kept.push({ pageIndex: zeroBasedIdx, footerMaskHeight, maskSideMargins });
     }
 
     if (kept.length > 0) {
       return kept;
     }
     return candidateIndices.length > 0
-      ? [{ pageIndex: candidateIndices[0], footerMaskHeight: firstCandidateFooterMask }]
+      ? [
+          {
+            pageIndex: candidateIndices[0],
+            footerMaskHeight: firstCandidateFooterMask,
+            maskSideMargins: firstCandidateMaskSideMargins,
+          },
+        ]
       : [];
   } catch {
     return candidateIndices.map((pageIndex) => ({
       pageIndex,
       footerMaskHeight: null,
+      maskSideMargins: false,
     }));
   } finally {
     if (loadingTask) {
@@ -1269,6 +1289,45 @@ export async function filterQuestionPageIndices(
 ): Promise<number[]> {
   const inspected = await inspectAndFilterClipPages(pdfBytes, pageIndices, options);
   return inspected.map((item) => item.pageIndex);
+}
+
+function drawClipPageMasks(
+  targetPage: PDFPage,
+  offsetX: number,
+  drawBottomY: number,
+  drawW: number,
+  drawH: number,
+  scale: number,
+  inspection?: ClipPageInspection
+): void {
+  if (!inspection) return;
+  if (inspection.footerMaskHeight !== null && inspection.footerMaskHeight > 0) {
+    const maskH = Math.min(drawH, inspection.footerMaskHeight * scale);
+    targetPage.drawRectangle({
+      x: offsetX,
+      y: drawBottomY,
+      width: drawW,
+      height: maskH,
+      color: rgb(1, 1, 1),
+    });
+  }
+  if (inspection.maskSideMargins) {
+    const gutterW = Math.min(drawW / 2, MARGIN_WARNING_GUTTER_PT * scale);
+    targetPage.drawRectangle({
+      x: offsetX,
+      y: drawBottomY,
+      width: gutterW,
+      height: drawH,
+      color: rgb(1, 1, 1),
+    });
+    targetPage.drawRectangle({
+      x: offsetX + drawW - gutterW,
+      y: drawBottomY,
+      width: gutterW,
+      height: drawH,
+      color: rgb(1, 1, 1),
+    });
+  }
 }
 
 export async function buildTopicalWorksheetPdf(
@@ -1536,7 +1595,7 @@ export async function buildTopicalWorksheetPdf(
 
     for (let p = 0; p < embeddedPages.length; p += 1) {
       const embedded = embeddedPages[p];
-      const footerMaskHeight = inspectedPages[p]?.footerMaskHeight ?? null;
+      const inspection = inspectedPages[p];
       const maxEmbedW = contentW;
       const maxEmbedHFull = pageH - topMargin - bottomMargin - 30;
 
@@ -1566,16 +1625,7 @@ export async function buildTopicalWorksheetPdf(
         height: drawH,
       });
 
-      if (footerMaskHeight !== null && footerMaskHeight > 0) {
-        const maskH = Math.min(drawH, footerMaskHeight * scale);
-        currentPage.drawRectangle({
-          x: offsetX,
-          y: drawBottomY,
-          width: drawW,
-          height: maskH,
-          color: rgb(1, 1, 1),
-        });
-      }
+      drawClipPageMasks(currentPage, offsetX, drawBottomY, drawW, drawH, scale, inspection);
 
       cursorY -= drawH + 18;
     }
@@ -1705,7 +1755,7 @@ export async function buildTopicalWorksheetPdf(
       const embeddedMsPages = await pdfDoc.embedPdf(msDoc, filteredMsPageIndices);
       for (let p = 0; p < embeddedMsPages.length; p += 1) {
         const embedded = embeddedMsPages[p];
-        const footerMaskHeight = inspectedMsPages[p]?.footerMaskHeight ?? null;
+        const inspection = inspectedMsPages[p];
         const maxEmbedHFull = pageH - topMargin - bottomMargin - 30;
         let scale = Math.min(contentW / embedded.width, 1);
         if (embedded.height * scale > maxEmbedHFull) {
@@ -1732,16 +1782,7 @@ export async function buildTopicalWorksheetPdf(
           width: drawW,
           height: drawH,
         });
-        if (footerMaskHeight !== null && footerMaskHeight > 0) {
-          const maskH = Math.min(drawH, footerMaskHeight * scale);
-          msPage.drawRectangle({
-            x: msOffsetX,
-            y: msBottomY,
-            width: drawW,
-            height: maskH,
-            color: rgb(1, 1, 1),
-          });
-        }
+        drawClipPageMasks(msPage, msOffsetX, msBottomY, drawW, drawH, scale, inspection);
         msY -= drawH + 16;
       }
     }
@@ -2007,7 +2048,7 @@ export async function buildTopicalMarkSchemePdf(
     const embeddedMsPages = await pdfDoc.embedPdf(msDoc, filteredMsPageIndices);
     for (let p = 0; p < embeddedMsPages.length; p += 1) {
       const embedded = embeddedMsPages[p];
-      const footerMaskHeight = inspectedMsPages[p]?.footerMaskHeight ?? null;
+      const inspection = inspectedMsPages[p];
       const maxEmbedHFull = pageH - topMargin - bottomMargin - 30;
       let scale = Math.min(contentW / embedded.width, 1);
       if (embedded.height * scale > maxEmbedHFull) {
@@ -2034,16 +2075,7 @@ export async function buildTopicalMarkSchemePdf(
         width: drawW,
         height: drawH,
       });
-      if (footerMaskHeight !== null && footerMaskHeight > 0) {
-        const maskH = Math.min(drawH, footerMaskHeight * scale);
-        msPage.drawRectangle({
-          x: msOffsetX,
-          y: msBottomY,
-          width: drawW,
-          height: maskH,
-          color: rgb(1, 1, 1),
-        });
-      }
+      drawClipPageMasks(msPage, msOffsetX, msBottomY, drawW, drawH, scale, inspection);
       msY -= drawH + 16;
     }
   }
