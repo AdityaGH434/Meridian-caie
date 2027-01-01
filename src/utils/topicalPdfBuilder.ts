@@ -18,6 +18,7 @@ export const NON_QUESTION_PAGE_MARKERS: readonly string[] = [
   'Data Booklet',
   'Important values, constants and standards',
   'List of formulae',
+  'acceleration of free fall',
 ];
 export const TOPICAL_COMPONENTS: readonly TopicalComponentTag[] = [
   'P1 MCQ',
@@ -998,13 +999,26 @@ async function resolvePdfBytes(
   return null;
 }
 
+interface PdfJsTextItemLike {
+  str?: string;
+  transform?: number[];
+  height?: number;
+}
+
+interface PdfJsViewportLike {
+  width: number;
+  height: number;
+  convertToViewportPoint: (x: number, y: number) => [number, number];
+}
+
 interface PdfJsModuleLike {
   GlobalWorkerOptions: { workerSrc: string };
   getDocument: (src: { data: Uint8Array; verbosity?: number }) => {
     promise: Promise<{
       numPages: number;
       getPage: (pageNumber: number) => Promise<{
-        getTextContent: () => Promise<{ items: Array<{ str?: string }> }>;
+        getViewport: (options: { scale: number }) => PdfJsViewportLike;
+        getTextContent: () => Promise<{ items: PdfJsTextItemLike[] }>;
       }>;
     }>;
     destroy: () => Promise<void>;
@@ -1033,24 +1047,136 @@ async function getPdfJs(): Promise<PdfJsModuleLike> {
   return cachedPdfJsPromise;
 }
 
+const FOOTER_BOILERPLATE_REGEX =
+  /permission to reproduce items|to avoid the issue of disclosure|©\s*ucles|©\s*cambridge university press|\bucles\s*20\d{2}\b|\bcambridge university press(?:\s*(?:&|and)\s*assessment)?\s*20\d{2}\b/i;
+
+export interface ClipPageInspection {
+  pageIndex: number;
+  footerMaskHeight: number | null;
+}
+
+export interface ClipInspectOptions {
+  paper1McqOnly?: boolean;
+}
+
+function isPaper1McqEntry(entry: TopicalQuestionEntry): boolean {
+  if (entry.subject === '9709') return false;
+  if (entry.component === 'P1 MCQ') return true;
+  const inferred = inferPaperFromComponent(entry.component, entry.paper);
+  if (inferred === 'P1') return true;
+  return /\/\s*1\d?\s*\//.test(entry.paperCode);
+}
+
+function detectFooterMaskHeight(
+  items: ReadonlyArray<PdfJsTextItemLike>,
+  viewport: PdfJsViewportLike
+): number | null {
+  if (!items || items.length === 0 || viewport.height <= 0) return null;
+
+  interface PositionedItem {
+    str: string;
+    vx: number;
+    yBottom: number;
+    height: number;
+  }
+
+  const positioned: PositionedItem[] = [];
+  const maxFooterY = viewport.height * 0.55;
+
+  for (const item of items) {
+    const rawStr = typeof item.str === 'string' ? item.str : '';
+    if (!rawStr.trim()) continue;
+    const tr = item.transform;
+    if (!Array.isArray(tr) || tr.length < 6) continue;
+    const [vx, vy] = viewport.convertToViewportPoint(tr[4], tr[5]);
+    const yBottom = viewport.height - vy;
+    if (!Number.isFinite(yBottom) || yBottom < -6 || yBottom > maxFooterY) continue;
+    const itemHeight =
+      typeof item.height === 'number' && item.height > 0
+        ? item.height
+        : Math.hypot(tr[2] || 0, tr[3] || 0) || 8;
+    positioned.push({
+      str: rawStr,
+      vx,
+      yBottom,
+      height: itemHeight,
+    });
+  }
+
+  if (positioned.length === 0) return null;
+
+  // Group horizontally aligned text fragments so split copyright/UCLES glyphs match cleanly
+  positioned.sort((a, b) => a.yBottom - b.yBottom);
+  const lineClusters: PositionedItem[][] = [];
+  for (const item of positioned) {
+    const current = lineClusters[lineClusters.length - 1];
+    if (current && Math.abs(item.yBottom - current[0].yBottom) <= 3.5) {
+      current.push(item);
+    } else {
+      lineClusters.push([item]);
+    }
+  }
+
+  let highestMaskTop = 0;
+  for (const cluster of lineClusters) {
+    cluster.sort((a, b) => a.vx - b.vx);
+    const lineText = cluster
+      .map((it) => it.str)
+      .join(' ')
+      .replace(/[\u2010-\u2015\u2212]/g, '-')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!lineText) continue;
+    if (FOOTER_BOILERPLATE_REGEX.test(lineText)) {
+      const lineTop = Math.max(
+        ...cluster.map((it) => it.yBottom + Math.max(it.height, 8))
+      );
+      highestMaskTop = Math.max(highestMaskTop, lineTop + 4);
+    }
+  }
+
+  if (highestMaskTop <= 0) return null;
+  return Math.min(viewport.height, highestMaskTop);
+}
+
 export function isNonQuestionPageText(pageText: string): boolean {
-  const normalized = pageText.replace(/\s+/g, ' ').trim().toLowerCase();
+  const normalized = pageText
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
   if (!normalized) return false;
-  return NON_QUESTION_PAGE_MARKERS.some((marker) =>
-    normalized.includes(marker.toLowerCase())
-  );
+  if (
+    NON_QUESTION_PAGE_MARKERS.some((marker) =>
+      normalized.includes(marker.toLowerCase())
+    )
+  ) {
+    return true;
+  }
+  if (/\bdata\b/i.test(normalized) && /\bformulae\b/i.test(normalized)) {
+    return true;
+  }
+  return false;
 }
 
 /**
- * Filters out non-question pages (cover sheets, instructions, blank/additional pages,
- * Periodic Table, Data Booklet, formula/constant lists) whenever a clip has > 1 page.
+ * Inspects every kept page of a PDF clip using pdfjs-dist text extraction:
+ * - Restricts Paper 1 MCQ clips to Page 1 (pageIndex === 0) so trailing Q40 reference pages never appear.
+ * - Skips Cambridge cover, blank, Data/Formulae, constants, and Periodic Table pages.
+ * - Detects footer copyright/UCLES regions from text item Y coordinates so white masks can cover them cleanly.
  */
-export async function filterQuestionPageIndices(
+export async function inspectAndFilterClipPages(
   pdfBytes: Uint8Array,
-  pageIndices: number[]
-): Promise<number[]> {
-  if (pageIndices.length <= 1) {
-    return pageIndices;
+  pageIndices: number[],
+  options: ClipInspectOptions = {}
+): Promise<ClipPageInspection[]> {
+  const candidateIndices =
+    options.paper1McqOnly && pageIndices.length > 0
+      ? [pageIndices[0]]
+      : pageIndices;
+
+  if (candidateIndices.length === 0) {
+    return [];
   }
 
   let loadingTask: ReturnType<PdfJsModuleLike['getDocument']> | null = null;
@@ -1062,26 +1188,44 @@ export async function filterQuestionPageIndices(
       verbosity: 0,
     });
     const pdfDoc = await loadingTask.promise;
-    const kept: number[] = [];
+    const kept: ClipPageInspection[] = [];
+    let firstCandidateFooterMask: number | null = null;
 
-    for (const zeroBasedIdx of pageIndices) {
+    for (let idx = 0; idx < candidateIndices.length; idx += 1) {
+      const zeroBasedIdx = candidateIndices[idx];
       const oneBasedPage = zeroBasedIdx + 1;
       if (oneBasedPage < 1 || oneBasedPage > pdfDoc.numPages) {
         continue;
       }
       const page = await pdfDoc.getPage(oneBasedPage);
+      const viewport = page.getViewport({ scale: 1 });
       const textContent = await page.getTextContent();
       const pageText = textContent.items
         .map((item) => (typeof item.str === 'string' ? item.str : ''))
         .join(' ');
-      if (!isNonQuestionPageText(pageText)) {
-        kept.push(zeroBasedIdx);
+      const footerMaskHeight = detectFooterMaskHeight(textContent.items, viewport);
+      if (idx === 0) {
+        firstCandidateFooterMask = footerMaskHeight;
       }
+
+      if (candidateIndices.length > 1 && isNonQuestionPageText(pageText)) {
+        continue;
+      }
+
+      kept.push({ pageIndex: zeroBasedIdx, footerMaskHeight });
     }
 
-    return kept.length > 0 ? kept : pageIndices;
+    if (kept.length > 0) {
+      return kept;
+    }
+    return candidateIndices.length > 0
+      ? [{ pageIndex: candidateIndices[0], footerMaskHeight: firstCandidateFooterMask }]
+      : [];
   } catch {
-    return pageIndices;
+    return candidateIndices.map((pageIndex) => ({
+      pageIndex,
+      footerMaskHeight: null,
+    }));
   } finally {
     if (loadingTask) {
       try {
@@ -1091,6 +1235,19 @@ export async function filterQuestionPageIndices(
       }
     }
   }
+}
+
+/**
+ * Filters out non-question pages (cover sheets, instructions, blank/additional pages,
+ * Periodic Table, Data/Formulae, constant lists).
+ */
+export async function filterQuestionPageIndices(
+  pdfBytes: Uint8Array,
+  pageIndices: number[],
+  options: ClipInspectOptions = {}
+): Promise<number[]> {
+  const inspected = await inspectAndFilterClipPages(pdfBytes, pageIndices, options);
+  return inspected.map((item) => item.pageIndex);
 }
 
 export async function buildTopicalWorksheetPdf(
@@ -1349,12 +1506,16 @@ export async function buildTopicalWorksheetPdf(
     }
 
     const pageIndices = srcDoc.getPageIndices();
-    const filteredPageIndices = await filterQuestionPageIndices(clipBytes, pageIndices);
+    const inspectedPages = await inspectAndFilterClipPages(clipBytes, pageIndices, {
+      paper1McqOnly: isPaper1McqEntry(entry),
+    });
+    const filteredPageIndices = inspectedPages.map((item) => item.pageIndex);
     const embeddedPages = await pdfDoc.embedPdf(srcDoc, filteredPageIndices);
     includedIds.push(entry.id);
 
     for (let p = 0; p < embeddedPages.length; p += 1) {
       const embedded = embeddedPages[p];
+      const footerMaskHeight = inspectedPages[p]?.footerMaskHeight ?? null;
       const maxEmbedW = contentW;
       const maxEmbedHFull = pageH - topMargin - bottomMargin - 30;
 
@@ -1376,12 +1537,24 @@ export async function buildTopicalWorksheetPdf(
       cursorY = drawClipHeaderBar(currentPage, cursorY, barLeft, rightHeader);
 
       const offsetX = marginX + (contentW - drawW) / 2;
+      const drawBottomY = cursorY - drawH;
       currentPage.drawPage(embedded, {
         x: offsetX,
-        y: cursorY - drawH,
+        y: drawBottomY,
         width: drawW,
         height: drawH,
       });
+
+      if (footerMaskHeight !== null && footerMaskHeight > 0) {
+        const maskH = Math.min(drawH, footerMaskHeight * scale);
+        currentPage.drawRectangle({
+          x: offsetX,
+          y: drawBottomY,
+          width: drawW,
+          height: maskH,
+          color: rgb(1, 1, 1),
+        });
+      }
 
       cursorY -= drawH + 18;
     }
@@ -1506,10 +1679,12 @@ export async function buildTopicalWorksheetPdf(
       }
 
       const msPageIndices = msDoc.getPageIndices();
-      const filteredMsPageIndices = await filterQuestionPageIndices(msBytes, msPageIndices);
+      const inspectedMsPages = await inspectAndFilterClipPages(msBytes, msPageIndices);
+      const filteredMsPageIndices = inspectedMsPages.map((item) => item.pageIndex);
       const embeddedMsPages = await pdfDoc.embedPdf(msDoc, filteredMsPageIndices);
       for (let p = 0; p < embeddedMsPages.length; p += 1) {
         const embedded = embeddedMsPages[p];
+        const footerMaskHeight = inspectedMsPages[p]?.footerMaskHeight ?? null;
         const maxEmbedHFull = pageH - topMargin - bottomMargin - 30;
         let scale = Math.min(contentW / embedded.width, 1);
         if (embedded.height * scale > maxEmbedHFull) {
@@ -1528,12 +1703,24 @@ export async function buildTopicalWorksheetPdf(
           ? `Q${i + 1} Mark Scheme  |  ${entry.paperCode}  |  ${msPaperBadge}  |  ${entry.questionNumber}`
           : `Q${i + 1} Mark Scheme (cont.)  |  ${entry.paperCode}`;
         msY = drawClipHeaderBar(msPage, msY, label, `${entry.marks} marks`, true);
+        const msOffsetX = marginX + (contentW - drawW) / 2;
+        const msBottomY = msY - drawH;
         msPage.drawPage(embedded, {
-          x: marginX + (contentW - drawW) / 2,
-          y: msY - drawH,
+          x: msOffsetX,
+          y: msBottomY,
           width: drawW,
           height: drawH,
         });
+        if (footerMaskHeight !== null && footerMaskHeight > 0) {
+          const maskH = Math.min(drawH, footerMaskHeight * scale);
+          msPage.drawRectangle({
+            x: msOffsetX,
+            y: msBottomY,
+            width: drawW,
+            height: maskH,
+            color: rgb(1, 1, 1),
+          });
+        }
         msY -= drawH + 16;
       }
     }
@@ -1794,10 +1981,12 @@ export async function buildTopicalMarkSchemePdf(
     }
 
     const msPageIndices = msDoc.getPageIndices();
-    const filteredMsPageIndices = await filterQuestionPageIndices(msBytes, msPageIndices);
+    const inspectedMsPages = await inspectAndFilterClipPages(msBytes, msPageIndices);
+    const filteredMsPageIndices = inspectedMsPages.map((item) => item.pageIndex);
     const embeddedMsPages = await pdfDoc.embedPdf(msDoc, filteredMsPageIndices);
     for (let p = 0; p < embeddedMsPages.length; p += 1) {
       const embedded = embeddedMsPages[p];
+      const footerMaskHeight = inspectedMsPages[p]?.footerMaskHeight ?? null;
       const maxEmbedHFull = pageH - topMargin - bottomMargin - 30;
       let scale = Math.min(contentW / embedded.width, 1);
       if (embedded.height * scale > maxEmbedHFull) {
@@ -1816,12 +2005,24 @@ export async function buildTopicalMarkSchemePdf(
         ? `Q${i + 1} Mark Scheme  |  ${entry.paperCode}  |  ${msPaperBadge}  |  ${entry.questionNumber}`
         : `Q${i + 1} Mark Scheme (cont.)  |  ${entry.paperCode}`;
       msY = drawMsBar(msPage, msY, label, `${entry.marks} marks`);
+      const msOffsetX = marginX + (contentW - drawW) / 2;
+      const msBottomY = msY - drawH;
       msPage.drawPage(embedded, {
-        x: marginX + (contentW - drawW) / 2,
-        y: msY - drawH,
+        x: msOffsetX,
+        y: msBottomY,
         width: drawW,
         height: drawH,
       });
+      if (footerMaskHeight !== null && footerMaskHeight > 0) {
+        const maskH = Math.min(drawH, footerMaskHeight * scale);
+        msPage.drawRectangle({
+          x: msOffsetX,
+          y: msBottomY,
+          width: drawW,
+          height: maskH,
+          color: rgb(1, 1, 1),
+        });
+      }
       msY -= drawH + 16;
     }
   }
