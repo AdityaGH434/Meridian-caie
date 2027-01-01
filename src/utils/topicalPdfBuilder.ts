@@ -48,6 +48,8 @@ export const TOPICAL_COUNT_PRESETS: readonly number[] = [5, 10, 15, 25];
 export const TOPICAL_RETENTION_STORAGE_KEY = 'meridian_topical_retention_v1';
 export const TOPICALS_CDN_BASE =
   'https://cdn.jsdelivr.net/gh/AdityaGH434/meridian-topicals-data@main';
+export const TOPICALS_MANIFEST_RAW_BASE =
+  'https://raw.githubusercontent.com/AdityaGH434/meridian-topicals-data/main';
 export const DEFAULT_TOPICALS_CDN_BASE = TOPICALS_CDN_BASE;
 
 const VALID_SUBJECTS: ReadonlySet<SubjectCode> = new Set(['9701', '9702', '9708', '9709']);
@@ -743,9 +745,27 @@ export async function fetchCdnManifest(
     };
   }
 
-  const candidateUrls = [
-    `${cleanBase}/topicals_${subjectCode}.json`,
-    ...(subjectCode === '9701' ? [`${cleanBase}/manifest.json`] : []),
+  const candidateUrls: Array<{ url: string; sourceLabel: string }> = [
+    {
+      url: `${TOPICALS_MANIFEST_RAW_BASE}/topicals_${subjectCode}.json`,
+      sourceLabel: 'GitHub Raw manifest',
+    },
+    {
+      url: `${cleanBase}/topicals_${subjectCode}.json`,
+      sourceLabel: 'CDN manifest',
+    },
+    ...(subjectCode === '9701'
+      ? [
+          {
+            url: `${TOPICALS_MANIFEST_RAW_BASE}/manifest.json`,
+            sourceLabel: 'GitHub Raw manifest',
+          },
+          {
+            url: `${cleanBase}/manifest.json`,
+            sourceLabel: 'CDN manifest',
+          },
+        ]
+      : []),
   ];
 
   const controller = new AbortController();
@@ -755,10 +775,11 @@ export async function fetchCdnManifest(
     let lastStatus: number | null = null;
     let lastErrorDetail: string | null = null;
 
-    for (const manifestUrl of candidateUrls) {
+    for (const candidate of candidateUrls) {
       try {
-        const res = await fetchFn(manifestUrl, {
+        const res = await fetchFn(candidate.url, {
           method: 'GET',
+          cache: 'no-store',
           signal: controller.signal,
           headers: { Accept: 'application/json' },
         });
@@ -772,7 +793,7 @@ export async function fetchCdnManifest(
           status: 'loaded',
           manifest,
           baseUrl: cleanBase,
-          message: `Connected to ${subjectCode} CDN manifest (${manifest.questions.length} indexed vector clips).`,
+          message: `Connected to ${subjectCode} ${candidate.sourceLabel} (${manifest.questions.length} indexed vector clips).`,
         };
       } catch (err) {
         if (controller.signal.aborted) {

@@ -29,6 +29,7 @@ import { PdfCanvasViewer } from './PdfCanvasViewer';
 import {
   TOPICAL_COUNT_PRESETS,
   TOPICAL_YEARS,
+  TOPICALS_MANIFEST_RAW_BASE,
   buildTopicLevelMap,
   buildTopicalMarkSchemePdf,
   buildTopicalWorksheetPdf,
@@ -97,7 +98,6 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const chapterPopoverRef = useRef<HTMLDivElement | null>(null);
   const lastJumpReqIdRef = useRef<number>(jumpReqId);
-  const cdnCacheRef = useRef<Partial<Record<SubjectCode, CdnManifestResult>>>({});
 
   // Filter state
   const [levelFilter, setLevelFilter] = useState<TopicalLevelFilter>('ALL');
@@ -178,16 +178,10 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
     }
   }, [jumpTopicId, jumpReqId, subjectMeta.topics]);
 
-  // Fetch per-subject live jsDelivr CDN manifest whenever activeSubject changes
+  // Always fetch the latest per-subject manifest (GitHub Raw -> jsDelivr fallback, no client cache)
   useEffect(() => {
     const baseUrl = TOPICALS_CDN_BASE;
     if (!baseUrl) {
-      setCdnLoading(false);
-      return;
-    }
-    const cached = cdnCacheRef.current[activeSubject];
-    if (cached && cached.status === 'loaded') {
-      setCdnState(cached);
       setCdnLoading(false);
       return;
     }
@@ -197,13 +191,10 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
       status: 'unconfigured',
       manifest: null,
       baseUrl,
-      message: `Checking ${baseUrl}/topicals_${activeSubject}.json...`,
+      message: `Checking ${TOPICALS_MANIFEST_RAW_BASE}/topicals_${activeSubject}.json...`,
     });
     fetchCdnManifest(baseUrl, activeSubject).then((result) => {
       if (cancelled) return;
-      if (result.status === 'loaded') {
-        cdnCacheRef.current[activeSubject] = result;
-      }
       setCdnState(result);
       setCdnLoading(false);
     });
@@ -476,7 +467,7 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
         selectedYears.length === TOPICAL_YEARS.length
           ? '2022–2026'
           : [...selectedYears].sort((a, b) => a - b).join(', ');
-      const cdnBaseUrl = localBundle ? undefined : cdnState.baseUrl || undefined;
+      const cdnBaseUrl = localBundle ? undefined : TOPICALS_CDN_BASE;
       const result = await buildTopicalWorksheetPdf({
         subject: activeSubject,
         subjectName: subjectMeta.name,
@@ -578,7 +569,6 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
     chapterLabelMap,
     includeAnswerKey,
     localBundle,
-    cdnState.baseUrl,
   ]);
 
   const hasCustomFilters =
@@ -1203,7 +1193,7 @@ export const TopicalsWorksheetBuilder = memo(function TopicalsWorksheetBuilder({
               <p className="text-[13px] leading-relaxed text-[#6E6E73] dark:text-[#98989D]">
                 {activeEntries.length === 0
                   ? cdnLoading
-                    ? `Checking ${TOPICALS_CDN_BASE} for a verified Cambridge manifest...`
+                    ? `Checking ${TOPICALS_MANIFEST_RAW_BASE} for a verified Cambridge manifest...`
                     : 'Meridian only compiles real verified Cambridge PDF clips — never synthetic placeholder questions. Load an extracted Colab .zip bundle or .json manifest to build printable A4 worksheets immediately offline.'
                   : 'No real manifest entries matched the active combination below. Adjust your chapters, years, paper component, or retention filter.'}
               </p>
