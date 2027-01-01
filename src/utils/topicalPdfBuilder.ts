@@ -1182,6 +1182,14 @@ export function isNonQuestionPageText(pageText: string): boolean {
     return true;
   }
 
+  // 4. Trailing "Additional Page" lined sheet
+  if (
+    normalized.includes('ADDITIONAL PAGE') &&
+    normalized.includes('IF YOU USE THE FOLLOWING LINED PAGE')
+  ) {
+    return true;
+  }
+
   return false;
 }
 
